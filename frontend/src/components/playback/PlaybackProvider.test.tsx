@@ -7,6 +7,7 @@ import { useViewTabsStore, type ViewTab } from "../../stores/viewTabsStore";
 import {
   PlaybackHost,
   PlaybackProvider,
+  PlaybackTabScope,
   usePlayback,
 } from "./PlaybackProvider";
 
@@ -84,6 +85,19 @@ function MiniHarness() {
     <button type="button" onClick={() => activate(screenA)}>
       play mini
     </button>
+  );
+}
+
+function ScopedProbe({ label }: { label: string }) {
+  const { tabId, activeScreens, activate } = usePlayback();
+  return (
+    <div>
+      <span data-testid={`scoped-${label}`}>{`${label}:${activeScreens.length}`}</span>
+      <span data-testid={`scoped-tab-${label}`}>{tabId}</span>
+      <button type="button" onClick={() => activate(screenA)}>
+        {`play-scoped-${label}`}
+      </button>
+    </div>
   );
 }
 
@@ -242,5 +256,27 @@ describe("PlaybackProvider", () => {
     expect(document.querySelector("iframe")?.getAttribute("src")).toContain(
       "/embed/bbb",
     );
+  });
+
+  it("gives each tab scope its own playback view", () => {
+    setTabs("tab-a", tab("tab-a"), tab("tab-b"));
+    render(
+      <MemoryRouter initialEntries={["/dashboard"]}>
+        <PlaybackProvider>
+          <PlaybackTabScope tabId="tab-a" active>
+            <ScopedProbe label="A" />
+          </PlaybackTabScope>
+          <PlaybackTabScope tabId="tab-b" active={false}>
+            <ScopedProbe label="B" />
+          </PlaybackTabScope>
+        </PlaybackProvider>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByText("play-scoped-B"));
+
+    expect(screen.getByTestId("scoped-tab-B").textContent).toBe("tab-b");
+    expect(screen.getByTestId("scoped-B").textContent).toBe("B:1");
+    expect(screen.getByTestId("scoped-A").textContent).toBe("A:0");
   });
 });

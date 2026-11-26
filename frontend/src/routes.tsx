@@ -1,0 +1,34 @@
+import { Navigate, type RouteObject } from "react-router-dom";
+import { ErrorBoundary } from "./components/ui/ErrorBoundary";
+import { Dashboard } from "./pages/Dashboard";
+import { Pokedex } from "./pages/Pokedex";
+import { TeamBuilder } from "./pages/TeamBuilder";
+import { MyTeams } from "./pages/MyTeams";
+import { TopTeams } from "./pages/TopTeams";
+import { DamageCalc } from "./pages/DamageCalc";
+import { Settings } from "./pages/Settings";
+import { Learn } from "./pages/Learn";
+
+/**
+ * Child routes of the shell. Single source of truth: the hash router mounts
+ * them once and `TabPanels` renders one of them per view tab.
+ */
+export const appRoutes: RouteObject[] = [
+  { index: true, element: <Navigate to="/dashboard" replace /> },
+  {
+    path: "dashboard",
+    element: (
+      <ErrorBoundary>
+        <Dashboard />
+      </ErrorBoundary>
+    ),
+  },
+  { path: "learn", element: <Learn /> },
+  { path: "pokedex", element: <Pokedex /> },
+  { path: "team-builder", element: <TeamBuilder /> },
+  { path: "team-builder/:id", element: <TeamBuilder /> },
+  { path: "my-teams", element: <MyTeams /> },
+  { path: "top-teams", element: <TopTeams /> },
+  { path: "damage-calc", element: <DamageCalc /> },
+  { path: "settings", element: <Settings /> },
+];

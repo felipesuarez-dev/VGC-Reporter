@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { isAndroidApp } from "../../lib/platform";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink } from "react-router-dom";
+import { TabPanels } from "./TabPanels";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/cn";
 import { Titlebar } from "./Titlebar";
@@ -350,7 +351,7 @@ export function AppShell() {
         }}
       >
         <div className="mx-auto max-w-7xl px-3 py-4 md:px-6 md:py-6">
-          <Outlet />
+          <TabPanels />
         </div>
       </main>
       </div>

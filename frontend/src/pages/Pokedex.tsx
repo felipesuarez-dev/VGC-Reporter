@@ -52,8 +52,6 @@ export function Pokedex() {
   const setSort = usePokedexStore((s) => s.setSort);
   const [sorting, setSorting] = useState(false);
   const [pendingSort, setPendingSort] = useState<PokedexSort | null>(null);
-  const scrollY = usePokedexStore((s) => s.scrollY);
-  const setScrollY = usePokedexStore((s) => s.setScrollY);
   const format = useDashboardStore((s) => s.format);
 
   const { data, isLoading, isError } = useQuery({
@@ -74,18 +72,6 @@ export function Pokedex() {
   });
 
   const { data: learnsetsIndex } = useLearnsetsIndex();
-
-  useEffect(() => {
-    if (scrollY > 0) {
-      window.scrollTo({ top: scrollY });
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    const onScroll = () => setScrollY(window.scrollY);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [setScrollY]);
 
   useEffect(() => {
     if (!pendingSort) return;

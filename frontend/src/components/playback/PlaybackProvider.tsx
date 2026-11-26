@@ -40,6 +40,48 @@ interface PlaybackContextValue {
 
 const PlaybackContext = createContext<PlaybackContextValue | null>(null);
 
+/** Internal state plus tab-parameterized actions, used to derive per-tab views. */
+interface PlaybackRaw {
+  players: Player[];
+  stoppedByTab: Record<string, string[]>;
+  activateFor: (tabId: string, screen: LiveStreamScreen) => void;
+  stopFor: (tabId: string, screenUrl?: string, markStopped?: boolean) => void;
+  registerTile: (
+    tabId: string,
+    screenUrl: string,
+    node: HTMLDivElement | null,
+  ) => void;
+}
+
+const PlaybackRawContext = createContext<PlaybackRaw | null>(null);
+
+const PlaybackScopeContext = createContext<{
+  tabId: string;
+  active: boolean;
+} | null>(null);
+
+/**
+ * Binds the playback hooks of one panel to its own tab. Hidden panels stay
+ * mounted, so each one must read and drive its own session instead of the
+ * globally active one.
+ */
+export function PlaybackTabScope({
+  tabId,
+  active,
+  children,
+}: {
+  tabId: string;
+  active: boolean;
+  children: ReactNode;
+}) {
+  const value = useMemo(() => ({ tabId, active }), [tabId, active]);
+  return (
+    <PlaybackScopeContext.Provider value={value}>
+      {children}
+    </PlaybackScopeContext.Provider>
+  );
+}
+
 const FALLBACK_TAB = "default";
 const LOAD_TIMEOUT_MS = 20_000;
 const EMPTY_STOPPED: string[] = [];
@@ -178,9 +220,8 @@ export function PlaybackProvider({ children }: { children: ReactNode }) {
   );
 
   const activate = useCallback(
-    (screen: LiveStreamScreen) => {
+    (tab: string, screen: LiveStreamScreen) => {
       if (!screen.embed_url) return;
-      const tab = tabIdRef.current;
       const key = playerKey(tab, screen.source_url);
       setStoppedByTab((current) => {
         const list = current[tab];
@@ -237,8 +278,7 @@ export function PlaybackProvider({ children }: { children: ReactNode }) {
   );
 
   const stop = useCallback(
-    (screenUrl?: string, markStopped = true) => {
-      const tab = tabIdRef.current;
+    (tab: string, screenUrl?: string, markStopped = true) => {
       const removed = Object.values(playersRef.current).filter(
         (player) =>
           player.tabId === tab &&
@@ -293,6 +333,31 @@ export function PlaybackProvider({ children }: { children: ReactNode }) {
     },
     [],
   );
+
+  const postToTab = useCallback(
+    (tab: string, func: "pauseVideo" | "playVideo") => {
+      for (const [key, frame] of framesRef.current) {
+        const player = playersRef.current[key];
+        if (!player || player.tabId !== tab) continue;
+        frame.contentWindow?.postMessage(
+          JSON.stringify({ event: "command", func, args: [] }),
+          "*",
+        );
+      }
+    },
+    [],
+  );
+
+  // A hidden tab keeps its panels mounted, but it must never keep playing
+  // audio. Leaving a tab pauses its players; coming back resumes them.
+  const previousTabRef = useRef(tabId);
+  useEffect(() => {
+    const previous = previousTabRef.current;
+    if (previous === tabId) return;
+    previousTabRef.current = tabId;
+    postToTab(previous, "pauseVideo");
+    postToTab(tabId, "playVideo");
+  }, [postToTab, tabId]);
 
   const retry = useCallback(
     (key: string) => {
@@ -475,7 +540,7 @@ export function PlaybackProvider({ children }: { children: ReactNode }) {
     const timer = window.setTimeout(() => {
       missing.forEach((player) => {
         if (!tilesRef.current.has(player.key)) {
-          stop(player.screen.source_url, false);
+          stop(tabId, player.screen.source_url, false);
         }
       });
     }, 700);
@@ -526,8 +591,10 @@ export function PlaybackProvider({ children }: { children: ReactNode }) {
       activeScreens,
       stopped,
       ready,
-      activate,
-      stop,
+      activate: (screen: LiveStreamScreen) =>
+        activate(tabIdRef.current, screen),
+      stop: (screenUrl?: string, markStopped?: boolean) =>
+        stop(tabIdRef.current, screenUrl, markStopped),
       registerTile,
       isPlaying,
     }),
@@ -544,8 +611,20 @@ export function PlaybackProvider({ children }: { children: ReactNode }) {
     ],
   );
 
+  const rawValue = useMemo<PlaybackRaw>(
+    () => ({
+      players: Object.values(players),
+      stoppedByTab,
+      activateFor: activate,
+      stopFor: stop,
+      registerTile,
+    }),
+    [players, stoppedByTab, activate, stop, registerTile],
+  );
+
   return (
-    <PlaybackContext.Provider value={value}>
+    <PlaybackRawContext.Provider value={rawValue}>
+      <PlaybackContext.Provider value={value}>
       {children}
       {Object.values(players).map((player) => {
         const viewport = viewports[player.key];
@@ -626,7 +705,7 @@ export function PlaybackProvider({ children }: { children: ReactNode }) {
                   type="button"
                   className="rounded p-1"
                   style={{ color: "var(--text-muted)" }}
-                  onClick={() => stop(player.screen.source_url, true)}
+                  onClick={() => stop(tabId, player.screen.source_url, true)}
                   title={t("feed.stop_stream")}
                   aria-label={t("feed.stop_stream")}
                 >
@@ -705,16 +784,37 @@ export function PlaybackProvider({ children }: { children: ReactNode }) {
           </div>
         );
       })}
-    </PlaybackContext.Provider>
+      </PlaybackContext.Provider>
+    </PlaybackRawContext.Provider>
   );
 }
 
 export function usePlayback(): PlaybackContextValue {
   const context = useContext(PlaybackContext);
-  if (!context) {
+  const raw = useContext(PlaybackRawContext);
+  const scope = useContext(PlaybackScopeContext);
+  if (!context || !raw) {
     throw new Error("usePlayback must be used inside PlaybackProvider");
   }
-  return context;
+  const tab = scope?.tabId ?? context.tabId;
+  return useMemo(() => {
+    if (tab === context.tabId) return context;
+    const players = raw.players.filter((player) => player.tabId === tab);
+    const screens = players.map((player) => player.screen);
+    return {
+      tabId: tab,
+      active: screens.at(-1) ?? null,
+      activeScreens: screens,
+      stopped: raw.stoppedByTab[tab] ?? EMPTY_STOPPED,
+      ready: players.at(-1)?.ready ?? false,
+      activate: (screen: LiveStreamScreen) => raw.activateFor(tab, screen),
+      stop: (screenUrl?: string, markStopped?: boolean) =>
+        raw.stopFor(tab, screenUrl, markStopped),
+      registerTile: raw.registerTile,
+      isPlaying: (screenUrl: string) =>
+        players.some((player) => player.screen.source_url === screenUrl),
+    };
+  }, [context, raw, tab]);
 }
 
 /** Placeholder that tells the provider where to draw the tab's player. */
