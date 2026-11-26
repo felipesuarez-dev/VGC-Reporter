@@ -409,12 +409,12 @@ export function Settings() {
           label={t("settings.widgets_corner")}
           options={[
             {
-              value: "bottom-right",
-              label: t("settings.calendar_bottom_right"),
-            },
-            {
               value: "bottom-left",
               label: t("settings.calendar_bottom_left"),
+            },
+            {
+              value: "bottom-right",
+              label: t("settings.calendar_bottom_right"),
             },
           ]}
         />
