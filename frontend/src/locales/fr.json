@@ -354,6 +354,8 @@
     "sort_usage": "Par usage dans le meta",
     "gen_header": "Génération {{n}}",
     "base_stat_total": "Total des stats de base",
+    "stat_high": "Les 2 plus hauts",
+    "stat_low": "Les 2 plus bas",
     "filter_name": "Nom",
     "filter_type": "Type",
     "filter_ability": "Talent",

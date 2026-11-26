@@ -354,6 +354,8 @@
     "sort_usage": "Por uso no meta",
     "gen_header": "Geração {{n}}",
     "base_stat_total": "Total de Stats Base",
+    "stat_high": "Os 2 mais altos",
+    "stat_low": "Os 2 mais baixos",
     "filter_name": "Nome",
     "filter_type": "Tipo",
     "filter_ability": "Habilidade",

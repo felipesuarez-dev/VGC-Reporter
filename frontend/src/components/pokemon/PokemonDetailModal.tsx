@@ -2,8 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { ArrowUp, BarChart3, Calculator, Shield, Swords, X } from "lucide-react";
+import { ArrowDown, ArrowUp, BarChart3, Calculator, Shield, Swords, X } from "lucide-react";
 import { useModalBack } from "../../hooks/useModalBack";
+import { highlightStats, type BaseStatKey } from "../../lib/baseStats";
 import { ipc } from "../../lib/ipc";
 import { queryKeys } from "../../lib/queryKeys";
 import {
@@ -260,6 +261,9 @@ function ModalBody({
   const { t } = useTranslation();
   const localize = useLocalize();
   const total = Object.values(pokemon.base_stats).reduce((a, b) => a + b, 0);
+  const statHighlight = highlightStats(
+    pokemon.base_stats as Partial<Record<BaseStatKey, number>>,
+  );
 
   const myUsage = useMemo(() => {
     const target = canonicalSpeciesId(pokemon.name);
@@ -335,12 +339,83 @@ function ModalBody({
             ))}
           </div>
           <div className="mt-3 grid grid-cols-3 gap-x-4 gap-y-1 text-xs">
-            {(Object.entries(pokemon.base_stats) as [string, number][]).map(([k, v]) => (
-              <div key={k} className="flex justify-between">
-                <span style={{ color: "var(--text-dim)" }}>{statLabel(t, k as StatKey)}</span>
-                <span style={{ color: "var(--text)" }}>{v}</span>
+            {(Object.entries(pokemon.base_stats) as [string, number][]).map(([k, v]) => {
+              const key = k as BaseStatKey;
+              const isHigh = statHighlight.high.includes(key);
+              const isLow = statHighlight.low.includes(key);
+              return (
+                <div
+                  key={k}
+                  className="flex items-center justify-between rounded px-1"
+                  style={
+                    isHigh
+                      ? {
+                          backgroundColor:
+                            "color-mix(in srgb, var(--success) 16%, transparent)",
+                        }
+                      : isLow
+                        ? {
+                            backgroundColor:
+                              "color-mix(in srgb, var(--danger) 16%, transparent)",
+                          }
+                        : undefined
+                  }
+                >
+                  <span style={{ color: "var(--text-dim)" }}>
+                    {statLabel(t, k as StatKey)}
+                  </span>
+                  <span
+                    className="flex items-center gap-0.5"
+                    style={{ color: "var(--text)" }}
+                  >
+                    {isHigh && (
+                      <ArrowUp
+                        size={9}
+                        aria-hidden="true"
+                        style={{ color: "var(--success)" }}
+                      />
+                    )}
+                    {isLow && (
+                      <ArrowDown
+                        size={9}
+                        aria-hidden="true"
+                        style={{ color: "var(--danger)" }}
+                      />
+                    )}
+                    {isHigh && (
+                      <span className="sr-only">{t("pokedex.stat_high")}</span>
+                    )}
+                    {isLow && (
+                      <span className="sr-only">{t("pokedex.stat_low")}</span>
+                    )}
+                    {v}
+                  </span>
+                </div>
+              );
+            })}
+            {statHighlight.high.length > 0 && (
+              <div
+                className="col-span-3 flex items-center gap-3 text-[10px]"
+                style={{ color: "var(--text-dim)" }}
+              >
+                <span className="inline-flex items-center gap-1">
+                  <ArrowUp
+                    size={9}
+                    aria-hidden="true"
+                    style={{ color: "var(--success)" }}
+                  />
+                  {t("pokedex.stat_high")}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <ArrowDown
+                    size={9}
+                    aria-hidden="true"
+                    style={{ color: "var(--danger)" }}
+                  />
+                  {t("pokedex.stat_low")}
+                </span>
               </div>
-            ))}
+            )}
             <div
               className="col-span-3 text-right text-[11px]"
               style={{ color: "var(--text-dim)" }}
