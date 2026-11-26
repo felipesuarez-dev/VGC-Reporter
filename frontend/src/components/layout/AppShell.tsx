@@ -40,7 +40,7 @@ export function AppShell() {
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
   const sidebarWidthPx = useUiStore((s) => s.sidebarWidthPx);
   const setSidebarWidthPx = useUiStore((s) => s.setSidebarWidthPx);
-  const mobileNavEnabled = useUiStore((s) => s.mobileNavEnabled);
+  const mobileNavPlacement = useUiStore((s) => s.mobileNavPlacement);
   const [isResizing, setIsResizing] = useState(false);
   const [hoverHandle, setHoverHandle] = useState(false);
   const asideRef = useRef<HTMLElement>(null);
@@ -338,7 +338,7 @@ export function AppShell() {
         className="min-h-0 flex-1 overflow-y-auto"
         style={{
           paddingBottom: isMobile
-            ? mobileNavEnabled
+            ? mobileNavPlacement !== "titlebar"
               ? "calc(80px + env(safe-area-inset-bottom, 0px))"
               : "max(env(safe-area-inset-bottom, 0px), 0px)"
             : undefined,

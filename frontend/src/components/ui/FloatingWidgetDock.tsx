@@ -30,7 +30,8 @@ export function FloatingWidgetDock() {
   const grouped = useUiStore((s) => s.floatingWidgetsGrouped);
   const corner = useUiStore((s) => s.floatingWidgetsCorner);
   const defaultTab = useUiStore((s) => s.quickTablesDefaultTab);
-  const mobileNavEnabled = useUiStore((s) => s.mobileNavEnabled);
+  const mobileNavPlacement = useUiStore((s) => s.mobileNavPlacement);
+  const mobileNavScale = useUiStore((s) => s.mobileNavScale);
   const { active } = useRegulationCatalog();
   const [open, setOpen] = useState<WidgetId | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -52,9 +53,12 @@ export function FloatingWidgetDock() {
   if (widgets.length === 0 && !showScroll) return null;
 
   const groupedMode = grouped && widgets.length > 1;
+  const dockControl = Math.round(
+    36 * Math.min(1.2, Math.max(0.9, mobileNavScale / 100)),
+  );
   const bottom =
-    isMobile && mobileNavEnabled
-      ? "calc(92px + env(safe-area-inset-bottom, 0px))"
+    isMobile && mobileNavPlacement !== "titlebar"
+      ? `calc(${92 + (dockControl - 36)}px + env(safe-area-inset-bottom, 0px))`
       : "max(16px, env(safe-area-inset-bottom, 0px))";
 
   const scrollToTop = () => {

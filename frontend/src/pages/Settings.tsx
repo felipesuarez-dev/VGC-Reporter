@@ -170,11 +170,11 @@ export function Settings() {
   const setQuickTablesDefaultTab = useUiStore((s) => s.setQuickTablesDefaultTab);
   const quickTablesShortcut = useUiStore((s) => s.quickTablesShortcut);
   const setQuickTablesShortcut = useUiStore((s) => s.setQuickTablesShortcut);
-  const mobileNavEnabled = useUiStore((s) => s.mobileNavEnabled);
-  const setMobileNavEnabled = useUiStore((s) => s.setMobileNavEnabled);
   const mobileNavPlacement = useUiStore((s) => s.mobileNavPlacement);
   const setMobileNavPlacement = useUiStore((s) => s.setMobileNavPlacement);
   const setMobileNavPosition = useUiStore((s) => s.setMobileNavPosition);
+  const mobileNavScale = useUiStore((s) => s.mobileNavScale);
+  const setMobileNavScale = useUiStore((s) => s.setMobileNavScale);
   const settingsCollapsed = useUiStore((s) => s.settingsCollapsed);
   const setSettingsCollapsed = useUiStore((s) => s.setSettingsCollapsed);
   const setAllSettingsCollapsed = useUiStore(
@@ -503,30 +503,54 @@ export function Settings() {
         title={t("settings.mobile_nav")}
         hint={t("settings.mobile_nav_hint")}
       >
-        <ToggleSwitch
-          checked={mobileNavEnabled}
-          onChange={setMobileNavEnabled}
-          label={t("settings.mobile_nav_enabled")}
+        <SegmentedControl
+          value={mobileNavPlacement}
+          onChange={(value) => setMobileNavPlacement(value)}
+          label={t("settings.mobile_nav_placement")}
+          options={[
+            { value: "bottom", label: t("settings.mobile_nav_bottom") },
+            { value: "free", label: t("settings.mobile_nav_free") },
+            { value: "titlebar", label: t("settings.mobile_nav_titlebar") },
+          ]}
         />
-        {mobileNavEnabled && (
-          <div className="space-y-2">
-            <SegmentedControl
-              value={mobileNavPlacement}
-              onChange={(value) => setMobileNavPlacement(value)}
-              label={t("settings.mobile_nav_placement")}
-              options={[
-                { value: "fixed", label: t("settings.mobile_nav_fixed") },
-                { value: "free", label: t("settings.mobile_nav_free") },
-              ]}
-            />
-            <button
-              type="button"
-              className="btn-ghost h-8 text-[10px]"
-              onClick={() => setMobileNavPosition(null)}
+        {mobileNavPlacement !== "titlebar" && (
+          <div>
+            <div
+              className="flex items-center justify-between text-[10px]"
+              style={{ color: "var(--text-dim)" }}
             >
-              {t("settings.mobile_nav_reset")}
-            </button>
+              <span>{t("settings.mobile_nav_size")}</span>
+              <span className="font-mono">{mobileNavScale}%</span>
+            </div>
+            <input
+              type="range"
+              min={90}
+              max={120}
+              step={5}
+              value={mobileNavScale}
+              onChange={(event) =>
+                setMobileNavScale(Number(event.target.value))
+              }
+              className="font-size-slider mt-2 w-full"
+              aria-label={t("settings.mobile_nav_size")}
+              style={
+                {
+                  "--slider-progress": `${
+                    ((mobileNavScale - 90) / (120 - 90)) * 100
+                  }%`,
+                } as CSSProperties
+              }
+            />
           </div>
+        )}
+        {mobileNavPlacement === "free" && (
+          <button
+            type="button"
+            className="btn-ghost h-8 text-[10px]"
+            onClick={() => setMobileNavPosition(null)}
+          >
+            {t("settings.mobile_nav_reset")}
+          </button>
         )}
       </SettingsCard>
       )}

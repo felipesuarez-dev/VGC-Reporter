@@ -76,9 +76,10 @@ interface UiState {
   quickTablesCorner: "bottom-right" | "bottom-left";
   quickTablesPosition: { x: number; y: number } | null;
   quickTablesShortcut: string;
-  mobileNavEnabled: boolean;
-  mobileNavPlacement: "fixed" | "free";
+  mobileNavPlacement: "bottom" | "free" | "titlebar";
   mobileNavPosition: { x: number; y: number } | null;
+  /** Dock size in percent (90–120). Independent of `fontSizePx`. */
+  mobileNavScale: number;
   setTheme: (theme: Theme) => void;
   setTimeZone: (timeZone: string) => void;
   setHomeCountry: (country: string) => void;
@@ -107,9 +108,9 @@ interface UiState {
   setQuickTablesCorner: (corner: "bottom-right" | "bottom-left") => void;
   setQuickTablesPosition: (position: { x: number; y: number } | null) => void;
   setQuickTablesShortcut: (shortcut: string) => void;
-  setMobileNavEnabled: (enabled: boolean) => void;
-  setMobileNavPlacement: (placement: "fixed" | "free") => void;
+  setMobileNavPlacement: (placement: "bottom" | "free" | "titlebar") => void;
   setMobileNavPosition: (position: { x: number; y: number } | null) => void;
+  setMobileNavScale: (scale: number) => void;
 }
 
 export const useUiStore = create<UiState>()(
@@ -140,9 +141,9 @@ export const useUiStore = create<UiState>()(
       quickTablesCorner: "bottom-right",
       quickTablesPosition: null,
       quickTablesShortcut: "Ctrl+T",
-      mobileNavEnabled: true,
-      mobileNavPlacement: "fixed",
+      mobileNavPlacement: "bottom",
       mobileNavPosition: null,
+      mobileNavScale: 100,
       setTheme: (theme) => set({ theme }),
       setTimeZone: (timeZone) => set({ timeZone }),
       setHomeCountry: (homeCountry) =>
@@ -256,17 +257,19 @@ export const useUiStore = create<UiState>()(
         set({ quickTablesPosition }),
       setQuickTablesShortcut: (quickTablesShortcut) =>
         set({ quickTablesShortcut }),
-      setMobileNavEnabled: (mobileNavEnabled) => set({ mobileNavEnabled }),
       setMobileNavPlacement: (mobileNavPlacement) =>
         set({ mobileNavPlacement }),
       setMobileNavPosition: (mobileNavPosition) => set({ mobileNavPosition }),
+      setMobileNavScale: (scale) =>
+        set({ mobileNavScale: Math.min(120, Math.max(90, Math.round(scale))) }),
     }),
     {
       name: "vgc-ui",
-      version: 21,
+      version: 22,
       migrate: (persisted: unknown, version: number) => {
         const prior = (persisted ?? {}) as Partial<UiState> & {
           theme?: string;
+          mobileNavEnabled?: boolean;
           pokedexQuickTables?: boolean;
           quickTablesFloating?: boolean;
           quickTablesPinnedPage?: string | null;
@@ -427,12 +430,16 @@ export const useUiStore = create<UiState>()(
             prior.quickTablesShortcut.trim().length > 0
               ? prior.quickTablesShortcut
               : "Ctrl+T",
-          mobileNavEnabled:
-            typeof prior.mobileNavEnabled === "boolean"
-              ? prior.mobileNavEnabled
-              : true,
           mobileNavPlacement:
-            prior.mobileNavPlacement === "free" ? "free" : "fixed",
+            prior.mobileNavPlacement === "free"
+              ? "free"
+              : prior.mobileNavEnabled === false
+                ? "titlebar"
+                : "bottom",
+          mobileNavScale:
+            typeof prior.mobileNavScale === "number" && version >= 22
+              ? Math.min(120, Math.max(90, Math.round(prior.mobileNavScale)))
+              : 100,
           mobileNavPosition:
             prior.mobileNavPosition &&
             typeof prior.mobileNavPosition === "object"
