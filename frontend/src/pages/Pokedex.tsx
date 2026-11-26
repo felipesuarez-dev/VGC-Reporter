@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { SegmentedControl } from "../components/ui/FormControls";
 import { Loader2 } from "lucide-react";
 import { ipc } from "../lib/ipc";
 import { queryKeys } from "../lib/queryKeys";
@@ -323,38 +324,12 @@ export function Pokedex() {
 
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <label className="label">{t("pokedex.sort_title")}</label>
-            <div
-              role="tablist"
-              aria-label={t("pokedex.sort")}
-              className="mt-1 flex overflow-hidden rounded-lg border border-[var(--border)]"
-            >
-              {SORTS.map((s) => (
-                <button
-                  key={s.value}
-                  type="button"
-                  role="tab"
-                  aria-selected={sort === s.value}
-                  onClick={() => changeSort(s.value)}
-                  className={cn(
-                    "px-3 py-1.5 text-xs font-medium transition",
-                    sort === s.value
-                      ? "text-white"
-                      : "hover:bg-[var(--bg-elev-strong)]",
-                  )}
-                  style={
-                    sort === s.value
-                      ? { backgroundColor: "var(--accent)" }
-                      : {
-                          backgroundColor: "var(--bg)",
-                          color: "var(--text-muted)",
-                        }
-                  }
-                >
-                  {t(s.key)}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl<PokedexSort>
+              value={sort}
+              onChange={changeSort}
+              options={SORTS.map((s) => ({ value: s.value, label: t(s.key) }))}
+              label={t("pokedex.sort_title")}
+            />
           </div>
         </div>
       </div>

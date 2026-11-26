@@ -197,7 +197,7 @@ export function SegmentedControl<T extends string>({
               )}
               style={{
                 backgroundColor: active ? "var(--accent-soft)" : "transparent",
-                color: active ? "var(--accent)" : "var(--text-muted)",
+                color: active ? "var(--text)" : "var(--text-muted)",
                 boxShadow: active
                   ? "inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent)"
                   : undefined,
