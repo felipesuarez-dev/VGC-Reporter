@@ -95,7 +95,7 @@ impl OfficialRegulationClient {
     pub async fn discover(
         &self,
         force: bool,
-    ) -> Result<(Option<OfficialRegulation>, Option<OfficialSeason>), AppError> {
+    ) -> Result<(Vec<OfficialRegulation>, Option<OfficialSeason>), AppError> {
         let ttl = if force {
             0
         } else {
@@ -125,8 +125,7 @@ impl OfficialRegulationClient {
             .cloned();
 
         let now = Utc::now();
-        let mut newest_regulation: Option<OfficialRegulation> = None;
-        let mut active_regulation: Option<OfficialRegulation> = None;
+        let mut regulations: Vec<OfficialRegulation> = Vec::new();
         for item in regulation_candidates {
             let url = absolute(host, &item.link);
             let html = match self.http.get_cached(&url, ttl).await {
@@ -139,12 +138,10 @@ impl OfficialRegulationClient {
             let text = String::from_utf8_lossy(&html);
             match parse_regulation(&text) {
                 Ok(parsed) => {
-                    if parsed.start_at <= now && now < parsed.end_at {
-                        active_regulation = Some(parsed);
+                    let in_force = parsed.start_at <= now && now < parsed.end_at;
+                    regulations.push(parsed);
+                    if in_force {
                         break;
-                    }
-                    if newest_regulation.is_none() {
-                        newest_regulation = Some(parsed);
                     }
                 }
                 Err(error) => {
@@ -152,7 +149,10 @@ impl OfficialRegulationClient {
                 }
             }
         }
-        let regulation = active_regulation.or(newest_regulation);
+        // Every recent regulation stays in the catalog: the one in force and
+        // the announced one, which the UI can show as upcoming before it
+        // starts. Newest first.
+        regulations.sort_by_key(|reg| std::cmp::Reverse(reg.start_at));
         let season = match latest_season {
             Some(item) => {
                 let url = absolute(host, &item.link);
@@ -162,7 +162,7 @@ impl OfficialRegulationClient {
             }
             None => None,
         };
-        Ok((regulation, season))
+        Ok((regulations, season))
     }
 
     /// Official news feed used by the Dashboard regulation view. The list is

@@ -209,6 +209,14 @@ async function probeOfficialCalendar() {
       continue;
     }
     const duration = durationOf(page);
+    if (duration) {
+      const code = page.match(/Regulation Set (M-[A-Z])/i)?.[1] ?? "?";
+      const state =
+        duration[0] <= now && now < duration[1] ? "in force" : "upcoming/closed";
+      console.log(
+        `  seen  ${code} ${new Date(duration[0]).toISOString().slice(0, 10)} → ${new Date(duration[1]).toISOString().slice(0, 10)} (${state})`,
+      );
+    }
     if (!html) {
       html = page;
       regTitle = item.title ?? "";
