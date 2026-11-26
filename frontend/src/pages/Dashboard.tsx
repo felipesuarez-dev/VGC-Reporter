@@ -203,7 +203,7 @@ const POKE_INITIAL = 10;
   // A brand-new regulation legitimately has very little data. Saying so beats
   // rendering a near-empty Panel and letting the user conclude it is broken.
   const isThinData =
-    data !== undefined && data.total_entries > 0 && data.total_entries < THIN_DATA_TEAMS;
+    data !== undefined && data.teams_analyzed > 0 && data.teams_analyzed < THIN_DATA_TEAMS;
   const topItems = data?.top_items ?? [];
   const topMoves = data?.top_moves ?? [];
   const topAbilities = data?.top_abilities ?? [];
@@ -483,10 +483,9 @@ const POKE_INITIAL = 10;
         <div className="-mt-4 flex items-center gap-2">
           <SourcesChip
             tournamentsUsed={data.tournaments_used}
-            battlesAnalyzed={data.battles_analyzed}
+            teamsAnalyzed={data.teams_analyzed}
             fromDate={data.from_date}
             toDate={data.to_date}
-            totalEntries={data.total_entries}
           />
         </div>
       )}
@@ -539,7 +538,7 @@ const POKE_INITIAL = 10;
                     >
                       {t("dashboard.thin_data", {
                         tournaments: data?.tournaments_used ?? 0,
-                        teams: data?.total_entries ?? 0,
+                        teams: data?.teams_analyzed ?? 0,
                       })}
                     </div>
                   )}
@@ -632,19 +631,31 @@ const POKE_INITIAL = 10;
               return (
                 <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                   <div className="card">
-                    <h2 className="mb-3 text-sm font-semibold" style={{ color: "var(--text)" }}>
+                    <h2
+                      className="mb-3 text-sm font-semibold"
+                      style={{ color: "var(--text)" }}
+                      title={t("dashboard.base_b_tooltip")}
+                    >
                       {t("dashboard.top_items")}
                     </h2>
                     <TopList data={topItems} limit={10} entityKind="item" users={itemUsers} />
                   </div>
                   <div className="card">
-                    <h2 className="mb-3 text-sm font-semibold" style={{ color: "var(--text)" }}>
+                    <h2
+                      className="mb-3 text-sm font-semibold"
+                      style={{ color: "var(--text)" }}
+                      title={t("dashboard.base_b_tooltip")}
+                    >
                       {t("dashboard.top_moves")}
                     </h2>
                     <TopList data={topMoves} limit={10} entityKind="move" users={moveUsers} />
                   </div>
                   <div className="card">
-                    <h2 className="mb-3 text-sm font-semibold" style={{ color: "var(--text)" }}>
+                    <h2
+                      className="mb-3 text-sm font-semibold"
+                      style={{ color: "var(--text)" }}
+                      title={t("dashboard.base_b_tooltip")}
+                    >
                       {t("dashboard.top_abilities")}
                     </h2>
                     <TopList data={topAbilities} limit={10} entityKind="ability" users={abilityUsers} />

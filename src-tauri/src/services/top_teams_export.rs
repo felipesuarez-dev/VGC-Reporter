@@ -347,7 +347,7 @@ mod tests {
             teams: vec![team.clone(), team.clone()],
             meta: TopTeamsMeta {
                 tournaments_analyzed: 23,
-                battles_analyzed: 0,
+                teams_analyzed: 0,
                 source: "labmaus".into(),
                 from_date: Some("2026-03-20".into()),
                 to_date: Some("2026-04-19".into()),
@@ -390,7 +390,7 @@ mod tests {
             teams: vec![team.clone(), team.clone(), team.clone()],
             meta: TopTeamsMeta {
                 tournaments_analyzed: 0,
-                battles_analyzed: 0,
+                teams_analyzed: 0,
                 source: "x".into(),
                 from_date: None,
                 to_date: None,

@@ -24,6 +24,7 @@ use crate::adapters::sprite_resolver::canonical_id;
 use crate::domain::source_stats::{SourceId, SourceProvenance};
 use crate::domain::tier::{assign_tiers, meta_score, TierInput};
 use crate::domain::usage_stats::{MovesetUsage, PokemonUsage, TeammateUsage, UsageEntry};
+use crate::services::usage_aggregator::sanitize_entries;
 use std::collections::HashMap;
 
 /// One source's view of a format, normalised so the merge does not care where
@@ -49,6 +50,9 @@ pub struct SourceEntry {
     pub canonical: String,
     pub usage_percent: f32,
     pub count: u32,
+    /// Sets (deck entries) this source observed for the species — the base B
+    /// denominator. Summed across sources in the merge.
+    pub sets: u32,
     pub win_rate: Option<f32>,
     /// Games behind `win_rate`, so the tier maths can shrink small samples.
     pub games: u32,
@@ -287,6 +291,7 @@ struct Accumulator {
     display: String,
     usage: f32,
     count: u32,
+    sets: u32,
     /// Weighted win-rate numerator and the weight that actually carried a win
     /// rate, kept apart so "no records" does not read as "0% wins".
     win_rate_sum: f32,
@@ -314,6 +319,7 @@ impl Accumulator {
             display: entry.display.clone(),
             usage: 0.0,
             count: 0,
+            sets: 0,
             win_rate_sum: 0.0,
             win_rate_weight: 0.0,
             games: 0,
@@ -336,6 +342,7 @@ impl Accumulator {
     fn add(&mut self, entry: &SourceEntry, weight: f32, source: SourceId) {
         self.usage += entry.usage_percent * weight;
         self.count += entry.count;
+        self.sets += entry.sets;
         if !self.sources.contains(&source) {
             self.sources.push(source);
         }
@@ -349,7 +356,8 @@ impl Accumulator {
             self.top_cut_weight += weight;
         }
         accumulate(&mut self.items, &entry.top_items, weight);
-        accumulate(&mut self.moves, &entry.top_moves, weight);
+        let moves = moves_to_set_base(&entry.top_moves, source);
+        accumulate(&mut self.moves, &moves, weight);
         accumulate(&mut self.abilities, &entry.top_abilities, weight);
         accumulate(&mut self.tera, &entry.top_tera, weight);
         accumulate(&mut self.natures, &entry.top_natures, weight);
@@ -390,17 +398,28 @@ impl Accumulator {
     }
 
     fn finish(&self, score: f32, tier: crate::domain::tier::Tier) -> PokemonUsage {
+        let mut top_items = top_n(self.items.clone());
+        sanitize_entries(&mut top_items, TOP_N);
+        let mut top_moves = top_n(self.moves.clone());
+        sanitize_entries(&mut top_moves, TOP_N);
+        let mut top_abilities = top_n(self.abilities.clone());
+        sanitize_entries(&mut top_abilities, TOP_N);
+        let mut top_tera = top_n(self.tera.clone());
+        sanitize_entries(&mut top_tera, TOP_N);
+        let mut top_natures = top_n(self.natures.clone());
+        sanitize_entries(&mut top_natures, TOP_N);
         PokemonUsage {
             species: self.display.clone(),
             usage_percent: self.usage,
             count: self.count,
-            top_items: top_n(self.items.clone()),
-            top_moves: top_n(self.moves.clone()),
-            top_abilities: top_n(self.abilities.clone()),
-            top_tera: top_n(self.tera.clone()),
-            top_teammates: self.teammates.clone(),
-            top_natures: top_n(self.natures.clone()),
-            common_movesets: self.movesets.clone(),
+            sets: self.sets,
+            top_items,
+            top_moves,
+            top_abilities,
+            top_tera,
+            top_teammates: sanitize_teammates(&self.teammates, 5),
+            top_natures,
+            common_movesets: sanitize_movesets(&self.movesets, 5),
             sprite_url: self.sprite_url.clone(),
             sprite_fallback_url: self.sprite_fallback_url.clone(),
             home_sprite_url: self.home_sprite_url.clone(),
@@ -419,6 +438,71 @@ fn accumulate(acc: &mut HashMap<String, (f32, u32)>, entries: &[UsageEntry], wei
         slot.0 += entry.usage_percent * weight;
         slot.1 += entry.count;
     }
+}
+
+/// Convert a legacy Limitless move list published in **slot base** (shares
+/// summing ≈100 across the four move slots) into **set base** (≈400) before
+/// it is averaged with set-base sources. The signature is a full slot
+/// distribution summing to 100; set-base lists sum to ≈400 (or to a partial
+/// total when truncated) and pass through untouched. Items, abilities, tera
+/// and teammates are already set fractions in every source (×1).
+fn moves_to_set_base(entries: &[UsageEntry], source: SourceId) -> Vec<UsageEntry> {
+    let mut out = entries.to_vec();
+    if source == SourceId::Limitless {
+        let sum: f32 = out.iter().map(|e| e.usage_percent).sum();
+        if (99.5..=100.5).contains(&sum) {
+            for e in &mut out {
+                e.usage_percent *= 4.0;
+            }
+        }
+    }
+    out
+}
+
+/// Same contract as [`sanitize_entries`] for the structured teammate payload:
+/// invalid keys out, clamp 0–100, deterministic desc order, truncate — while
+/// keeping the sprite URLs the plain entry shape cannot carry.
+fn sanitize_teammates(mates: &[TeammateUsage], limit: usize) -> Vec<TeammateUsage> {
+    let mut entries: Vec<UsageEntry> = mates
+        .iter()
+        .map(|t| UsageEntry {
+            name: t.name.clone(),
+            usage_percent: t.usage_percent,
+            count: t.count,
+        })
+        .collect();
+    sanitize_entries(&mut entries, limit);
+    entries
+        .iter()
+        .filter_map(|e| {
+            mates.iter().find(|t| t.name == e.name).map(|t| {
+                let mut t = t.clone();
+                t.usage_percent = e.usage_percent;
+                t
+            })
+        })
+        .collect()
+}
+
+/// Clamp and deterministically order moveset fractions (no name key to
+/// sanitize; the move list itself is the identity).
+fn sanitize_movesets(sets: &[MovesetUsage], limit: usize) -> Vec<MovesetUsage> {
+    let mut out: Vec<MovesetUsage> = sets
+        .iter()
+        .filter(|m| m.usage_percent.is_finite())
+        .cloned()
+        .collect();
+    for m in &mut out {
+        m.usage_percent = m.usage_percent.clamp(0.0, 100.0);
+    }
+    out.sort_by(|a, b| {
+        b.usage_percent
+            .partial_cmp(&a.usage_percent)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| a.moves.cmp(&b.moves))
+    });
+    out.truncate(limit);
+    out
 }
 
 /// Convenience for adapters building a [`SourceEntry`] from a display name.
@@ -449,6 +533,7 @@ pub fn from_meta_snapshot(
                 canonical: p.species,
                 usage_percent: p.usage_percent,
                 count: p.count,
+                sets: p.sets,
                 win_rate: tally.and_then(|t| t.win_rate()),
                 games: tally.map(|t| t.games()).unwrap_or(0),
                 top_cut_rate: tally.and_then(|t| t.top_cut_rate()),
@@ -502,6 +587,7 @@ mod tests {
             canonical: display.to_string(),
             usage_percent: usage,
             count: 1,
+            sets: 0,
             win_rate: None,
             games: 0,
             top_cut_rate: None,
@@ -778,6 +864,151 @@ mod tests {
             (usage - 30.0).abs() < 0.01,
             "expected an even split, got {usage}"
         );
+    }
+
+    #[test]
+    fn slot_base_and_set_base_move_lists_converge() {
+        // Limitless legacy shape: move slot shares summing ≈100. Labmaus
+        // publishes set shares (each move ≤100, four moves per set). The
+        // merge must convert the slot list ×4 before averaging, never mix
+        // the two bases.
+        let mut limitless = entry("Incineroar", 30.0);
+        limitless.top_moves = ["Fake Out", "Knock Off", "Parting Shot", "Flare Blitz"]
+            .iter()
+            .map(|name| UsageEntry {
+                name: name.to_string(),
+                usage_percent: 25.0,
+                count: 10,
+            })
+            .collect();
+        let mut labmaus = entry("Incineroar", 30.0);
+        labmaus.top_moves = [
+            ("Fake Out", 100.0),
+            ("Knock Off", 80.0),
+            ("Parting Shot", 60.0),
+            ("Flare Blitz", 40.0),
+        ]
+        .iter()
+        .map(|(name, pct)| UsageEntry {
+            name: name.to_string(),
+            usage_percent: *pct,
+            count: 10,
+        })
+        .collect();
+        let out = merge(vec![
+            snapshot(SourceId::Limitless, 500, true, vec![limitless]),
+            snapshot(SourceId::Labmaus, 500, true, vec![labmaus]),
+        ]);
+        let moves = &out.pokemon[0].top_moves;
+        let get = |name: &str| {
+            moves
+                .iter()
+                .find(|m| m.name == name)
+                .unwrap_or_else(|| panic!("{name} missing"))
+                .usage_percent
+        };
+        assert!(
+            (get("Fake Out") - 100.0).abs() < 0.5,
+            "got {}",
+            get("Fake Out")
+        );
+        assert!(
+            (get("Knock Off") - 90.0).abs() < 0.5,
+            "got {}",
+            get("Knock Off")
+        );
+        assert!(
+            (get("Parting Shot") - 80.0).abs() < 0.5,
+            "got {}",
+            get("Parting Shot")
+        );
+        assert!(
+            (get("Flare Blitz") - 70.0).abs() < 0.5,
+            "got {}",
+            get("Flare Blitz")
+        );
+    }
+
+    #[test]
+    fn finish_sanitizes_out_of_range_and_invalid_entries() {
+        let mut e = entry("Incineroar", 30.0);
+        e.top_items = vec![
+            UsageEntry {
+                name: "Life Orb".into(),
+                usage_percent: 150.0,
+                count: 3,
+            },
+            UsageEntry {
+                name: "nothing".into(),
+                usage_percent: 50.0,
+                count: 1,
+            },
+            UsageEntry {
+                name: "".into(),
+                usage_percent: 10.0,
+                count: 1,
+            },
+        ];
+        let out = merge(vec![snapshot(SourceId::Labmaus, 500, true, vec![e])]);
+        let items = &out.pokemon[0].top_items;
+        assert_eq!(items.len(), 1, "invalid keys dropped, got {items:?}");
+        assert_eq!(items[0].name, "Life Orb");
+        assert!(
+            (0.0..=100.0).contains(&items[0].usage_percent),
+            "got {}",
+            items[0].usage_percent
+        );
+    }
+
+    #[test]
+    fn sets_are_summed_across_sources() {
+        let mut a = entry("Incineroar", 30.0);
+        a.sets = 120;
+        let mut b = entry("Incineroar", 30.0);
+        b.sets = 80;
+        let out = merge(vec![
+            snapshot(SourceId::Labmaus, 500, true, vec![a]),
+            snapshot(SourceId::Limitless, 500, true, vec![b]),
+        ]);
+        assert_eq!(out.pokemon[0].sets, 200);
+    }
+
+    #[test]
+    fn teammate_and_moveset_lists_are_sanitized() {
+        let mut e = entry("Incineroar", 30.0);
+        e.top_teammates = vec![
+            TeammateUsage {
+                name: "Amoonguss".into(),
+                usage_percent: 150.0,
+                count: 3,
+                sprite_url: "https://sprites/amoonguss.png".into(),
+                sprite_fallback_url: None,
+                home_sprite_url: None,
+            },
+            TeammateUsage {
+                name: "nothing".into(),
+                usage_percent: 50.0,
+                count: 1,
+                sprite_url: String::new(),
+                sprite_fallback_url: None,
+                home_sprite_url: None,
+            },
+        ];
+        e.common_movesets = vec![MovesetUsage {
+            moves: vec!["Fake Out".into(), "Knock Off".into()],
+            count: 3,
+            usage_percent: 150.0,
+        }];
+        let out = merge(vec![snapshot(SourceId::Labmaus, 500, true, vec![e])]);
+        let p = &out.pokemon[0];
+        assert_eq!(p.top_teammates.len(), 1);
+        assert_eq!(p.top_teammates[0].name, "Amoonguss");
+        assert_eq!(p.top_teammates[0].usage_percent, 100.0);
+        assert_eq!(
+            p.top_teammates[0].sprite_url,
+            "https://sprites/amoonguss.png"
+        );
+        assert_eq!(p.common_movesets[0].usage_percent, 100.0);
     }
 
     #[test]

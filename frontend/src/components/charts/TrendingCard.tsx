@@ -112,6 +112,7 @@ function TrendingColumn({
   entries: TrendingPokemon[];
   visible: number;
 }) {
+  const { t } = useTranslation();
   const openDetail = usePokedexStore((s) => s.openDetail);
   const rows = entries.slice(0, visible);
   const Icon = direction === "up" ? TrendingUp : TrendingDown;
@@ -166,7 +167,10 @@ function TrendingColumn({
                 className="shrink-0 text-[11px] font-semibold tabular-nums"
                 style={{ color: accentColor }}
               >
-                {direction === "up" ? "▲" : "▼"} {Math.abs(e.change_percentage ?? 0).toFixed(1)}%
+                {direction === "up" ? "▲" : "▼"}{" "}
+                {t("dashboard.trending_change_pp", {
+                  value: Math.abs(e.change_percentage ?? 0).toFixed(1),
+                })}
               </span>
             </button>
           </li>

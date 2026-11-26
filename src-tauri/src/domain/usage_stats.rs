@@ -1,5 +1,5 @@
 use crate::domain::format::Format;
-use crate::domain::source_stats::SourceProvenance;
+use crate::domain::source_stats::{SourceId, SourceProvenance};
 use crate::domain::tier::Tier;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -40,6 +40,12 @@ pub struct PokemonUsage {
     pub species: String,
     pub usage_percent: f32,
     pub count: u32,
+    /// Sets (deck entries) observed for this species — the base B denominator
+    /// of every per-species list below. Optional in TS so legacy fixtures and
+    /// cached payloads without it keep deserializing.
+    #[serde(default)]
+    #[ts(optional, as = "Option<u32>")]
+    pub sets: u32,
     pub top_items: Vec<UsageEntry>,
     pub top_moves: Vec<UsageEntry>,
     pub top_abilities: Vec<UsageEntry>,
@@ -95,9 +101,13 @@ pub struct MetaSnapshot {
     pub generated_at: DateTime<Utc>,
     pub source: String,
     pub tournaments_used: u32,
-    pub total_entries: u32,
+    /// Real teams analysed (Labmaus + Limitless + Champteams). Ladder data
+    /// (Smogon) never counts as teams.
+    pub teams_analyzed: u32,
+    /// The team source with the largest sample behind this snapshot. `None`
+    /// when no source published real teams (e.g. Smogon-only).
     #[serde(default)]
-    pub battles_analyzed: u32,
+    pub primary_source: Option<SourceId>,
     pub pokemon: Vec<PokemonUsage>,
     pub top_items: Vec<UsageEntry>,
     pub top_moves: Vec<UsageEntry>,
@@ -122,8 +132,8 @@ impl MetaSnapshot {
             generated_at: Utc::now(),
             source: "no data".into(),
             tournaments_used: 0,
-            total_entries: 0,
-            battles_analyzed: 0,
+            teams_analyzed: 0,
+            primary_source: None,
             pokemon: Vec::new(),
             top_items: Vec::new(),
             top_moves: Vec::new(),

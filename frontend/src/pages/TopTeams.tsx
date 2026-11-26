@@ -231,7 +231,7 @@ export function TopTeams() {
     teamProvider === "official"
       ? {
           tournaments_analyzed: officialEvents.length,
-          battles_analyzed: officialTeams.length,
+          teams_analyzed: officialTeams.length,
           source: "official",
           from_date: officialEvents.at(-1)?.date ?? null,
           to_date: officialEvents[0]?.date ?? null,
@@ -313,7 +313,7 @@ export function TopTeams() {
     });
   };
 
-  const allTeamsCount = meta?.battles_analyzed ?? filteredTeams.length;
+  const allTeamsCount = meta?.teams_analyzed ?? filteredTeams.length;
 
   const computeExportN = () =>
     displayLimit === ALL_SENTINEL ? Math.max(1, teams.length) : displayLimit;
@@ -471,7 +471,7 @@ export function TopTeams() {
         <div className="flex items-center gap-2">
           <SourcesChip
             tournamentsUsed={meta.tournaments_analyzed}
-            battlesAnalyzed={meta.battles_analyzed}
+            teamsAnalyzed={meta.teams_analyzed}
             fromDate={meta.from_date}
             toDate={meta.to_date}
             prefix={formatLabel(t, FORMAT)}

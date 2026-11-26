@@ -11,10 +11,9 @@ const MAIN_SOURCES: { label: string; url: string }[] = [
 
 export interface SourcesChipProps {
   tournamentsUsed: number;
-  battlesAnalyzed?: number;
+  teamsAnalyzed?: number;
   fromDate?: string | null;
   toDate?: string | null;
-  totalEntries?: number;
   prefix?: ReactNode;
   /** Adds the official Championship Series source (Top Equipos). */
   includeOfficial?: boolean;
@@ -22,10 +21,9 @@ export interface SourcesChipProps {
 
 export function SourcesChip({
   tournamentsUsed,
-  battlesAnalyzed,
+  teamsAnalyzed,
   fromDate,
   toDate,
-  totalEntries,
   prefix,
   includeOfficial = false,
 }: SourcesChipProps) {
@@ -57,11 +55,11 @@ export function SourcesChip({
       <span>
         {t("dashboard.meta_tooltip_count", { count: tournamentsUsed })}
       </span>
-      {battlesAnalyzed != null && battlesAnalyzed > 0 && (
+      {teamsAnalyzed != null && teamsAnalyzed > 0 && (
         <>
           <span style={{ color: "var(--text-dim)" }}>•</span>
           <span>
-            {t("dashboard.meta_tooltip_battles", { count: battlesAnalyzed })}
+            {t("dashboard.meta_tooltip_teams", { count: teamsAnalyzed })}
           </span>
         </>
       )}
@@ -73,13 +71,6 @@ export function SourcesChip({
               from: formatDate(fromDate, i18n.language),
               to: formatDate(toDate, i18n.language),
             })}
-          </span>
-        </>
-      ) : totalEntries != null ? (
-        <>
-          <span style={{ color: "var(--text-dim)" }}>•</span>
-          <span>
-            {t("dashboard.total_entries")}: {totalEntries}
           </span>
         </>
       ) : null}

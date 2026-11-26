@@ -25,13 +25,9 @@ export function buildEntityUsers(
   const map = new Map<string, EntityUser[]>();
   for (const entry of pokemon) {
     for (const usage of entry[key] ?? []) {
-      // A few mirror rows mix raw counts into usage_percent (e.g. 39993%).
-      // Drop impossible adoption values instead of showing a misleading chip.
-      if (
-        !Number.isFinite(usage.usage_percent) ||
-        usage.usage_percent <= 0 ||
-        usage.usage_percent > 100.5
-      ) {
+      // The backend clamps every published percentage into [0, 100]; the
+      // frontend only drops values that are not a usable positive number.
+      if (!Number.isFinite(usage.usage_percent) || usage.usage_percent <= 0) {
         continue;
       }
       const entityKey = canonicalSpeciesId(usage.name);

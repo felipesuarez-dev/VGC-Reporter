@@ -37,8 +37,8 @@ const snapshot: MetaSnapshot = {
   generated_at: "2026-11-22T00:00:00Z",
   source: "test",
   tournaments_used: 4,
-  total_entries: 300,
-  battles_analyzed: 900,
+  teams_analyzed: 300,
+  primary_source: "labmaus",
   pokemon: [
     usage("Tiny Sample", 2, 100, 100, 2, 1),
     usage("Large Sample", 120, 61, 38, 2, 30),
@@ -87,6 +87,9 @@ describe("Learn 2.0 insights", () => {
     expect(insights.antiMeta?.name).toBe("Low Usage Answer");
     expect(insights.speedControl?.name).toBe("Tailwind");
     expect(insights.keyItem?.name).toBe("Safety Goggles");
+    // Global cards declare the real team sample, not ladder entries.
+    expect(insights.speedControl?.sample).toBe(300);
+    expect(insights.keyItem?.sample).toBe(300);
   });
 
   it("maps confidence bands explicitly", () => {
