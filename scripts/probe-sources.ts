@@ -169,29 +169,63 @@ async function probeOfficialCalendar() {
   const items = list.data ?? [];
   const latest = (a: { pubAt?: number; stAt?: number }, b: { pubAt?: number; stAt?: number }) =>
     (a.pubAt ?? a.stAt ?? 0) - (b.pubAt ?? b.stAt ?? 0);
-  const reg = items
+  const monthIndex = (name: string) =>
+    ["january","february","march","april","may","june","july","august","september","october","november","december"].indexOf(name.toLowerCase());
+  const durationOf = (source: string): [number, number] | null => {
+    const re = /(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s+(\d{4}),?\s+at\s+(\d{2}):(\d{2})\s+UTC/g;
+    const stamps: number[] = [];
+    for (const m of source.matchAll(re)) {
+      stamps.push(Date.UTC(Number(m[3]), monthIndex(m[1]), Number(m[2]), Number(m[4]), Number(m[5])));
+      if (stamps.length === 2) break;
+    }
+    return stamps.length === 2 ? [stamps[0], stamps[1]] : null;
+  };
+  const regulations = items
     .filter((i) => i.infoKind === 12 && /Regulation Set M-[A-Z]/i.test(i.title ?? ""))
-    .sort(latest)
-    .at(-1);
+    .sort(latest);
   const season = items
     .filter((i) => i.infoKind === 11 && /Season M-\d+/i.test(i.title ?? ""))
     .sort(latest)
     .at(-1);
-  if (!reg?.link) {
+  if (regulations.length === 0) {
     bad("no official regulation notice found");
     return;
   }
-  ok(`latest regulation article: ${reg.title}`);
-  if (season?.title) ok(`latest season article: ${season.title}`);
   const base = "https://champions-news.pokemon-home.com/en/";
-  const url = reg.link.startsWith("http") ? reg.link : base + reg.link;
-  let html: string;
-  try {
-    html = await (await fetch(url, { signal: AbortSignal.timeout(45_000) })).text();
-  } catch (e) {
-    bad(`official regulation page unreachable: ${e}`);
+  const now = Date.now();
+  let html = "";
+  let regTitle = "";
+  let regIsActive = false;
+  // A newly announced set can be a preview without full details or roster.
+  // Check the set in force first; only fall back to the newest article.
+  for (const item of [...regulations].reverse().slice(0, 3)) {
+    if (!item.link) continue;
+    const url = item.link.startsWith("http") ? item.link : base + item.link;
+    let page: string;
+    try {
+      page = await (await fetch(url, { signal: AbortSignal.timeout(45_000) })).text();
+    } catch (e) {
+      console.log(`  warn  official regulation page unreachable: ${e}`);
+      continue;
+    }
+    const duration = durationOf(page);
+    if (!html) {
+      html = page;
+      regTitle = item.title ?? "";
+    }
+    if (duration && duration[0] <= now && now < duration[1]) {
+      html = page;
+      regTitle = item.title ?? "";
+      regIsActive = true;
+      break;
+    }
+  }
+  if (!html) {
+    bad("no official regulation page could be read");
     return;
   }
+  ok(`regulation in force: ${regTitle}${regIsActive ? "" : " (preview, not started yet)"}`);
+  if (season?.title) ok(`latest season article: ${season.title}`);
   const code = html.match(/Regulation Set (M-[A-Z])/i)?.[1];
   if (!code) bad("regulation code missing from official page");
   else ok(`regulation code: ${code}`);
@@ -199,7 +233,8 @@ async function probeOfficialCalendar() {
     /href="(https:\/\/web-view\.app\.pokemonchampions\.jp\/[^"]*pokemon\.html)"/i,
   )?.[1];
   if (!rosterUrl) {
-    bad("eligible roster link missing from official page");
+    if (regIsActive) bad("eligible roster link missing from the active regulation page");
+    else console.log("  skip  eligible roster not published yet (preview article)");
     return;
   }
   try {

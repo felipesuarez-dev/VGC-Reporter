@@ -68,7 +68,7 @@ pub struct OfficialRegulation {
     pub start_at: DateTime<Utc>,
     pub end_at: DateTime<Utc>,
     pub new_megas: Vec<String>,
-    pub roster_url: String,
+    pub roster_url: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -105,13 +105,17 @@ impl OfficialRegulationClient {
         let list: NewsList = serde_json::from_slice(&bytes)?;
         let host = NEWS_HOST;
 
-        let latest_reg = list
+        let mut regulation_candidates: Vec<_> = list
             .data
             .iter()
             .filter(|n| n.kind() == 12)
             .filter(|n| regex_code(&n.title).is_some())
-            .max_by_key(|n| n.published())
-            .cloned();
+            .cloned()
+            .collect();
+        // Newest first: a freshly announced set may be a preview whose full
+        // details are not published yet, so the one in force has to win.
+        regulation_candidates.sort_by_key(|n| std::cmp::Reverse(n.published()));
+        regulation_candidates.truncate(3);
         let latest_season = list
             .data
             .iter()
@@ -120,15 +124,35 @@ impl OfficialRegulationClient {
             .max_by_key(|n| n.published())
             .cloned();
 
-        let regulation = match latest_reg {
-            Some(item) => {
-                let url = absolute(host, &item.link);
-                let html = self.http.get_cached(&url, ttl).await?;
-                let text = String::from_utf8_lossy(&html);
-                Some(parse_regulation(&text)?)
+        let now = Utc::now();
+        let mut newest_regulation: Option<OfficialRegulation> = None;
+        let mut active_regulation: Option<OfficialRegulation> = None;
+        for item in regulation_candidates {
+            let url = absolute(host, &item.link);
+            let html = match self.http.get_cached(&url, ttl).await {
+                Ok(html) => html,
+                Err(error) => {
+                    tracing::warn!(url = %url, error = ?error, "official regulation article unavailable");
+                    continue;
+                }
+            };
+            let text = String::from_utf8_lossy(&html);
+            match parse_regulation(&text) {
+                Ok(parsed) => {
+                    if parsed.start_at <= now && now < parsed.end_at {
+                        active_regulation = Some(parsed);
+                        break;
+                    }
+                    if newest_regulation.is_none() {
+                        newest_regulation = Some(parsed);
+                    }
+                }
+                Err(error) => {
+                    tracing::warn!(url = %url, error = ?error, "official regulation article could not be parsed");
+                }
             }
-            None => None,
-        };
+        }
+        let regulation = active_regulation.or(newest_regulation);
         let season = match latest_season {
             Some(item) => {
                 let url = absolute(host, &item.link);
@@ -223,8 +247,9 @@ fn parse_regulation(html: &str) -> Result<OfficialRegulation, AppError> {
     let label = format!("Regulation {code}");
     let (start_at, end_at) = parse_dates(html)?;
     let new_megas = parse_new_megas(html);
-    let roster_url = parse_roster_url(html)
-        .ok_or_else(|| AppError::Validation("official roster link missing".into()))?;
+    // A freshly announced set may be a preview without the eligible roster
+    // link yet; that must not be an error.
+    let roster_url = parse_roster_url(html);
     Ok(OfficialRegulation {
         code,
         label,
@@ -357,7 +382,32 @@ mod tests {
         assert_eq!(r.start_at.to_rfc3339(), "2026-09-09T02:00:00+00:00");
         assert_eq!(r.end_at.to_rfc3339(), "2026-12-02T01:59:00+00:00");
         assert!(r.new_megas.iter().any(|m| m == "Mega Salamence"));
-        assert!(r.roster_url.ends_with("/pokemon.html"));
+        assert_eq!(
+            r.roster_url.as_deref(),
+            Some(
+                "https://web-view.app.pokemonchampions.jp/battle/pages/events/rs1/en/pokemon.html"
+            )
+        );
+    }
+
+    #[test]
+    fn parses_a_preview_without_the_roster_link() {
+        // M-D was announced as a preview: duration published, roster and full
+        // details promised "at a later date". That must parse, not fail.
+        let html = r#"
+          <div class="article-title">Regulation Set M-D</div>
+          <h1>Regulation Set M-D Duration</h1>
+          Wednesday, December 2, 2026, at 02:00 UTC to Wednesday, March 3, 2027, at 01:59 UTC
+          <h4>Note: Full details of this regulation set will be announced at a later date.</h4>
+        "#;
+        let regulation = parse_regulation(html).expect("preview article parses");
+        assert_eq!(regulation.code, "M-D");
+        assert_eq!(regulation.roster_url, None);
+        assert_eq!(
+            regulation.start_at.to_rfc3339(),
+            "2026-12-02T02:00:00+00:00"
+        );
+        assert_eq!(regulation.end_at.to_rfc3339(), "2027-03-03T01:59:00+00:00");
     }
 
     #[test]

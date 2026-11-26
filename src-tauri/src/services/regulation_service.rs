@@ -60,10 +60,18 @@ impl RegulationService {
 
         match self.official.discover(force).await {
             Ok((Some(reg), season)) => {
-                let roster = match self.official.roster(&reg.roster_url, force).await {
-                    Ok(names) => Some(names),
-                    Err(e) => {
-                        tracing::warn!(error = %e, "official roster fetch failed");
+                let roster = match reg.roster_url.as_deref() {
+                    Some(url) => match self.official.roster(url, force).await {
+                        Ok(names) => Some(names),
+                        Err(e) => {
+                            tracing::warn!(error = %e, "official roster fetch failed");
+                            None
+                        }
+                    },
+                    None => {
+                        // The active set can predate the roster of the next one;
+                        // a preview article legitimately has no roster yet.
+                        tracing::warn!("official roster is not published yet");
                         None
                     }
                 };
