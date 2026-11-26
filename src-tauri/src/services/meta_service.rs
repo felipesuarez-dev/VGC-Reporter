@@ -420,6 +420,31 @@ impl MetaService {
             return Ok(None);
         }
 
+        // One dated-tournament listing for the whole window: asking per chunk
+        // doubled the requests to Labmaus without adding information.
+        let (window_from, window_to) = (
+            chunks.first().expect("non-empty chunks").0.clone(),
+            chunks.last().expect("non-empty chunks").1.clone(),
+        );
+        let tournament_list: Vec<LabmausTournament> = match self
+            .labmaus
+            .get_completed_tournaments(&window_from, &window_to)
+            .await
+        {
+            Ok(list) => list
+                .into_iter()
+                .filter(|t| t.regulation.trim() == regulation)
+                .collect(),
+            Err(e) => {
+                tracing::warn!(
+                    source = "labmaus",
+                    error = %e,
+                    "tournament date listing failed, dates fall back to chunk bounds"
+                );
+                Vec::new()
+            }
+        };
+
         let fetches: Vec<_> = chunks
             .iter()
             .map(|(from, to)| {
@@ -427,7 +452,7 @@ impl MetaService {
                 let (from, to) = (from.clone(), to.clone());
                 let regulation = regulation.clone();
                 async move {
-                    let teams = match labmaus.get_discover_teams(&from, &to, &regulation).await {
+                    match labmaus.get_discover_teams(&from, &to, &regulation).await {
                         Ok(teams) => teams,
                         Err(e) => {
                             // One chunk failing must not lose the others: a
@@ -441,47 +466,24 @@ impl MetaService {
                             );
                             Vec::new()
                         }
-                    };
-                    // The completed-tournaments listing carries the real
-                    // per-tournament dates; discover_teams does not. The
-                    // endpoint has no regulation filter, so filter locally.
-                    let tournaments = match labmaus.get_completed_tournaments(&from, &to).await {
-                        Ok(list) => list
-                            .into_iter()
-                            .filter(|t| t.regulation.trim() == regulation)
-                            .collect::<Vec<_>>(),
-                        Err(e) => {
-                            tracing::warn!(
-                                source = "labmaus",
-                                from = %from,
-                                to = %to,
-                                error = %e,
-                                "tournament date listing failed, dates fall back to chunk bounds"
-                            );
-                            Vec::new()
-                        }
-                    };
-                    (teams, tournaments)
+                    }
                 }
             })
             .collect();
 
-        let chunked: Vec<(Vec<LabmausDiscoverTeam>, Vec<LabmausTournament>)> =
-            stream::iter(fetches)
-                .buffer_unordered(LABMAUS_CHUNK_CONCURRENCY)
-                .collect()
-                .await;
+        let chunked: Vec<Vec<LabmausDiscoverTeam>> = stream::iter(fetches)
+            .buffer_unordered(LABMAUS_CHUNK_CONCURRENCY)
+            .collect()
+            .await;
 
         let mut seen_urls: HashSet<String> = HashSet::new();
         let mut teams: Vec<LabmausDiscoverTeam> = Vec::new();
-        let mut tournament_list: Vec<LabmausTournament> = Vec::new();
-        for (batch, dates) in chunked {
+        for batch in chunked {
             for team in batch {
                 if seen_urls.insert(team.team_url.clone()) {
                     teams.push(team);
                 }
             }
-            tournament_list.extend(dates);
         }
         if teams.is_empty() {
             return Ok(None);

@@ -12,7 +12,13 @@ const queryClient = new QueryClient({
     queries: {
       staleTime: 5 * 60_000,
       refetchOnWindowFocus: false,
-      retry: 1,
+      // A rate-limited source is not a transient failure: retrying it makes
+      // the block longer. Everything else gets one retry.
+      retry: (failureCount, error) => {
+        const message = error instanceof Error ? error.message : String(error);
+        if (/429|rate limit/i.test(message)) return false;
+        return failureCount < 1;
+      },
     },
   },
 });
