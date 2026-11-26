@@ -12,8 +12,6 @@ import {
   Maximize2,
   Minimize2,
   MonitorPlay,
-  PanelBottom,
-  PanelRight,
   Play,
   Radio,
   RefreshCw,
@@ -59,9 +57,6 @@ export function LiveStreamCard({
   const [featuredView, setFeaturedView] = useState<"featured" | "equal">(
     "featured",
   );
-  const [featuredLayout, setFeaturedLayout] = useState<"side" | "below">(
-    "side",
-  );
   const hiddenScreens = useUiStore((s) => s.hiddenLiveScreens);
   const toggleHidden = useUiStore((s) => s.toggleLiveScreenHidden);
   const playback = usePlayback();
@@ -104,7 +99,6 @@ export function LiveStreamCard({
     setFeaturedUrl(url);
     setFeaturedView("featured");
   };
-  const showEqual = () => setFeaturedView("equal");
 
   useEffect(() => {
     setRecentPage(1);
@@ -126,51 +120,7 @@ export function LiveStreamCard({
 
   const controls = (
     <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
-      {featured && (
-        <div
-          className="flex items-center overflow-hidden rounded-md border"
-          style={{ borderColor: "var(--border)" }}
-        >
-          <button
-            type="button"
-            className="flex h-7 w-7 items-center justify-center"
-            style={{
-              backgroundColor:
-                featuredLayout === "side"
-                  ? "var(--accent-soft)"
-                  : "transparent",
-              color:
-                featuredLayout === "side"
-                  ? "var(--accent)"
-                  : "var(--text-dim)",
-            }}
-            onClick={() => setFeaturedLayout("side")}
-            title={t("feed.layout_side")}
-            aria-label={t("feed.layout_side")}
-          >
-            <PanelRight size={13} />
-          </button>
-          <button
-            type="button"
-            className="flex h-7 w-7 items-center justify-center"
-            style={{
-              backgroundColor:
-                featuredLayout === "below"
-                  ? "var(--accent-soft)"
-                  : "transparent",
-              color:
-                featuredLayout === "below"
-                  ? "var(--accent)"
-                  : "var(--text-dim)",
-            }}
-            onClick={() => setFeaturedLayout("below")}
-            title={t("feed.layout_below")}
-            aria-label={t("feed.layout_below")}
-          >
-            <PanelBottom size={13} />
-          </button>
-        </div>
-      )}
+
       <button
         type="button"
         className="flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-semibold transition-colors"
@@ -347,6 +297,42 @@ export function LiveStreamCard({
     );
   }
 
+  const featuredScreen = featured ?? live[0] ?? null;
+  const railScreens = live.filter(
+    (screen) => screen.source_url !== featuredScreen?.source_url,
+  );
+
+  const renderTile = (screen: LiveStreamScreen, isFeatured: boolean) => (
+    <LiveTile
+      key={screen.source_url}
+      screen={screen}
+      featured={isFeatured}
+      compact={live.length > 1 && !isFeatured}
+      playing={playback.isPlaying(screen.source_url)}
+      stopped={playback.stopped.includes(screen.source_url)}
+      onToggleStop={() => {
+        if (playback.isPlaying(screen.source_url)) {
+          playback.stop(screen.source_url, true);
+        } else {
+          playback.activate(screen);
+        }
+      }}
+      onPlay={() => {
+        if (live.length > 1) featureScreen(screen.source_url);
+        playback.activate(screen);
+      }}
+      onFeature={
+        live.length > 1 ? () => featureScreen(screen.source_url) : undefined
+      }
+      onHide={() => {
+        if (playback.isPlaying(screen.source_url)) {
+          playback.stop(screen.source_url, false);
+        }
+        toggleHidden(screen.source_url);
+      }}
+    />
+  );
+
   return (
     <>
       <section className={`${className} flex flex-col gap-3`}>
@@ -394,63 +380,25 @@ export function LiveStreamCard({
           {controls}
         </div>
 
-        {/* One stable grid: every tile is a sibling with a stable key.
-            Featuring or hiding a stream only changes classes / removes that
-            one tile. No iframe is created until the user presses play. */}
-        <div
-          className={`grid gap-2 ${
-            featured && featuredLayout === "side"
-              ? "lg:grid-cols-4"
-              : live.length > 1
-                ? "lg:grid-cols-2"
+        {/* Variant A: one featured player plus a narrow rail with the other
+            live screens. Recent streams keep their own grid below. No iframe
+            is created until the user presses play. */}
+        {featuredScreen ? (
+          <div
+            className={
+              railScreens.length > 0
+                ? "grid gap-2 lg:grid-cols-[minmax(0,1fr)_320px]"
                 : "mx-auto w-full max-w-5xl"
-          }`}
-        >
-          {live.map((screen) => {
-            const isFeatured =
-              Boolean(featured) && featured?.source_url === screen.source_url;
-            const span =
-              isFeatured && featuredLayout === "side"
-                ? "order-first lg:col-span-3 lg:row-span-2"
-                : isFeatured
-                  ? "order-first lg:col-span-2"
-                  : "";
-            return (
-              <div key={screen.source_url} className={`${span} min-w-0`}>
-                <LiveTile
-                  screen={screen}
-                  featured={isFeatured}
-                  compact={live.length > 1 && !isFeatured}
-                  playing={playback.isPlaying(screen.source_url)}
-                  stopped={playback.stopped.includes(screen.source_url)}
-                  onToggleStop={() => {
-                    if (playback.isPlaying(screen.source_url)) {
-                      playback.stop(screen.source_url, true);
-                    } else {
-                      playback.activate(screen);
-                    }
-                  }}
-                  onPlay={() => {
-                    if (live.length > 1) featureScreen(screen.source_url);
-                    playback.activate(screen);
-                  }}
-                  onFeature={
-                    live.length > 1
-                      ? () => featureScreen(screen.source_url)
-                      : undefined
-                  }
-                  onReset={isFeatured ? showEqual : undefined}
-                  onHide={() => {
-                    if (playback.isPlaying(screen.source_url)) {
-                      playback.stop(screen.source_url, false);
-                    }
-                    toggleHidden(screen.source_url);
-                  }}
-                />
+            }
+          >
+            <div className="min-w-0">{renderTile(featuredScreen, true)}</div>
+            {railScreens.length > 0 && (
+              <div className="flex min-w-0 flex-col gap-2 lg:min-h-0 lg:overflow-y-auto">
+                {railScreens.map((screen) => renderTile(screen, false))}
               </div>
-            );
-          })}
-        </div>
+            )}
+          </div>
+        ) : null}
 
         {recentStreams.length > 0 && (
           <div className="space-y-2">
