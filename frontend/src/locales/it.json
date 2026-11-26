@@ -648,6 +648,8 @@
     "sync_scan_hint": "Su Android puoi scansionare il QR. Su desktop, chiedi il codice di 8 caratteri e scrivilo sotto.",
     "sync_code_title": "Codice di 8 caratteri",
     "sync_code_hint": "È il codice mostrato dall'altro dispositivo, non un indirizzo IP.",
+    "sync_encrypted": "Cifrato con AES-256-GCM",
+    "sync_encrypted_hint": "Il bundle viaggia cifrato e la chiave deriva dal token del ticket, inviato in un header invece che nell’URL. Preferisci il QR: il codice di 8 caratteri è una capacità di rete, non un segreto.",
     "sync_connect": "Connetti",
     "sync_advanced": "Se il QR o il codice non funzionano",
     "sync_connect_link": "Connetti con link",

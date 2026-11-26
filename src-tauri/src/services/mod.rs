@@ -8,6 +8,7 @@ pub mod regulation_service;
 pub mod regulations;
 pub mod sets_service;
 pub mod showdown_text;
+pub mod sync_crypto;
 pub mod sync_service;
 pub mod team_service;
 pub mod top_teams_export;

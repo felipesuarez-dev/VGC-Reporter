@@ -3,6 +3,7 @@ use crate::domain::sync::{
     SYNC_CODE_LEN, SYNC_MAX_PAYLOAD_BYTES, SYNC_SCHEMA, SYNC_SESSION_SECONDS, SYNC_TICKET_VERSION,
 };
 use crate::error::AppError;
+use crate::services::sync_crypto::{decrypt_bundle, encrypt_bundle, max_wire_bytes};
 use chrono::{DateTime, Duration as ChronoDuration, Utc};
 use rand::rngs::OsRng;
 use rand::RngCore;
@@ -11,6 +12,7 @@ use std::net::UdpSocket;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+use subtle::ConstantTimeEq;
 use tiny_http::{Header, Response, Server};
 
 /// The service stays independent from Tauri. Commands pass a sink that
@@ -18,7 +20,7 @@ use tiny_http::{Header, Response, Server};
 pub type SyncEventSink = Arc<dyn Fn(SyncSessionStatus) + Send + Sync>;
 
 const DISCOVERY_PORT: u16 = 47823;
-const DISCOVERY_PROTOCOL: &str = "VGCREP1";
+const DISCOVERY_PROTOCOL: &str = "VGCREP2";
 const BUNDLE_PATH: &str = "/sync/v1/bundle";
 const LEGACY_BUNDLE_PATH: &str = "/bundle";
 
@@ -67,10 +69,8 @@ pub fn format_ticket(ticket: &SyncTicket) -> String {
 }
 
 pub fn ticket_http_url(ticket: &SyncTicket) -> String {
-    format!(
-        "http://{}:{}{}?token={}",
-        ticket.host, ticket.port, BUNDLE_PATH, ticket.token
-    )
+    // The token never travels in the URL: it goes in the Authorization header.
+    format!("http://{}:{}{}", ticket.host, ticket.port, BUNDLE_PATH)
 }
 
 pub fn is_http_url(value: &str) -> bool {
@@ -173,23 +173,19 @@ fn parse_probe(payload: &str) -> Option<&str> {
         .map(str::trim)
 }
 
-fn build_reply(url: &str) -> String {
-    format!("{DISCOVERY_PROTOCOL} URL {url}")
+fn build_reply(ticket: &str) -> String {
+    format!("{DISCOVERY_PROTOCOL} TICKET {ticket}")
 }
 
 fn parse_reply(payload: &str) -> Option<&str> {
-    let url = payload
+    let ticket = payload
         .strip_prefix(DISCOVERY_PROTOCOL)?
-        .strip_prefix(" URL ")?
+        .strip_prefix(" TICKET ")?
         .trim();
-    if is_http_url(url) {
-        Some(url)
-    } else {
-        None
-    }
+    parse_ticket(ticket).ok().map(|_| ticket)
 }
 
-fn discover_url(code: &str) -> Result<String, AppError> {
+fn discover_ticket(code: &str) -> Result<String, AppError> {
     let code = normalize_code(code)?;
     let socket = UdpSocket::bind("0.0.0.0:0")
         .map_err(|error| AppError::Internal(format!("sync discovery socket: {error}")))?;
@@ -209,8 +205,8 @@ fn discover_url(code: &str) -> Result<String, AppError> {
         match socket.recv_from(&mut buffer) {
             Ok((length, _peer)) => {
                 let payload = String::from_utf8_lossy(&buffer[..length]);
-                if let Some(url) = parse_reply(payload.trim()) {
-                    return Ok(url.to_string());
+                if let Some(ticket) = parse_reply(payload.trim()) {
+                    return Ok(ticket.to_string());
                 }
             }
             Err(error)
@@ -229,24 +225,28 @@ fn discover_url(code: &str) -> Result<String, AppError> {
 }
 
 pub async fn fetch_bundle(ticket_or_url: &str) -> Result<SyncBundle, AppError> {
-    let url = if is_http_url(ticket_or_url) {
-        ticket_or_url.to_string()
+    let (url, token) = if is_http_url(ticket_or_url) {
+        (ticket_or_url.to_string(), None)
     } else {
-        ticket_http_url(&parse_ticket(ticket_or_url)?)
+        let ticket = parse_ticket(ticket_or_url)?;
+        (ticket_http_url(&ticket), Some(ticket.token))
     };
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(15))
         .build()
         .map_err(|error| AppError::Http(error.to_string()))?;
-    let response = client
-        .get(&url)
+    let mut request = client.get(&url);
+    if let Some(token) = &token {
+        request = request.header("Authorization", format!("Bearer {token}"));
+    }
+    let response = request
         .send()
         .await
         .map_err(|error| AppError::Http(error.to_string()))?;
     let status = response.status();
     if !status.is_success() {
         let message = match status.as_u16() {
-            403 => "the sync token was rejected".to_string(),
+            401 | 403 => "the sync token was rejected".to_string(),
             404 => "the sync session is not available".to_string(),
             409 => "this sync session was already used".to_string(),
             410 => "this sync session expired".to_string(),
@@ -254,24 +254,57 @@ pub async fn fetch_bundle(ticket_or_url: &str) -> Result<SyncBundle, AppError> {
         };
         return Err(AppError::Validation(message));
     }
-    let bytes = response
-        .bytes()
+    if let Some(length) = response.content_length() {
+        if length as usize > max_wire_bytes() {
+            return Err(AppError::Validation(
+                "the sync peer announced an oversized bundle".into(),
+            ));
+        }
+    }
+    let encrypted = response
+        .headers()
+        .get("X-VGC-Sync-Encryption")
+        .and_then(|value| value.to_str().ok())
+        .map(|value| value.eq_ignore_ascii_case("aes-256-gcm"))
+        .unwrap_or(false);
+
+    let mut wire = Vec::new();
+    let mut body = response;
+    while let Some(chunk) = body
+        .chunk()
         .await
-        .map_err(|error| AppError::Http(error.to_string()))?;
-    validate_payload(&bytes)?;
-    let bundle: SyncBundle = serde_json::from_slice(&bytes)?;
+        .map_err(|error| AppError::Http(error.to_string()))?
+    {
+        if wire.len() + chunk.len() > max_wire_bytes() {
+            return Err(AppError::Validation(
+                "the sync bundle exceeded the transfer limit".into(),
+            ));
+        }
+        wire.extend_from_slice(&chunk);
+    }
+
+    let plain = if encrypted {
+        let token = token.ok_or_else(|| {
+            AppError::Validation("the encrypted bundle needs a sync token".into())
+        })?;
+        decrypt_bundle(&token, &wire)?
+    } else {
+        wire
+    };
+    validate_payload(&plain)?;
+    let bundle: SyncBundle = serde_json::from_slice(&plain)?;
     validate_bundle(&bundle)?;
     Ok(bundle)
 }
 
 pub async fn fetch_by_code(code: &str) -> Result<SyncBundle, AppError> {
-    let url = tokio::task::spawn_blocking({
+    let ticket = tokio::task::spawn_blocking({
         let code = code.to_string();
-        move || discover_url(&code)
+        move || discover_ticket(&code)
     })
     .await
     .map_err(|error| AppError::Internal(format!("sync discovery task: {error}")))??;
-    fetch_bundle(&url).await
+    fetch_bundle(&ticket).await
 }
 
 struct SessionHandle {
@@ -371,6 +404,7 @@ impl SyncManager {
             .ok_or_else(|| AppError::Internal("sync server has no port".into()))?;
         let code = generate_code();
         let token = generate_token();
+        let wire = encrypt_bundle(&token, &payload)?;
         let ticket = SyncTicket {
             version: SYNC_TICKET_VERSION,
             code: code.clone(),
@@ -411,7 +445,7 @@ impl SyncManager {
 
         let server = Arc::new(server);
         let worker_handle = handle.clone();
-        std::thread::spawn(move || serve_bundle(server, worker_handle, payload));
+        std::thread::spawn(move || serve_bundle(server, worker_handle, wire));
 
         if with_discovery {
             let discovery_url = url.clone();
@@ -481,6 +515,19 @@ impl SyncManager {
     }
 }
 
+fn bearer_token(request: &tiny_http::Request) -> Option<String> {
+    request
+        .headers()
+        .iter()
+        .find(|header| header.field.equiv("Authorization"))
+        .and_then(|header| header.value.as_str().strip_prefix("Bearer "))
+        .map(|token| token.trim().to_string())
+}
+
+fn tokens_match(provided: &str, expected: &str) -> bool {
+    provided.len() == expected.len() && bool::from(provided.as_bytes().ct_eq(expected.as_bytes()))
+}
+
 fn serve_bundle(server: Arc<Server>, handle: Arc<SessionHandle>, payload: Vec<u8>) {
     let mut served = false;
     while !handle.is_cancelled() && !handle.expired() {
@@ -494,9 +541,13 @@ fn serve_bundle(server: Arc<Server>, handle: Arc<SessionHandle>, payload: Vec<u8
             let _ = request.respond(Response::from_string("not found").with_status_code(404));
             continue;
         }
-        let provided = query_value(request.url(), "token");
-        if provided.as_deref() != Some(handle.token.as_str()) {
-            let _ = request.respond(Response::from_string("forbidden").with_status_code(403));
+        let provided = bearer_token(&request);
+        let authorized = provided
+            .as_deref()
+            .map(|token| tokens_match(token, &handle.token))
+            .unwrap_or(false);
+        if !authorized {
+            let _ = request.respond(Response::from_string("unauthorized").with_status_code(401));
             continue;
         }
         if handle.expired() {
@@ -511,8 +562,10 @@ fn serve_bundle(server: Arc<Server>, handle: Arc<SessionHandle>, payload: Vec<u8
         served = true;
         handle.set_state(SyncState::Connected);
         handle.set_state(SyncState::Transferring);
-        let content_type = Header::from_bytes("Content-Type", "application/json")
+        let content_type = Header::from_bytes("Content-Type", "application/octet-stream")
             .expect("static content-type header");
+        let encryption = Header::from_bytes("X-VGC-Sync-Encryption", "aes-256-gcm")
+            .expect("static encryption header");
         let no_store =
             Header::from_bytes("Cache-Control", "no-store").expect("static cache-control header");
         let version = Header::from_bytes("X-VGC-Sync-Version", SYNC_TICKET_VERSION.to_string())
@@ -520,6 +573,7 @@ fn serve_bundle(server: Arc<Server>, handle: Arc<SessionHandle>, payload: Vec<u8
         match request.respond(
             Response::from_data(payload.clone())
                 .with_header(content_type)
+                .with_header(encryption)
                 .with_header(no_store)
                 .with_header(version),
         ) {
@@ -613,7 +667,7 @@ mod tests {
     #[test]
     fn tickets_round_trip_and_reject_invalid_fields() {
         let ticket = SyncTicket {
-            version: 1,
+            version: 3,
             code: "AB23CD45".into(),
             token: "a".repeat(32),
             host: "192.168.1.20".into(),
@@ -623,29 +677,31 @@ mod tests {
         assert_eq!(parse_ticket(&encoded).unwrap(), ticket);
         assert_eq!(
             ticket_http_url(&ticket),
-            "http://192.168.1.20:47821/sync/v1/bundle?token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "http://192.168.1.20:47821/sync/v1/bundle"
         );
         assert!(parse_ticket("vgcreporter://sync?v=2&code=AB23CD45&token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&host=1.2.3.4&port=1").is_err());
-        assert!(parse_ticket("vgcreporter://sync?v=1&code=AB23CD&token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&host=1.2.3.4&port=1").is_err());
+        assert!(parse_ticket("vgcreporter://sync?v=3&code=AB23CD&token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&host=1.2.3.4&port=1").is_err());
         assert!(parse_ticket(
-            "vgcreporter://sync?v=1&code=AB23CD45&token=short&host=1.2.3.4&port=1"
+            "vgcreporter://sync?v=3&code=AB23CD45&token=short&host=1.2.3.4&port=1"
         )
         .is_err());
-        assert!(parse_ticket("vgcreporter://sync?v=1&code=AB23CD45&token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&host=bad/host&port=1").is_err());
-        assert!(parse_ticket("vgcreporter://sync?v=1&code=AB23CD45&token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&host=1.2.3.4&port=0").is_err());
+        assert!(parse_ticket("vgcreporter://sync?v=3&code=AB23CD45&token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&host=bad/host&port=1").is_err());
+        assert!(parse_ticket("vgcreporter://sync?v=3&code=AB23CD45&token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&host=1.2.3.4&port=0").is_err());
     }
 
     #[test]
     fn discovery_probe_and_reply_round_trip() {
         assert_eq!(parse_probe(&build_probe("ABCD2345")), Some("ABCD2345"));
         assert_eq!(parse_probe("other"), None);
-        assert_eq!(
-            parse_reply(&build_reply(
-                "http://192.168.1.5:8080/sync/v1/bundle?token=abc"
-            )),
-            Some("http://192.168.1.5:8080/sync/v1/bundle?token=abc")
-        );
-        assert_eq!(parse_reply("VGCREP1 URL file:///etc/passwd"), None);
+        let ticket = format_ticket(&SyncTicket {
+            version: SYNC_TICKET_VERSION,
+            code: "AB23CD45".into(),
+            token: "a".repeat(32),
+            host: "192.168.1.5".into(),
+            port: 8080,
+        });
+        assert_eq!(parse_reply(&build_reply(&ticket)), Some(ticket.as_str()));
+        assert_eq!(parse_reply("VGCREP2 TICKET file:///etc/passwd"), None);
     }
 
     #[test]
@@ -670,25 +726,32 @@ mod tests {
             .build()
             .expect("test client");
         let forbidden = client
-            .get(format!(
-                "http://127.0.0.1:{}/sync/v1/bundle?token={}",
-                ticket.port,
-                "0".repeat(32)
-            ))
+            .get(&url)
+            .header("Authorization", format!("Bearer {}", "0".repeat(32)))
             .send()
             .await
             .expect("forbidden request");
-        assert_eq!(forbidden.status().as_u16(), 403);
+        assert_eq!(forbidden.status().as_u16(), 401);
 
-        let first = client.get(&url).send().await.expect("first request");
-        assert_eq!(first.status().as_u16(), 200);
-        let bundle: SyncBundle = first.json().await.expect("bundle json");
-        assert_eq!(bundle.schema, SYNC_SCHEMA);
+        let missing = client
+            .get(&url)
+            .send()
+            .await
+            .expect("unauthenticated request");
+        assert_eq!(missing.status().as_u16(), 401);
+
+        let fetched = fetch_bundle(&session.ticket).await.expect("fetch bundle");
+        assert_eq!(fetched.schema, SYNC_SCHEMA);
 
         // The temporary server stops after the first successful transfer. A
         // second request either finds the socket closed or gets 409 while the
         // worker is still shutting down; it must never receive the payload.
-        if let Ok(second) = client.get(&url).send().await {
+        if let Ok(second) = client
+            .get(&url)
+            .header("Authorization", format!("Bearer {}", ticket.token))
+            .send()
+            .await
+        {
             assert_ne!(second.status().as_u16(), 200);
         }
         assert_eq!(

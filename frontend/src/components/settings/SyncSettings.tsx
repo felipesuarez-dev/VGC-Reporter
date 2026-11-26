@@ -893,6 +893,16 @@ export function SyncSettings() {
                 </p>
               </div>
               <div
+                className="flex w-full items-center gap-1 text-[10px] font-semibold"
+                style={{ color: "var(--success)" }}
+              >
+                <KeyRound size={11} />
+                {t("settings.sync_encrypted")}
+              </div>
+              <p className="w-full text-[9px]" style={{ color: "var(--text-dim)" }}>
+                {t("settings.sync_encrypted_hint")}
+              </p>
+              <div
                 className="w-full rounded-lg border px-2.5 py-2 text-[10px]"
                 style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}
               >
