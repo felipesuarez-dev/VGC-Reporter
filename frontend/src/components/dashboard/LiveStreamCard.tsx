@@ -839,13 +839,13 @@ function RecentStream({
   return (
     <button
       type="button"
-      className="group min-w-0 text-left"
+      className="group flex h-full min-w-0 flex-col text-left"
       onClick={() => openExternal(url)}
       title={`${stream.title} · ${screen.label} · ${t("feed.not_live")}`}
       aria-label={`${stream.title} · ${screen.label} · ${t("feed.last_stream")} · ${t("feed.not_live")}`}
     >
       <div
-        className="relative aspect-video overflow-hidden rounded-lg border"
+        className="relative aspect-video shrink-0 overflow-hidden rounded-lg border"
         style={{ borderColor: "var(--border)" }}
       >
         <LiveFallbackImage
@@ -907,12 +907,12 @@ function RecentStream({
         )}
       </div>
       <p
-        className="mt-1 line-clamp-2 text-[11px] font-medium"
+        className="mt-1 line-clamp-2 min-h-[2.4em] text-[11px] font-medium"
         style={{ color: "var(--text)" }}
       >
         {stream.title}
       </p>
-      <p className="text-[9px]" style={{ color: "var(--text-dim)" }}>
+      <p className="mt-auto pt-1 text-[9px]" style={{ color: "var(--text-dim)" }}>
         {screen.label}
       </p>
       {published && (
