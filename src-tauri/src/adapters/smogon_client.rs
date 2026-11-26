@@ -47,14 +47,16 @@ impl SmogonClient {
     }
 
     /// Discovers the real Smogon slug for the given format and returns
-    /// `(slug_used, data)`. Walks (months, slug candidates, rating ladder)
+    /// `(slug_used, data, (year, month))`. The month is the one the snapshot
+    /// actually describes, so callers can discard it when it falls outside
+    /// their query window. Walks (months, slug candidates, rating ladder)
     /// and caches the winning slug in `SettingsRepo` so future calls skip
     /// the discovery loop.
     pub async fn fetch_chaos_for_format(
         &self,
         format: Format,
         settings: &SettingsRepo,
-    ) -> Result<Option<(String, ChaosStats)>, AppError> {
+    ) -> Result<Option<(String, ChaosStats, (i32, u32))>, AppError> {
         let settings_key = format!("smogon_slug::{}", format.cache_id());
         let cached_slug = settings.get(&settings_key).ok().flatten();
 
@@ -115,7 +117,7 @@ impl SmogonClient {
                                 rating,
                                 "smogon slug resolved"
                             );
-                            return Ok(Some((slug.clone(), chaos)));
+                            return Ok(Some((slug.clone(), chaos, (year, month))));
                         }
                         Err(AppError::Http(_)) => continue,
                         Err(e) => return Err(e),

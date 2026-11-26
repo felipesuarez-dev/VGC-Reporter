@@ -62,7 +62,7 @@ export function TitlebarCalendarPanel({ open, info, onClose }: Props) {
           <X size={14} />
         </button>
       </div>
-      <FeedCalendar info={info} />
+      <FeedCalendar info={info} footer="season" />
     </div>
   );
 }

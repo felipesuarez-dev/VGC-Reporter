@@ -6,6 +6,7 @@ import {
   BarChart3,
   CalendarRange,
   Check,
+  ChevronDown,
   ExternalLink,
   Grid2x2,
   Trophy,
@@ -21,7 +22,9 @@ import {
 import { ipc } from "../lib/ipc";
 import { queryKeys } from "../lib/queryKeys";
 import { formatDate } from "../lib/formatDate";
-import { defaultRangeFor } from "../lib/regulations";
+import { dataDay, defaultRangeFor } from "../lib/regulations";
+import { clampDataRange } from "../lib/dateModel";
+import { DateModelCard } from "../components/dashboard/DateModelCard";
 import { openExternal } from "../lib/openExternal";
 import { UsageBarChart, type UsageBarItem } from "../components/charts/UsageBarChart";
 import { UsageGridView } from "../components/charts/UsageGridView";
@@ -135,8 +138,11 @@ export function Dashboard() {
     (dateRange!.from !== defaultRange!.from ||
       dateRange!.to !== defaultRange!.to);
   const todayIso = new Date().toISOString().slice(0, 10);
+  // The query input starts at the first UTC data day of the regulation,
+  // not at the raw instant slice (which can land on the previous day).
   const regulationStart =
-    selectedRegulation?.start_at.slice(0, 10) ?? todayIso;
+    dataDay(selectedRegulation?.start_at, "start") ?? todayIso;
+  const [showDates, setShowDates] = useState(false);
   const seasonName = selectedRegulation?.active_season?.name ?? null;
   /** Below this many analysed teams the Panel warns that the meta is young. */
 const THIN_DATA_TEAMS = 200;
@@ -155,6 +161,8 @@ const POKE_INITIAL = 10;
       ),
   });
 
+  // Real analyzed-data range: never the query window, never future days.
+  const analyzedRange = clampDataRange(data?.from_date, data?.to_date);
   const allPokemon = data?.pokemon ?? [];
   const topPokemon = allPokemon.slice(0, pokeVisible);
   const chartPokemon: UsageBarItem[] = topPokemon.map((p) => ({
@@ -373,6 +381,22 @@ const POKE_INITIAL = 10;
                   {formatDate(dateRange.from, i18n.language)} →{" "}
                   {formatDate(dateRange.to, i18n.language)}
                 </p>
+                <p
+                  className="flex flex-wrap items-center gap-1 text-[10px]"
+                  style={{ color: "var(--text-muted)" }}
+                  title={
+                    analyzedRange
+                      ? `${analyzedRange.from} — ${analyzedRange.to} (UTC)`
+                      : t("dates.utc_note")
+                  }
+                >
+                  <span className="font-semibold">{t("dates.data")}:</span>
+                  <span>
+                    {analyzedRange
+                      ? `${formatDate(analyzedRange.from, i18n.language)} → ${formatDate(analyzedRange.to, i18n.language)}`
+                      : t("dates.none")}
+                  </span>
+                </p>
               </div>
             </div>
 
@@ -439,8 +463,33 @@ const POKE_INITIAL = 10;
                   ? t("dashboard.reset_season", { season: seasonName })
                   : t("dashboard.reset_regulation")}
               </button>
+              <button
+                type="button"
+                className="btn-ghost h-9 text-[11px]"
+                onClick={() => setShowDates((value) => !value)}
+                aria-expanded={showDates}
+              >
+                <ChevronDown
+                  size={12}
+                  className={cn(
+                    "mr-1 transition-transform",
+                    showDates && "rotate-180",
+                  )}
+                />
+                {showDates ? t("dates.hide") : t("dates.view")}
+              </button>
             </div>
           </div>
+
+          {showDates && (
+            <DateModelCard
+              info={selectedRegulation}
+              dataRange={
+                data ? { from: data.from_date, to: data.to_date } : null
+              }
+              variant="full"
+            />
+          )}
 
           {isCustomRange && (
             <p

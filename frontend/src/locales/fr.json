@@ -922,6 +922,15 @@
     "monthly_ladder": "Ladder mensuel",
     "favorite_source": "Marquer comme source favorite"
   },
+  "dates": {
+    "regulation": "Régulation (heure locale)",
+    "season": "Saison (heure locale)",
+    "data": "Données analysées (UTC)",
+    "utc_note": "Les données sont regroupées par jour UTC et n'incluent jamais de jours futurs.",
+    "none": "Aucune donnée analysée",
+    "view": "Voir les dates",
+    "hide": "Masquer les dates"
+  },
   "feed": {
     "season": "Saison",
     "no_season": "Aucune saison publiée",

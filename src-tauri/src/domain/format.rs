@@ -145,9 +145,13 @@ impl Format {
         }
     }
 
-    /// Default data window for the Dashboard: the season containing `at`, or
+    /// Default QUERY window for the Dashboard: the season containing `at`, or
     /// the latest started season for an archived regulation. Falls back to the
     /// regulation's own calendar when the catalog has no seasons yet.
+    ///
+    /// This bounds which tournaments are fetched; it is never the "analyzed
+    /// data" range shown to the user — that comes from the real dates the
+    /// sources report (see `meta_service::assemble`).
     pub fn default_data_range(
         &self,
         at: chrono::DateTime<chrono::Utc>,

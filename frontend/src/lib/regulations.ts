@@ -28,9 +28,13 @@ export function activeSeasonName(info: RegulationInfo): string | null {
 }
 
 /**
- * Last full calendar day covered by an instant. Start instants keep their own
- * date (the season opens at 02:00 UTC); end instants at `...T01:59Z` close on
- * the previous date.
+ * QUERY-window helper: last full UTC calendar day covered by an instant.
+ * Start instants keep their own date (the season opens at 02:00 UTC); end
+ * instants at `...T01:59Z` close on the previous date.
+ *
+ * This bounds which tournaments are fetched; it is NOT the analyzed-data
+ * date shown to the user. That range comes from the real dates reported by
+ * the sources (`MetaSnapshot.from_date/to_date`) via `lib/dateModel.ts`.
  */
 export function dataDay(
   value: string | null | undefined,

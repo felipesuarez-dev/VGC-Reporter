@@ -1,4 +1,4 @@
-use crate::adapters::labmaus_client::LabmausDiscoverTeam;
+use crate::adapters::labmaus_client::{LabmausDiscoverTeam, LabmausTournament};
 use crate::adapters::limitless_client::{LimitlessDecklistEntry, LimitlessStanding};
 use crate::adapters::smogon_client::{ChaosStats, SmogonClient};
 use crate::adapters::sprite_resolver::{
@@ -14,7 +14,9 @@ use crate::domain::usage_stats::{MetaSnapshot, PokemonUsage, TeammateUsage, Usag
 use crate::error::AppError;
 use crate::services::aggregation::records::RecordTally;
 use crate::services::aggregation::{self, SourceEntry, SourceSnapshot};
-use crate::services::date_window::{chunk_window, effective_range, DateRange};
+use crate::services::date_window::{
+    chunk_window, effective_range, month_overlaps_range, DateRange,
+};
 use crate::services::pokedex_service::PokedexService;
 use crate::services::usage_aggregator::{self, invalid_entry_name, sanitize_entries};
 use crate::storage::{CacheRepo, SettingsRepo};
@@ -123,7 +125,7 @@ impl MetaService {
         // selecting a season/date window would serve the cached full-regulation
         // snapshot and look like the selector did nothing.
         let cache_key = format!(
-            "meta-snapshot-v15::{}::{}::{}::{from_date}::{to_date}",
+            "meta-snapshot-v16::{}::{}::{}::{from_date}::{to_date}",
             format.cache_id(),
             count,
             source.map(|s| s.as_str()).unwrap_or("all")
@@ -160,7 +162,7 @@ impl MetaService {
             }
         }
         if wanted(SourceId::Champteams) {
-            match self.champteams_source(format.clone()).await {
+            match self.champteams_source(format.clone(), range).await {
                 Ok(Some(s)) => snapshots.push(s),
                 Ok(None) => tracing::info!(source = "champteams", "no data for format"),
                 Err(e) => tracing::warn!(
@@ -171,7 +173,7 @@ impl MetaService {
             }
         }
         if wanted(SourceId::Smogon) {
-            match self.smogon_source(format.clone()).await {
+            match self.smogon_source(format.clone(), range).await {
                 Ok(Some(s)) => snapshots.push(s),
                 Ok(None) => tracing::info!(source = "smogon", "no data for format"),
                 Err(e) => tracing::warn!(
@@ -200,7 +202,7 @@ impl MetaService {
         let (current, stale): (Vec<_>, Vec<_>) = snapshots
             .into_iter()
             .partition(|s| s.provenance.matches_active_format);
-        let mut final_snap = assemble(format.clone(), current, range);
+        let mut final_snap = assemble(format.clone(), current);
         for mut s in stale {
             s.provenance.weight = 0.0;
             final_snap.sources.push(s.provenance);
@@ -233,7 +235,7 @@ impl MetaService {
 /// `teams_analyzed` sums only sources that publish real tournament teams
 /// (Labmaus, Limitless, Champteams). Smogon is ladder data: it can inform
 /// percentages but never counts as teams nor becomes the primary source.
-fn assemble(format: Format, snapshots: Vec<SourceSnapshot>, range: DateRange) -> MetaSnapshot {
+fn assemble(format: Format, snapshots: Vec<SourceSnapshot>) -> MetaSnapshot {
     if snapshots.is_empty() {
         tracing::warn!(format = %format, "meta snapshot empty: no source produced data");
         return MetaSnapshot::empty(format);
@@ -270,10 +272,33 @@ fn assemble(format: Format, snapshots: Vec<SourceSnapshot>, range: DateRange) ->
             })
         })
         .map(|s| s.provenance.source);
-    // The header must describe the requested window, even if one source
-    // only contributed data for a subset of it. Otherwise the UI shows a
-    // date that changes depending on which source won the merge.
-    let (from_date, to_date) = range.strings();
+    // The header describes the REAL data: min/max of the dates each source
+    // actually reported, clamped to today UTC. The query window (`range` in
+    // `get_meta`) is never shown as a data date — a season ending in the
+    // future must not advertise data that does not exist yet.
+    let today = Utc::now().date_naive();
+    let parse_day =
+        |s: &String| crate::domain::regulation::parse_instant(s).map(|d| d.date_naive());
+    let mut from = snapshots
+        .iter()
+        .filter_map(|s| s.provenance.from_date.as_ref().and_then(parse_day))
+        .min()
+        .map(|d| d.min(today));
+    let mut to = snapshots
+        .iter()
+        .filter_map(|s| s.provenance.to_date.as_ref().and_then(parse_day))
+        .max()
+        .map(|d| d.min(today));
+    if let (Some(f), Some(t)) = (from, to) {
+        if f > t {
+            // Only one side reported dates and it was clamped: keep the
+            // range coherent instead of inverted.
+            from = Some(t);
+            to = Some(t);
+        }
+    }
+    let from_date = from.map(|d| d.format("%Y-%m-%d").to_string());
+    let to_date = to.map(|d| d.format("%Y-%m-%d").to_string());
     let label = snapshots
         .iter()
         .map(|s| s.provenance.source.as_str())
@@ -294,8 +319,8 @@ fn assemble(format: Format, snapshots: Vec<SourceSnapshot>, range: DateRange) ->
         top_moves: merged.top_moves,
         top_abilities: merged.top_abilities,
         top_tera: merged.top_tera,
-        from_date: Some(from_date),
-        to_date: Some(to_date),
+        from_date,
+        to_date,
         sources: merged.sources,
     }
 }
@@ -402,7 +427,7 @@ impl MetaService {
                 let (from, to) = (from.clone(), to.clone());
                 let regulation = regulation.clone();
                 async move {
-                    match labmaus.get_discover_teams(&from, &to, &regulation).await {
+                    let teams = match labmaus.get_discover_teams(&from, &to, &regulation).await {
                         Ok(teams) => teams,
                         Err(e) => {
                             // One chunk failing must not lose the others: a
@@ -416,24 +441,47 @@ impl MetaService {
                             );
                             Vec::new()
                         }
-                    }
+                    };
+                    // The completed-tournaments listing carries the real
+                    // per-tournament dates; discover_teams does not. The
+                    // endpoint has no regulation filter, so filter locally.
+                    let tournaments = match labmaus.get_completed_tournaments(&from, &to).await {
+                        Ok(list) => list
+                            .into_iter()
+                            .filter(|t| t.regulation.trim() == regulation)
+                            .collect::<Vec<_>>(),
+                        Err(e) => {
+                            tracing::warn!(
+                                source = "labmaus",
+                                from = %from,
+                                to = %to,
+                                error = %e,
+                                "tournament date listing failed, dates fall back to chunk bounds"
+                            );
+                            Vec::new()
+                        }
+                    };
+                    (teams, tournaments)
                 }
             })
             .collect();
 
-        let chunked: Vec<Vec<LabmausDiscoverTeam>> = stream::iter(fetches)
-            .buffer_unordered(LABMAUS_CHUNK_CONCURRENCY)
-            .collect()
-            .await;
+        let chunked: Vec<(Vec<LabmausDiscoverTeam>, Vec<LabmausTournament>)> =
+            stream::iter(fetches)
+                .buffer_unordered(LABMAUS_CHUNK_CONCURRENCY)
+                .collect()
+                .await;
 
         let mut seen_urls: HashSet<String> = HashSet::new();
         let mut teams: Vec<LabmausDiscoverTeam> = Vec::new();
-        for batch in chunked {
+        let mut tournament_list: Vec<LabmausTournament> = Vec::new();
+        for (batch, dates) in chunked {
             for team in batch {
                 if seen_urls.insert(team.team_url.clone()) {
                     teams.push(team);
                 }
             }
+            tournament_list.extend(dates);
         }
         if teams.is_empty() {
             return Ok(None);
@@ -451,6 +499,13 @@ impl MetaService {
             .collect::<HashSet<_>>()
             .len() as u32;
 
+        let (data_from, data_to) = labmaus_provenance_dates(
+            &teams,
+            &tournament_list,
+            &chunks.first().expect("non-empty chunks").0,
+            &chunks.last().expect("non-empty chunks").1,
+        );
+
         let provenance = SourceProvenance {
             source: SourceId::Labmaus,
             // Labmaus is queried BY regulation label, so whatever came back is
@@ -459,8 +514,8 @@ impl MetaService {
             matches_active_format: true,
             teams: teams.len() as u32,
             tournaments,
-            from_date: chunks.first().map(|c| c.0.clone()),
-            to_date: chunks.last().map(|c| c.1.clone()),
+            from_date: data_from,
+            to_date: data_to,
             weight: 0.0,
         };
         Ok(Some(aggregation::from_meta_snapshot(
@@ -529,9 +584,25 @@ impl MetaService {
     /// It ignores the format parameter and may be serving a previous
     /// regulation, so provenance is read back from the payload and the merge
     /// weights it accordingly. Never assume the request decided it.
-    async fn champteams_source(&self, format: Format) -> Result<Option<SourceSnapshot>, AppError> {
+    async fn champteams_source(
+        &self,
+        format: Format,
+        range: DateRange,
+    ) -> Result<Option<SourceSnapshot>, AppError> {
         let list = self.champteams.get_tier_list().await?;
         if list.total_pokemon() == 0 {
+            return Ok(None);
+        }
+        // A payload describing a period outside the query window must not
+        // contaminate it. Without a declared range it cannot be judged and
+        // is kept (the regulation check below still down-weights it).
+        if !champteams_in_window(list.data_range.as_ref(), range) {
+            tracing::info!(
+                source = "champteams",
+                earliest = ?list.data_range.as_ref().and_then(|r| r.earliest.as_deref()),
+                latest = ?list.data_range.as_ref().and_then(|r| r.latest.as_deref()),
+                "payload outside the query window, source discarded"
+            );
             return Ok(None);
         }
 
@@ -594,14 +665,29 @@ impl MetaService {
     }
 
     /// Smogon: ladder data, not tournament data. Lowest trust of the four.
-    async fn smogon_source(&self, format: Format) -> Result<Option<SourceSnapshot>, AppError> {
-        let Some((slug, chaos)) = self
+    async fn smogon_source(
+        &self,
+        format: Format,
+        range: DateRange,
+    ) -> Result<Option<SourceSnapshot>, AppError> {
+        let Some((slug, chaos, (year, month))) = self
             .smogon
             .fetch_chaos_for_format(format.clone(), &self.settings)
             .await?
         else {
             return Ok(None);
         };
+        // The chosen month must overlap the query window; a ladder snapshot
+        // from another period describes a different meta.
+        if !month_overlaps_range(year, month, range) {
+            tracing::info!(
+                source = "smogon",
+                year,
+                month,
+                "ladder month outside the query window, source discarded"
+            );
+            return Ok(None);
+        }
         let sprites = self.resolve_smogon_sprites(&chaos).await;
         let snap = snapshot_from_smogon(format, chaos, &slug, &sprites);
         if snap.pokemon.is_empty() {
@@ -628,6 +714,127 @@ impl MetaService {
             &HashMap::new(),
         )))
     }
+}
+
+/// Labmaus ids arrive as JSON numbers in one endpoint and strings in the
+/// other; normalize both to the same string key before matching.
+fn normalize_tournament_id(id: &serde_json::Value) -> Option<String> {
+    match id {
+        serde_json::Value::Number(n) => Some(n.to_string()),
+        serde_json::Value::String(s) if !s.trim().is_empty() => Some(s.trim().to_string()),
+        _ => None,
+    }
+}
+
+/// Lowercase, accent-free, whitespace-collapsed tournament name used as the
+/// fallback identity when ids do not match across endpoints.
+fn normalize_tournament_name(name: &str) -> String {
+    fn fold(c: char) -> char {
+        match c {
+            'á' | 'à' | 'â' | 'ä' | 'ã' => 'a',
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'í' | 'ì' | 'î' | 'ï' => 'i',
+            'ó' | 'ò' | 'ô' | 'ö' | 'õ' => 'o',
+            'ú' | 'ù' | 'û' | 'ü' => 'u',
+            'ñ' => 'n',
+            'ç' => 'c',
+            other => other,
+        }
+    }
+    let mut out = String::new();
+    let mut pending_space = false;
+    for c in name.chars().flat_map(char::to_lowercase) {
+        let c = fold(c);
+        if c.is_whitespace() {
+            pending_space = !out.is_empty();
+        } else {
+            if pending_space {
+                out.push(' ');
+                pending_space = false;
+            }
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// Real data dates for the labmaus contribution: min/max of the dates of the
+/// tournaments the returned teams actually belong to. Falls back to the chunk
+/// bounds (the query window) with a single warning when nothing matches.
+fn labmaus_provenance_dates(
+    teams: &[LabmausDiscoverTeam],
+    tournaments: &[LabmausTournament],
+    chunk_from: &str,
+    chunk_to: &str,
+) -> (Option<String>, Option<String>) {
+    let mut by_id: HashMap<String, String> = HashMap::new();
+    let mut by_name: HashMap<String, String> = HashMap::new();
+    for t in tournaments {
+        let Some(date) = crate::domain::regulation::parse_instant(&t.date)
+            .map(|d| d.date_naive().format("%Y-%m-%d").to_string())
+        else {
+            continue;
+        };
+        if let Some(id) = normalize_tournament_id(&t.id) {
+            by_id.entry(id).or_insert_with(|| date.clone());
+        }
+        let name = normalize_tournament_name(&t.name);
+        if !name.is_empty() {
+            by_name.entry(name).or_insert(date);
+        }
+    }
+    let mut dates: Vec<&String> = Vec::new();
+    for team in teams {
+        let by_team_id = team
+            .tournament_id
+            .as_ref()
+            .and_then(normalize_tournament_id)
+            .and_then(|id| by_id.get(&id));
+        let date = by_team_id.or_else(|| {
+            team.tournament_name
+                .as_deref()
+                .map(normalize_tournament_name)
+                .and_then(|name| by_name.get(&name))
+        });
+        if let Some(d) = date {
+            dates.push(d);
+        }
+    }
+    if dates.is_empty() {
+        tracing::warn!(
+            source = "labmaus",
+            teams = teams.len(),
+            "no tournament date matched any team; falling back to chunk bounds"
+        );
+        return (Some(chunk_from.to_string()), Some(chunk_to.to_string()));
+    }
+    (
+        dates.iter().min().map(|d| (*d).clone()),
+        dates.iter().max().map(|d| (*d).clone()),
+    )
+}
+
+/// Whether a champteams payload overlaps the query window. A payload without
+/// a declared range cannot be judged, so it is kept.
+fn champteams_in_window(
+    data_range: Option<&crate::adapters::champteams_client::ChampteamsDataRange>,
+    range: DateRange,
+) -> bool {
+    let Some(dr) = data_range else {
+        return true;
+    };
+    let parse = |s: &str| crate::domain::regulation::parse_instant(s).map(|d| d.date_naive());
+    if let Some(earliest) = dr.earliest.as_deref().and_then(parse) {
+        if earliest > range.to {
+            return false;
+        }
+    }
+    if let Some(latest) = dr.latest.as_deref().and_then(parse) {
+        if latest < range.from {
+            return false;
+        }
+    }
+    true
 }
 
 /// Per-species win/loss tally from the labmaus team records.
@@ -1092,10 +1299,6 @@ mod tests {
 
     #[test]
     fn assemble_counts_only_real_team_sources_and_picks_primary() {
-        let range = DateRange {
-            from: chrono::NaiveDate::from_ymd_opt(2026, 11, 1).unwrap(),
-            to: chrono::NaiveDate::from_ymd_opt(2026, 11, 22).unwrap(),
-        };
         let snap = assemble(
             Format::ma(),
             vec![
@@ -1103,18 +1306,249 @@ mod tests {
                 team_snapshot(SourceId::Champteams, 50),
                 team_snapshot(SourceId::Smogon, 0),
             ],
-            range,
         );
         assert_eq!(snap.teams_analyzed, 150);
         assert_eq!(snap.primary_source, Some(SourceId::Labmaus));
 
-        let smogon_only = assemble(
-            Format::ma(),
-            vec![team_snapshot(SourceId::Smogon, 0)],
-            range,
-        );
+        let smogon_only = assemble(Format::ma(), vec![team_snapshot(SourceId::Smogon, 0)]);
         assert_eq!(smogon_only.teams_analyzed, 0);
         assert_eq!(smogon_only.primary_source, None);
+    }
+
+    fn dated_snapshot(
+        source: SourceId,
+        teams: u32,
+        from: Option<&str>,
+        to: Option<&str>,
+    ) -> SourceSnapshot {
+        let mut snap = team_snapshot(source, teams);
+        snap.provenance.from_date = from.map(str::to_string);
+        snap.provenance.to_date = to.map(str::to_string);
+        snap
+    }
+
+    fn labmaus_tournament(id: serde_json::Value, name: &str, date: &str) -> LabmausTournament {
+        LabmausTournament {
+            id,
+            name: name.into(),
+            date: date.into(),
+            division: None,
+            num_players: None,
+            regulation: "Regulation Set M-C".into(),
+            status: None,
+        }
+    }
+
+    fn discover_team(
+        tournament_id: Option<serde_json::Value>,
+        tournament_name: Option<&str>,
+        url: &str,
+    ) -> LabmausDiscoverTeam {
+        LabmausDiscoverTeam {
+            country: None,
+            division: None,
+            placement: None,
+            player: "player".into(),
+            record: None,
+            team: Vec::new(),
+            pokemon_names: Vec::new(),
+            team_url: url.into(),
+            tournament_id,
+            tournament_name: tournament_name.map(str::to_string),
+        }
+    }
+
+    #[test]
+    fn assemble_uses_real_source_dates_not_the_query_window() {
+        let snap = assemble(
+            Format::mc(),
+            vec![
+                dated_snapshot(
+                    SourceId::Labmaus,
+                    10,
+                    Some("2026-11-05"),
+                    Some("2026-11-18"),
+                ),
+                dated_snapshot(
+                    SourceId::Limitless,
+                    5,
+                    Some("2026-11-04"),
+                    Some("2026-11-20"),
+                ),
+            ],
+        );
+        assert_eq!(snap.from_date.as_deref(), Some("2026-11-04"));
+        assert_eq!(snap.to_date.as_deref(), Some("2026-11-20"));
+    }
+
+    #[test]
+    fn assemble_clamps_future_data_to_today() {
+        // The season ends in the future: data days must never go past today.
+        let today = chrono::Utc::now().date_naive();
+        let future = today + chrono::Duration::days(10);
+        let snap = assemble(
+            Format::mc(),
+            vec![dated_snapshot(
+                SourceId::Labmaus,
+                10,
+                Some("2026-11-04"),
+                Some(&future.format("%Y-%m-%d").to_string()),
+            )],
+        );
+        assert_eq!(
+            snap.to_date.as_deref(),
+            Some(today.format("%Y-%m-%d").to_string().as_str())
+        );
+
+        let all_future = assemble(
+            Format::mc(),
+            vec![dated_snapshot(
+                SourceId::Labmaus,
+                10,
+                Some(
+                    &(today + chrono::Duration::days(5))
+                        .format("%Y-%m-%d")
+                        .to_string(),
+                ),
+                Some(&future.format("%Y-%m-%d").to_string()),
+            )],
+        );
+        let today_str = today.format("%Y-%m-%d").to_string();
+        assert_eq!(all_future.from_date.as_deref(), Some(today_str.as_str()));
+        assert_eq!(all_future.to_date.as_deref(), Some(today_str.as_str()));
+    }
+
+    #[test]
+    fn assemble_without_source_dates_reports_none() {
+        let snap = assemble(Format::mc(), vec![team_snapshot(SourceId::Smogon, 0)]);
+        assert_eq!(snap.from_date, None);
+        assert_eq!(snap.to_date, None);
+    }
+
+    #[test]
+    fn labmaus_dates_use_real_tournament_min_max() {
+        // Numeric vs string ids must normalize to the same key.
+        let tournaments = vec![
+            labmaus_tournament(serde_json::json!(7), "Early Cup", "2026-11-07"),
+            labmaus_tournament(serde_json::json!("9"), "Late Cup", "2026-11-09"),
+            labmaus_tournament(serde_json::json!(12), "Unattended Cup", "2026-11-12"),
+        ];
+        let teams = vec![
+            discover_team(Some(serde_json::json!("7")), None, "https://pokepast.es/a"),
+            discover_team(Some(serde_json::json!(9)), None, "https://pokepast.es/b"),
+        ];
+        let (from, to) = labmaus_provenance_dates(&teams, &tournaments, "2026-11-01", "2026-11-21");
+        assert_eq!(from.as_deref(), Some("2026-11-07"));
+        assert_eq!(to.as_deref(), Some("2026-11-09"));
+    }
+
+    #[test]
+    fn labmaus_dates_fall_back_to_normalized_tournament_name() {
+        let tournaments = vec![labmaus_tournament(
+            serde_json::json!(30),
+            "Torneo Nandu Santiago",
+            "2026-11-10",
+        )];
+        let teams = vec![discover_team(
+            None,
+            Some("  torneo   ÑANDÚ  santiago "),
+            "https://pokepast.es/c",
+        )];
+        let (from, to) = labmaus_provenance_dates(&teams, &tournaments, "2026-11-01", "2026-11-21");
+        assert_eq!(from.as_deref(), Some("2026-11-10"));
+        assert_eq!(to.as_deref(), Some("2026-11-10"));
+    }
+
+    #[test]
+    fn labmaus_dates_without_match_use_chunk_bounds_and_warn_once() {
+        use std::io::Write;
+        use std::sync::Mutex;
+
+        #[derive(Clone, Default)]
+        struct LogBuf(Arc<Mutex<Vec<u8>>>);
+        impl Write for LogBuf {
+            fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+                self.0.lock().unwrap().extend_from_slice(buf);
+                Ok(buf.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for LogBuf {
+            type Writer = LogBuf;
+            fn make_writer(&'a self) -> Self::Writer {
+                self.clone()
+            }
+        }
+
+        let buf = LogBuf::default();
+        let subscriber = tracing_subscriber::fmt()
+            .with_writer(buf.clone())
+            .with_ansi(false)
+            .with_max_level(tracing::Level::WARN)
+            .finish();
+        let teams = vec![discover_team(
+            Some(serde_json::json!(999)),
+            Some("Unknown Cup"),
+            "https://pokepast.es/d",
+        )];
+        let tournaments = vec![labmaus_tournament(
+            serde_json::json!(1),
+            "Other Cup",
+            "2026-11-05",
+        )];
+        let (from, to) = tracing::subscriber::with_default(subscriber, || {
+            labmaus_provenance_dates(&teams, &tournaments, "2026-11-01", "2026-11-21")
+        });
+        assert_eq!(from.as_deref(), Some("2026-11-01"));
+        assert_eq!(to.as_deref(), Some("2026-11-21"));
+        let logged = String::from_utf8(buf.0.lock().unwrap().clone()).unwrap();
+        assert_eq!(
+            logged.matches("no tournament date matched").count(),
+            1,
+            "expected exactly one fallback warning, got: {logged}"
+        );
+    }
+
+    #[test]
+    fn champteams_window_discards_non_overlapping_source() {
+        use crate::adapters::champteams_client::ChampteamsDataRange;
+        let range = DateRange {
+            from: chrono::NaiveDate::from_ymd_opt(2026, 11, 4).unwrap(),
+            to: chrono::NaiveDate::from_ymd_opt(2026, 11, 21).unwrap(),
+        };
+        let stale = ChampteamsDataRange {
+            earliest: Some("2026-06-17".into()),
+            latest: Some("2026-09-07".into()),
+            tournament_count: 243,
+            team_count: 12_113,
+        };
+        assert!(!champteams_in_window(Some(&stale), range));
+        let overlapping = ChampteamsDataRange {
+            earliest: Some("2026-10-20".into()),
+            latest: Some("2026-11-10".into()),
+            tournament_count: 10,
+            team_count: 100,
+        };
+        assert!(champteams_in_window(Some(&overlapping), range));
+        // No declared range: cannot judge, must be kept.
+        assert!(champteams_in_window(None, range));
+        let empty = ChampteamsDataRange {
+            earliest: None,
+            latest: None,
+            tournament_count: 0,
+            team_count: 0,
+        };
+        assert!(champteams_in_window(Some(&empty), range));
+        // A future payload that starts after the window is also discarded.
+        let future = ChampteamsDataRange {
+            earliest: Some("2026-12-05".into()),
+            latest: None,
+            tournament_count: 1,
+            team_count: 1,
+        };
+        assert!(!champteams_in_window(Some(&future), range));
     }
 
     #[test]

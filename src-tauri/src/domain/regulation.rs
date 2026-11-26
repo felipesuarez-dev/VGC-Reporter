@@ -50,9 +50,14 @@ pub struct SeasonInfo {
 }
 
 impl SeasonInfo {
-    /// Calendar days covered by the season. The official end instant is
+    /// UTC calendar days covered by the season, used as the QUERY window
+    /// helper (which tournaments to fetch). The official end instant is
     /// normally `...T01:59Z`, so the last full data day is the previous date;
     /// the same rule applies to regulation windows.
+    ///
+    /// These are query days, not "analyzed data" days: the displayed data
+    /// range comes from the real dates reported by the sources and is
+    /// clamped to today (see `meta_service::assemble`).
     pub fn data_window(&self) -> Option<(chrono::NaiveDate, chrono::NaiveDate)> {
         let start = parse_instant(&self.start_at)?.date_naive();
         let end_at = parse_instant(&self.end_at)?;
