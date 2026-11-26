@@ -2,7 +2,6 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
-  ChevronDown,
   ExternalLink,
   Loader2,
   MapPin,
@@ -12,6 +11,7 @@ import {
 } from "lucide-react";
 import type { ChampionsTournament } from "../../lib/types";
 import { countryFlag } from "../../lib/countries";
+import { PlayerStandingRow } from "./PlayerStandingRow";
 import { formatEventDateRange } from "../../lib/formatDate";
 import { openExternal } from "../../lib/openExternal";
 import { ipc } from "../../lib/ipc";
@@ -480,43 +480,15 @@ export function OfficialTournamentModal({ tournament, onClose }: Props) {
                       const displayCountry = player?.country ?? row.country;
                       return (
                         <Fragment key={rowKey}>
-                          <tr
-                            className="border-t"
-                            style={{ borderColor: "var(--border)" }}
-                          >
-                            <td className="px-2 py-1.5 font-mono" style={{ color: "var(--text-dim)" }}>
-                              {row.place ?? "—"}
-                            </td>
-                            <td className="px-2 py-1.5">
-                              <span className="mr-1">{countryFlag(displayCountry)}</span>
-                              {displayName}
-                            </td>
-                            <td className="px-2 py-1.5 font-mono" style={{ color: "var(--text-muted)" }}>
-                              {row.record ?? "—"}
-                            </td>
-                            <td className="px-1 py-1 text-center">
-                              <button
-                                type="button"
-                                className="inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors hover:bg-[var(--bg-elev-strong)] disabled:cursor-default disabled:opacity-25"
-                                style={{ color: "var(--text-dim)" }}
-                                onClick={() => togglePlayer(rowKey)}
-                                disabled={!canExpand}
-                                aria-expanded={canExpand ? isOpen : undefined}
-                                aria-label={
-                                  canExpand
-                                    ? t(isOpen ? "official.hide_rounds" : "official.show_rounds", {
-                                        player: displayName,
-                                      })
-                                    : undefined
-                                }
-                              >
-                                <ChevronDown
-                                  size={12}
-                                  className={isOpen ? "rotate-180 transition-transform" : "transition-transform"}
-                                />
-                              </button>
-                            </td>
-                          </tr>
+                          <PlayerStandingRow
+                            place={row.place}
+                            country={displayCountry}
+                            name={displayName}
+                            record={row.record}
+                            expanded={isOpen}
+                            canExpand={canExpand}
+                            onToggle={() => togglePlayer(rowKey)}
+                          />
                           {isOpen && player && (
                             <tr>
                               <td colSpan={4} className="px-2 pb-2 pt-0">
