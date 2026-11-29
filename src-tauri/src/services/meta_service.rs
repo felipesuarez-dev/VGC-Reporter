@@ -448,6 +448,13 @@ impl MetaService {
             }
         }
 
+        // A per-source view is that source's whole result: its own weight is
+        // 100% of it. The merge weight stays untouched in the snapshot.
+        for view in &mut views {
+            if view.provenance.matches_active_format && !view.usage.is_empty() {
+                view.provenance.weight = 1.0;
+            }
+        }
         let analyzed = match (snapshot.from_date.as_ref(), snapshot.to_date.as_ref()) {
             (Some(from), Some(to)) => Some(AnalyzedRange {
                 from: from.clone(),

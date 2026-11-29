@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  BarChart3,
   Blocks,
   BookOpen,
   Calculator,
@@ -19,6 +20,7 @@ export interface NavSection {
 /** Single source of truth for the sidebar, mobile views sheet and access grid. */
 export const NAV_SECTIONS: NavSection[] = [
   { to: "/dashboard", labelKey: "nav.dashboard", icon: LayoutDashboard },
+  { to: "/meta", labelKey: "nav.meta", icon: BarChart3 },
   { to: "/pokedex", labelKey: "nav.pokedex", icon: BookOpen },
   { to: "/team-builder", labelKey: "nav.team_builder", icon: Blocks },
   { to: "/my-teams", labelKey: "nav.my_teams", icon: UsersRound },

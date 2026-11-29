@@ -2,6 +2,7 @@ import { matchPath } from "react-router-dom";
 
 export const ROUTE_I18N: { pattern: string; key: string }[] = [
   { pattern: "/dashboard", key: "nav.dashboard" },
+  { pattern: "/meta", key: "nav.meta" },
   { pattern: "/learn", key: "nav.learn" },
   { pattern: "/pokedex", key: "nav.pokedex" },
   { pattern: "/team-builder", key: "nav.team_builder" },

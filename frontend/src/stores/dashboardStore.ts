@@ -3,7 +3,7 @@ import { persist } from "zustand/middleware";
 import type { Format, SourceId } from "../lib/types";
 
 export type TopPokemonView = "bar" | "grid" | "treemap" | "tier";
-export type DashboardView = "feed" | "tournaments" | "metrics" | "regulation";
+export type DashboardView = "feed" | "tournaments" | "regulation";
 export type FeedPanelId = "summary" | "live" | "news";
 export type TournamentPanelId = "upcoming" | "recent" | "calendar";
 export type MetricsPanelId =
@@ -297,9 +297,9 @@ function normalizeView(raw: unknown): TopPokemonView {
 }
 
 function normalizeDashboardView(raw: unknown): DashboardView {
-  return raw === "tournaments" || raw === "metrics" || raw === "regulation"
-    ? raw
-    : "feed";
+  // `metrics` moved to the Meta page in 0.8.0; an old persisted value opens
+  // Novedades instead of a tab that no longer exists.
+  return raw === "tournaments" || raw === "regulation" ? raw : "feed";
 }
 
 function normalizeFormat(raw: unknown): Format {
@@ -338,7 +338,7 @@ export const useDashboardStore = create<DashboardState>()(
         DEFAULT_REGULATION_PANELS,
         REGULATION_PANEL_IDS,
       ),
-      sourceFilter: null,
+      sourceFilter: "infovgc",
       favoriteSource: null,
       dateRanges: {},
       setFormat: (format) => set({ format, formatPinned: true }),

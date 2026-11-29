@@ -41,6 +41,21 @@ export function UsageGridView({ data, onItemClick }: Props) {
             >
               {(item.usage_percent ?? 0).toFixed(1)}%
             </span>
+            {item.win_rate != null && (
+              <span
+                className="text-[9px] tabular-nums"
+                style={{
+                  color:
+                    item.win_rate >= 51
+                      ? "var(--success, #22c55e)"
+                      : item.win_rate <= 49
+                        ? "var(--danger, #ef4444)"
+                        : "var(--text-dim)",
+                }}
+              >
+                WR {item.win_rate.toFixed(1)}%
+              </span>
+            )}
           </>
         );
         return onItemClick ? (

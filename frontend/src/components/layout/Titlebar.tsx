@@ -181,16 +181,6 @@ export function Titlebar() {
           >
             <Search size={14} />
           </button>
-          <button
-            type="button"
-            onClick={createTab}
-            aria-label={t("tabs.new")}
-            title={t("tabs.new_hint")}
-            className="flex h-full w-8 items-center justify-center hover:bg-[var(--bg-elev-strong)]"
-            style={{ color: "var(--accent)" }}
-          >
-            <Plus size={14} />
-          </button>
           {quickTablesMode === "titlebar" && (
             <button
               type="button"
@@ -220,6 +210,21 @@ export function Titlebar() {
         </div>
       </div>
       <DesktopTabStrip />
+      <div
+        className="flex h-full shrink-0 items-stretch border-l"
+        style={{ borderColor: "var(--border)" }}
+      >
+        <button
+          type="button"
+          onClick={createTab}
+          aria-label={t("tabs.new")}
+          title={t("tabs.new_hint")}
+          className="flex h-full w-8 items-center justify-center hover:bg-[var(--bg-elev-strong)]"
+          style={{ color: "var(--accent)" }}
+        >
+          <Plus size={14} />
+        </button>
+      </div>
       <div className="flex h-full shrink-0 items-stretch">
         <div className="flex items-center px-2">
           <ThemeSelect variant="titlebar" />

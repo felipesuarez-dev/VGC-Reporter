@@ -1,6 +1,7 @@
 import { Navigate, type RouteObject } from "react-router-dom";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { Dashboard } from "./pages/Dashboard";
+import { Meta } from "./pages/Meta";
 import { Pokedex } from "./pages/Pokedex";
 import { TeamBuilder } from "./pages/TeamBuilder";
 import { MyTeams } from "./pages/MyTeams";
@@ -20,6 +21,14 @@ export const appRoutes: RouteObject[] = [
     element: (
       <ErrorBoundary>
         <Dashboard />
+      </ErrorBoundary>
+    ),
+  },
+  {
+    path: "meta",
+    element: (
+      <ErrorBoundary>
+        <Meta />
       </ErrorBoundary>
     ),
   },

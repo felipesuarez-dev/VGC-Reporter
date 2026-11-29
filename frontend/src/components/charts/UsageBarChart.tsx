@@ -120,6 +120,26 @@ export function UsageBarChart({ data, height = 320, onBarClick }: Props) {
               {(item.usage_percent ?? 0).toFixed(1)}%
             </span>
           </div>
+          {item.win_rate != null && (
+            <div className="flex justify-between gap-4">
+              <span style={{ color: "var(--text-muted)" }}>
+                {t("meta.win_rate")}
+              </span>
+              <span
+                className="tabular-nums"
+                style={{
+                  color:
+                    item.win_rate >= 51
+                      ? "var(--success, #22c55e)"
+                      : item.win_rate <= 49
+                        ? "var(--danger, #ef4444)"
+                        : "var(--text)",
+                }}
+              >
+                {item.win_rate.toFixed(1)}%
+              </span>
+            </div>
+          )}
           {item.count != null && (
             <div className="flex justify-between gap-4">
               <span style={{ color: "var(--text-muted)" }}>
