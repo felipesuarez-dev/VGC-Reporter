@@ -908,10 +908,13 @@
   "sources": {
     "label": "Fuente de datos",
     "all": "Todas las fuentes (unificado)",
+    "name_infovgc": "infovgc",
     "name_labmaus": "Labmaus",
     "name_limitless": "Limitless",
     "name_champteams": "ChampTeams",
     "name_smogon": "Smogon",
+    "name_metavgc": "MetaVGC",
+    "name_pokeos": "Pokéos",
     "no_data_yet": "sin datos para este formato",
     "tournaments": "{{count}} torneos",
     "teams": "{{count}} equipos",

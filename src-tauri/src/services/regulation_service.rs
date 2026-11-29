@@ -7,7 +7,7 @@ use crate::config;
 use crate::domain::regulation::{
     self, LiveStreamScreen, OfficialLiveStream, RegulationConfidence, RegulationInfo,
     RegulationNewsItem, RegulationOrigin, RegulationSnapshot, RegulationSourceState,
-    RegulationStatus, RegulationSyncStatus, RegulationWarning, SeasonInfo,
+    RegulationStatus, RegulationSyncStatus, RegulationWarning, RosterStatus, SeasonInfo,
 };
 use crate::domain::source_stats::SourceId;
 use crate::error::AppError;
@@ -66,30 +66,56 @@ impl RegulationService {
                 let now = Utc::now();
                 // Every recent regulation is applied: the one in force and the
                 // announced one, so the catalog shows the next set as upcoming
-                // without waiting for a release.
+                // without waiting for a release. The roster is downloaded for
+                // BOTH: the announced set may publish it before it starts.
                 let active_code = regulations
                     .iter()
                     .find(|reg| reg.start_at <= now && now < reg.end_at)
                     .map(|reg| reg.code.clone());
-                for reg in &regulations {
-                    let roster = if Some(&reg.code) == active_code.as_ref() {
-                        match reg.roster_url.as_deref() {
-                            Some(url) => match self.official.roster(url, force).await {
-                                Ok(names) => Some(names),
-                                Err(e) => {
-                                    tracing::warn!(error = %e, "official roster fetch failed");
-                                    None
-                                }
-                            },
-                            None => {
-                                tracing::warn!("official roster is not published yet");
-                                None
-                            }
-                        }
-                    } else {
-                        None
+                let next_code = regulations
+                    .iter()
+                    .filter(|reg| reg.start_at > now)
+                    .min_by_key(|reg| reg.start_at)
+                    .map(|reg| reg.code.clone());
+                let mut rosters: std::collections::HashMap<String, Vec<String>> =
+                    std::collections::HashMap::new();
+                let mut codes: Vec<String> = Vec::new();
+                if let Some(code) = &active_code {
+                    codes.push(code.clone());
+                }
+                if let Some(code) = &next_code {
+                    if !codes.contains(code) {
+                        codes.push(code.clone());
+                    }
+                }
+                for code in codes {
+                    let Some(reg) = regulations.iter().find(|reg| reg.code == code) else {
+                        continue;
                     };
-                    apply_official(&mut snapshots, reg, season.as_ref(), roster.as_deref());
+                    match reg.roster_url.as_deref() {
+                        Some(url) => match self.official.roster(url, force).await {
+                            Ok(names) => {
+                                rosters.insert(code, names);
+                            }
+                            Err(e) => {
+                                tracing::warn!(%code, error = %e, "official roster fetch failed");
+                            }
+                        },
+                        None => {
+                            tracing::info!(
+                                %code,
+                                "official roster is not published yet; keeping the provisional list"
+                            );
+                        }
+                    }
+                }
+                for reg in &regulations {
+                    apply_official(
+                        &mut snapshots,
+                        reg,
+                        season.as_ref(),
+                        rosters.get(&reg.code).map(Vec::as_slice),
+                    );
                 }
             }
             Err(e) => tracing::warn!(error = %e, "official regulation discovery failed"),
@@ -338,6 +364,7 @@ impl RegulationService {
                     source_count: 1,
                     teams: teams_count,
                 }],
+                roster_status: Some(RosterStatus::Provisional),
             };
             out.push(RegulationSnapshot {
                 info,
@@ -420,6 +447,7 @@ fn static_snapshot(
         new_moves: Vec::new(),
         sources: source_states_for(code, None, false),
         warnings: Vec::new(),
+        roster_status: Some(RosterStatus::Official),
     };
     RegulationSnapshot {
         info,
@@ -529,7 +557,7 @@ fn source_states_for(
             verified: false,
             override_active: false,
             detail: Some(format!(
-                "gen9championsvgc2026reg{}",
+                "gen9championsvgc…reg{} (resolved from the monthly index)",
                 code.to_ascii_lowercase().replace('-', "")
             )),
         },
@@ -607,13 +635,59 @@ fn dynamic_snapshot(
     roster: Option<&[String]>,
 ) -> RegulationSnapshot {
     let code = reg.code.clone();
-    let species = roster.map(|names| names.to_vec()).unwrap_or_default();
-    let slug_code = code.to_ascii_lowercase().replace('-', "");
-    let year = reg.start_at.format("%Y").to_string();
-    let mut warnings = Vec::new();
-    if species.is_empty() {
-        warnings.push(RegulationWarning::OfficialRosterMissing);
+    let base = RegMcRules::current();
+    let inherited_species = previous
+        .map(|snap| snap.species.clone())
+        .unwrap_or_else(|| base.allowed_species());
+    let mut species = roster
+        .filter(|names| !names.is_empty())
+        .map(|names| names.to_vec())
+        .unwrap_or_else(|| inherited_species.clone());
+    // The official preview does not publish the new species yet. A small,
+    // documented provisional seed keeps the next set usable; the official
+    // roster replaces it the moment it is published.
+    if roster.is_none() {
+        for name in provisional_new_species(&code) {
+            if !species.iter().any(|s| s.eq_ignore_ascii_case(name)) {
+                species.push((*name).to_string());
+            }
+        }
     }
+    let previous_keys: Vec<String> = inherited_species
+        .iter()
+        .map(|s| crate::services::regulations::common::canonical(s))
+        .collect();
+    let new_species: Vec<String> = species
+        .iter()
+        .filter(|s| !previous_keys.contains(&crate::services::regulations::common::canonical(s)))
+        .cloned()
+        .collect();
+
+    let mut megas: Vec<String> = species
+        .iter()
+        .filter(|s| s.to_ascii_lowercase().contains("mega"))
+        .cloned()
+        .collect();
+    for m in &reg.new_megas {
+        let canonical = crate::adapters::sprite_resolver::canonical_display_name(m);
+        if !megas.iter().any(|x| x.eq_ignore_ascii_case(&canonical)) {
+            megas.push(canonical);
+        }
+    }
+    let slug_code = code.to_ascii_lowercase().replace('-', "");
+    // Smogon keys the ladder by the SEASON year. A set that runs from Dec
+    // 2026 to Mar 2027 lives under `gen9championsvgc2027…`.
+    let year = reg.end_at.format("%Y").to_string();
+    let mut warnings = Vec::new();
+    let roster_status = if roster.filter(|names| !names.is_empty()).is_some() {
+        RosterStatus::Official
+    } else if previous.is_some() {
+        warnings.push(RegulationWarning::OfficialRosterMissing);
+        RosterStatus::Provisional
+    } else {
+        warnings.push(RegulationWarning::OfficialRosterMissing);
+        RosterStatus::Missing
+    };
     RegulationSnapshot {
         info: RegulationInfo {
             id: format!("regulation-{}", code.to_ascii_lowercase()),
@@ -627,19 +701,22 @@ fn dynamic_snapshot(
             seasons: Vec::new(),
             active_season: None,
             eligible_count: species.len(),
-            new_species: Vec::new(),
+            new_species,
             new_megas: reg.new_megas.clone(),
             new_items: Vec::new(),
             new_moves: Vec::new(),
-            sources: previous
-                .map(|snap| snap.info.sources.clone())
-                .unwrap_or_default(),
+            sources: source_states_for(&code, None, false),
             warnings,
+            roster_status: Some(roster_status),
         },
         species,
-        items: previous.map(|snap| snap.items.clone()).unwrap_or_default(),
-        moves: previous.map(|snap| snap.moves.clone()).unwrap_or_default(),
-        megas: previous.map(|snap| snap.megas.clone()).unwrap_or_default(),
+        items: previous
+            .map(|snap| snap.items.clone())
+            .unwrap_or_else(|| base.allowed_items()),
+        moves: previous
+            .map(|snap| snap.moves.clone())
+            .unwrap_or_else(|| base.allowed_moves()),
+        megas,
         restricted: previous
             .map(|snap| snap.restricted.clone())
             .unwrap_or_default(),
@@ -653,6 +730,16 @@ fn dynamic_snapshot(
                 .format("%Y-%m-%d")
                 .to_string(),
         ),
+    }
+}
+
+/// Species announced for a set whose official roster is not published yet.
+/// This is a seed, not a substitute: `apply_official` replaces it with the
+/// official eligible list as soon as the page exists.
+fn provisional_new_species(code: &str) -> &'static [&'static str] {
+    match code {
+        "M-D" => &["Heatran", "Dondozo", "Tatsugiri"],
+        _ => &[],
     }
 }
 
@@ -677,8 +764,34 @@ fn apply_official(
         snap.info.origin = RegulationOrigin::Official;
         snap.info.confidence = RegulationConfidence::High;
         snap.info.new_megas = reg.new_megas.clone();
-        if let Some(names) = roster {
+        if let Some(names) = roster.filter(|names| !names.is_empty()) {
+            // The official eligible page is authoritative: replace the
+            // provisional/inherited list and rebuild the Mega forms from it.
+            snap.species = names.to_vec();
             snap.info.eligible_count = names.len();
+            snap.info.roster_status = Some(RosterStatus::Official);
+            snap.info
+                .warnings
+                .retain(|w| !matches!(w, RegulationWarning::OfficialRosterMissing));
+            snap.megas = names
+                .iter()
+                .filter(|s| s.to_ascii_lowercase().contains("mega"))
+                .cloned()
+                .collect();
+            for m in &reg.new_megas {
+                let canonical = crate::adapters::sprite_resolver::canonical_display_name(m);
+                if !snap
+                    .megas
+                    .iter()
+                    .any(|existing| existing.eq_ignore_ascii_case(&canonical))
+                {
+                    snap.megas.push(canonical);
+                }
+            }
+        } else if snap.species.is_empty() {
+            snap.info.roster_status = Some(RosterStatus::Missing);
+        } else if snap.info.roster_status.is_none() {
+            snap.info.roster_status = Some(RosterStatus::Provisional);
         }
         snap.data_start = Some(reg.start_at.date_naive().format("%Y-%m-%d").to_string());
         snap.data_end = Some(
@@ -767,6 +880,11 @@ fn apply_official(
         new_moves: Vec::new(),
         sources: source_states_for(&reg.code, None, false),
         warnings: Vec::new(),
+        roster_status: Some(if roster.filter(|names| !names.is_empty()).is_some() {
+            RosterStatus::Official
+        } else {
+            RosterStatus::Provisional
+        }),
     };
     snapshots.push(RegulationSnapshot {
         info,
@@ -950,15 +1068,89 @@ mod tests {
         assert_eq!(added.labmaus_name.as_deref(), Some("Regulation Set M-D"));
         assert_eq!(
             added.smogon_slug.as_deref(),
-            Some("gen9championsvgc2026regmd")
+            Some("gen9championsvgc2027regmd")
         );
         assert_eq!(added.data_start.as_deref(), Some("2026-12-02"));
         assert_eq!(added.data_end.as_deref(), Some("2027-03-02"));
-        assert!(added.species.is_empty());
+        // The roster is not published yet: inherit M-C and add the announced
+        // provisional species instead of shipping an empty allow-list.
+        assert!(added.species.iter().any(|s| s == "Watchog"));
+        assert!(added.species.iter().any(|s| s == "Heatran"));
+        assert!(added.species.iter().any(|s| s == "Dondozo"));
+        assert!(added.species.iter().any(|s| s == "Tatsugiri"));
+        assert_eq!(added.info.roster_status, Some(RosterStatus::Provisional));
         assert!(added
             .info
             .warnings
             .contains(&RegulationWarning::OfficialRosterMissing));
+    }
+
+    #[test]
+    fn the_announced_regulation_inherits_the_previous_rules_until_it_starts() {
+        let mut snapshots = static_snapshots();
+        let previous = snapshots
+            .iter()
+            .find(|s| s.info.code == "M-C")
+            .cloned()
+            .expect("M-C");
+        apply_official(&mut snapshots, &official_md(), None, None);
+        let added = snapshots
+            .iter()
+            .find(|s| s.info.code == "M-D")
+            .expect("M-D");
+        assert_eq!(added.items, previous.items);
+        assert_eq!(added.moves, previous.moves);
+        assert_eq!(added.max_restricted, previous.max_restricted);
+        assert_eq!(added.info.new_megas, vec!["Mega Heatran"]);
+    }
+
+    #[test]
+    fn publishing_the_roster_replaces_the_provisional_list() {
+        let mut snapshots = static_snapshots();
+        apply_official(&mut snapshots, &official_md(), None, None);
+        let roster = vec!["Heatran".to_string(), "Dondozo".to_string()];
+        apply_official(&mut snapshots, &official_md(), None, Some(&roster));
+        let added = snapshots
+            .iter()
+            .find(|s| s.info.code == "M-D")
+            .expect("M-D");
+        assert_eq!(added.species, roster);
+        assert_eq!(added.info.roster_status, Some(RosterStatus::Official));
+        assert!(!added
+            .info
+            .warnings
+            .contains(&RegulationWarning::OfficialRosterMissing));
+    }
+
+    #[test]
+    fn next_transition_returns_the_exact_utc_instant() {
+        let mut infos = static_snapshots()
+            .into_iter()
+            .map(|s| s.info)
+            .collect::<Vec<_>>();
+        let md = dynamic_snapshot(&official_md(), None, None).info;
+        infos.push(md);
+        let now = chrono::DateTime::parse_from_rfc3339("2026-11-28T12:00:00Z")
+            .unwrap()
+            .with_timezone(&Utc);
+        let change = regulation::next_transition(&infos, now).expect("transition");
+        assert_eq!(change.code, "M-D");
+        assert_eq!(
+            change.kind,
+            crate::domain::regulation::RegulationChangeKind::Starts
+        );
+        assert_eq!(change.at, "2026-12-02T02:00:00+00:00");
+
+        let after = chrono::DateTime::parse_from_rfc3339("2026-12-02T01:59:30Z")
+            .unwrap()
+            .with_timezone(&Utc);
+        let change = regulation::next_transition(&infos, after).expect("transition");
+        assert_eq!(change.code, "M-D");
+        assert_eq!(
+            change.kind,
+            crate::domain::regulation::RegulationChangeKind::Starts
+        );
+        assert_eq!(change.at, "2026-12-02T02:00:00+00:00");
     }
 
     #[test]

@@ -122,6 +122,7 @@ mod tests {
                 new_moves: Vec::new(),
                 sources: Vec::new(),
                 warnings: Vec::new(),
+                roster_status: Some(crate::domain::regulation::RosterStatus::Official),
             },
             species: vec!["Pikachu".into(), "Absol-Mega-Z".into()],
             items: vec!["Leftovers".into()],

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ipc } from "../lib/ipc";
 import { queryKeys } from "../lib/queryKeys";
@@ -29,6 +29,7 @@ export function useRegulationCatalog(): {
   refresh: () => Promise<unknown>;
 } {
   const { t } = useTranslation();
+  const qc = useQueryClient();
   const now = useNow();
   const favorite = useDashboardStore((s) => s.favoriteFormat);
   const showArchived = useDashboardStore((s) => s.showArchived);
@@ -40,6 +41,27 @@ export function useRegulationCatalog(): {
     staleTime: 10 * 60 * 1000,
     refetchInterval: 60 * 60 * 1000,
   });
+  const transition = useQuery({
+    queryKey: queryKeys.regulationTransition,
+    queryFn: () => ipc.getRegulationTransition(),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  // The catalog changes at an exact UTC instant. Refetch a few seconds after
+  // it instead of waiting for the hourly poll, so the app switches on time
+  // even if it has been open for days.
+  useEffect(() => {
+    if (!transition.data) return;
+    const at = new Date(transition.data.at).getTime() + 5_000;
+    const delay = at - Date.now();
+    if (!Number.isFinite(delay) || delay <= 0 || delay > 2_147_483_647) return;
+    const id = window.setTimeout(() => {
+      void qc.invalidateQueries({ queryKey: queryKeys.regulations });
+      void qc.invalidateQueries({ queryKey: queryKeys.regulationTransition });
+      void qc.invalidateQueries({ queryKey: ["meta"] });
+    }, delay);
+    return () => window.clearTimeout(id);
+  }, [transition.data, qc]);
 
   const regulations = query.data ?? [];
   const active = useMemo(

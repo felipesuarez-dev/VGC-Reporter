@@ -18,6 +18,21 @@ export const queryKeys = {
       from ?? "auto",
       to ?? "auto",
     ] as const,
+  metaOverview: (
+    format: Format,
+    tournamentCount?: number,
+    source?: SourceId | null,
+    from?: string | null,
+    to?: string | null,
+  ) =>
+    [
+      "meta-overview",
+      format,
+      tournamentCount ?? 0,
+      source ?? "all",
+      from ?? "auto",
+      to ?? "auto",
+    ] as const,
   pokedex: {
     all: ["pokedex", "all"] as const,
     search: (q?: string, t?: PokemonType) => ["pokedex", "search", q ?? "", t ?? ""] as const,
@@ -70,6 +85,7 @@ export const queryKeys = {
   officialEvent: (url: string) => ["official-event", url] as const,
   regulations: ["regulations", "catalog"] as const,
   regulationStatus: ["regulations", "status"] as const,
+  regulationTransition: ["regulations", "transition"] as const,
   regulationNews: ["regulations", "news"] as const,
   officialStream: ["regulations", "official-stream"] as const,
   liveStreams: ["regulations", "live-streams"] as const,

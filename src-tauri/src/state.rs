@@ -1,8 +1,9 @@
 use crate::adapters::ChampteamsClient;
 use crate::adapters::{
-    ChampionshipsClient, HttpClient, LabmausClient, LimitlessClient, OfficialEventClient,
-    OfficialRegulationClient, OfficialStreamClient, PikalyticsClient, PkmnDataClient,
-    PokeApiClient, PokebaseClient, PokedataClient, PokepasteClient, ShowdownClient, SmogonClient,
+    ChampionshipsClient, HttpClient, InfovgcClient, LabmausClient, LimitlessClient, MetaVgcClient,
+    OfficialEventClient, OfficialRegulationClient, OfficialStreamClient, PikalyticsClient,
+    PkmnDataClient, PokeApiClient, PokebaseClient, PokedataClient, PokeosClient, PokepasteClient,
+    ShowdownClient, SmogonClient,
 };
 use crate::error::AppError;
 use crate::services::meta_service::MetaServiceDeps;
@@ -49,6 +50,9 @@ impl AppState {
         let pokeapi = PokeApiClient::new((*http).clone());
         let pikalytics_client = PikalyticsClient::new((*http).clone());
         let labmaus = LabmausClient::new(http.clone());
+        let infovgc = InfovgcClient::new(http.clone());
+        let metavgc = MetaVgcClient::new(http.clone());
+        let pokeos = PokeosClient::new(http.clone());
         let official_regulations = OfficialRegulationClient::new(http.clone());
         let official_stream = OfficialStreamClient::new(http.clone());
         let official_event = OfficialEventClient::new(http.clone());
@@ -63,10 +67,13 @@ impl AppState {
             cache.clone(),
         ));
         let meta = MetaService::new(MetaServiceDeps {
+            infovgc,
             labmaus: labmaus.clone(),
             champteams: champteams.clone(),
             pokepaste: pokepaste.clone(),
             limitless: limitless.clone(),
+            metavgc,
+            pokeos,
             smogon: smogon.clone(),
             pokedex: pokedex.clone(),
             cache: cache.clone(),

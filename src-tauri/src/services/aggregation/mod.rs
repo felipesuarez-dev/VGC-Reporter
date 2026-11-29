@@ -577,6 +577,11 @@ mod tests {
             from_date: None,
             to_date: None,
             weight: 0.0,
+            fetched_at: None,
+            sample: None,
+            warnings: Vec::new(),
+            available: true,
+            role: Some(source.role().as_str().to_string()),
         }
     }
 

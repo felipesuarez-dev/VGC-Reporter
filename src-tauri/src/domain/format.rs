@@ -98,9 +98,12 @@ impl Format {
             "regulation-i" => Some("gen9vgc2026regi".into()),
             _ => {
                 let code = self.code().to_ascii_lowercase().replace('-', "");
+                // The ladder year is the season year, not the calendar year
+                // the regulation starts in: M-D starts in Dec 2026 but its
+                // ladder is `gen9championsvgc2027regmd`.
                 let year = self
                     .data_window()
-                    .map(|(start, _)| start.year())
+                    .map(|(start, end)| end.unwrap_or(start).year())
                     .unwrap_or_else(|| chrono::Utc::now().year());
                 Some(format!("gen9championsvgc{year}reg{code}"))
             }
@@ -132,6 +135,12 @@ impl Format {
             let start = snap.data_start.as_deref().and_then(parse);
             let end = snap.data_end.as_deref().and_then(parse);
             if let Some(start) = start {
+                return Some((start, end));
+            }
+            if let Some((start, end)) = regulation::data_window_from_instants(
+                &snap.info.start_at,
+                snap.info.end_at.as_deref(),
+            ) {
                 return Some((start, end));
             }
         }

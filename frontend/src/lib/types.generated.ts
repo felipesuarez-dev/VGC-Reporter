@@ -2,6 +2,12 @@
 
 export type Ability = { id: string, name: string, description: string, };
 
+/**
+ * Real dates the displayed data covers, taken from the sources themselves
+ * (never from the query window).
+ */
+export type AnalyzedRange = { from: string, to: string, };
+
 export type AndroidUpdateProgress = { request_id: string, downloaded: number, total: number, pct: number, done: boolean, error: string | null, };
 
 export type BuildMode = "classic" | "champions";
@@ -55,6 +61,13 @@ champion_country: string | null,
  */
 champion_team: Array<DecklistPokemon>, };
 
+/**
+ * One core (a group of 2–6 species played together) as published by a
+ * source. `score` is MetaVGC's own tier score; it is kept separate from our
+ * usage percentages on purpose.
+ */
+export type CoreUsage = { members: Array<string>, teams: number, usage_percent: number, win_rate: number | null, top8: number | null, score: number | null, };
+
 export type DecklistPokemon = { id: string | null, name: string, item: string | null, ability: string | null, tera_type: string | null, moves: Array<string>, sprite_url: string, sprite_fallback_url: string | null, home_sprite_url: string | null, };
 
 export type EntityDescriptions = { items: { [key in string]?: LocalizedDescription }, moves: { [key in string]?: LocalizedDescription }, abilities: { [key in string]?: LocalizedDescription }, };
@@ -92,6 +105,12 @@ recent: OfficialLiveStream | null, };
 export type LocalizedDescription = { en: string, es: string, pt: string, it: string, fr: string, };
 
 export type LocalizedName = { en: string, es: string, pt: string, it: string, fr: string, };
+
+/**
+ * Everything the Meta page needs in one call: the merged snapshot plus one
+ * `SourceView` per provider that answered, and the real analyzed range.
+ */
+export type MetaOverview = { snapshot: MetaSnapshot, sources: Array<SourceView>, analyzed: AnalyzedRange | null, generated_at: string, };
 
 export type MetaSnapshot = { format: Format, generated_at: string, source: string, tournaments_used: number, 
 /**
@@ -277,9 +296,24 @@ meta_score: number | null, tier: Tier | null,
  */
 sources_covering: number, };
 
+/**
+ * The next exact catalog transition. The UI schedules a refetch at
+ * `at + 5s` so the app switches without waiting for the hourly poll.
+ */
+export type RegulationChange = { id: string, code: string, kind: RegulationChangeKind, at: string, };
+
+/**
+ * What changes at the next instant: a regulation starts or ends.
+ */
+export type RegulationChangeKind = "starts" | "ends";
+
 export type RegulationConfidence = "high" | "medium" | "low";
 
-export type RegulationInfo = { id: string, label: string, code: string, start_at: string, end_at: string | null, status: RegulationStatus, origin: RegulationOrigin, confidence: RegulationConfidence, seasons: Array<SeasonInfo>, active_season: SeasonInfo | null, eligible_count: number, new_species: Array<string>, new_megas: Array<string>, new_items: Array<string>, new_moves: Array<string>, sources: Array<RegulationSourceState>, warnings: Array<RegulationWarning>, };
+export type RegulationInfo = { id: string, label: string, code: string, start_at: string, end_at: string | null, status: RegulationStatus, origin: RegulationOrigin, confidence: RegulationConfidence, seasons: Array<SeasonInfo>, active_season: SeasonInfo | null, eligible_count: number, new_species: Array<string>, new_megas: Array<string>, new_items: Array<string>, new_moves: Array<string>, sources: Array<RegulationSourceState>, warnings: Array<RegulationWarning>,
+/**
+ * Whether the eligible species list is official, inherited or unknown.
+ */
+roster_status: RosterStatus | null, };
 
 export type RegulationNewsItem = { id: string, title: string, url: string, category: string, published_at: string | null, banner_url: string | null, important: boolean, };
 
@@ -292,6 +326,13 @@ export type RegulationStatus = "upcoming" | "active" | "archived";
 export type RegulationSyncStatus = { active_id: string | null, last_sync: string | null, calendar_pending: boolean, origin: RegulationOrigin | null, confidence: RegulationConfidence | null, official_roster: boolean, sources: Array<RegulationSourceState>, warnings: Array<RegulationWarning>, };
 
 export type RegulationWarning = { "kind": "official_roster_missing" } | { "kind": "calendar_pending" } | { "kind": "roster_shrank", from: number, to: number, } | { "kind": "source_not_verified", source: SourceId, } | { "kind": "source_override", source: SourceId, } | { "kind": "translation_pending", count: number, } | { "kind": "source_validated", source_count: number, teams: number, };
+
+/**
+ * Where the species list came from. `official` means the official eligible
+ * page was read; `provisional` means the previous set's roster plus the
+ * announced additions; `missing` means neither was available.
+ */
+export type RosterStatus = "official" | "provisional" | "missing";
 
 export type SearchHitKind = "tournament" | "champion" | "player" | "pokemon";
 
@@ -307,7 +348,7 @@ export type SetsBundle = { species: string, doubles: Array<PokemonSet>, doubles_
 /**
  * An upstream data provider.
  */
-export type SourceId = "labmaus" | "limitless" | "champteams" | "smogon";
+export type SourceId = "infovgc" | "labmaus" | "limitless" | "champteams" | "smogon" | "metavgc" | "pokeos";
 
 /**
  * What one source contributed to a snapshot, and how far it should be
@@ -329,7 +370,48 @@ matches_active_format: boolean, teams: number, tournaments: number, from_date: s
  * Share of the merged result attributable to this source, 0..1.
  * Filled in after the merge, so it is 0 until then.
  */
-weight: number, };
+weight: number,
+/**
+ * When the payload behind this entry was fetched (RFC 3339).
+ */
+fetched_at: string | null,
+/**
+ * What the source itself reports as sample size.
+ */
+sample: SourceSample | null,
+/**
+ * Non-fatal issues found while reading the source (parser warnings,
+ * missing roster, anti-bot fallbacks). Surfaced in the processing card.
+ */
+warnings: Array<string>,
+/**
+ * Whether the source answered at all. A missing/failed source is shown
+ * as unavailable instead of silently disappearing.
+ */
+available: boolean,
+/**
+ * Role played in the app (`tournament`, `teams`, `aggregate`, …).
+ */
+role: string | null, };
+
+/**
+ * Role a provider plays in the app. The role decides whether its numbers are
+ * merged into the usage table, shown side by side, or used only for
+ * enrichment/validation.
+ */
+export type SourceRole = "tournament" | "teams" | "sets" | "ladder" | "aggregate" | "ranked_archive";
+
+/**
+ * Provider-reported sample size. Fields are optional because not every
+ * source publishes every counter.
+ */
+export type SourceSample = { tournaments: number | null, teams: number | null, games: number | null, battles: number | null, players: number | null, };
+
+/**
+ * One source's own, unmerged view. The UI shows these side by side so two
+ * populations are never silently averaged.
+ */
+export type SourceView = { provenance: SourceProvenance, usage: Array<PokemonUsage>, cores: Array<CoreUsage>, };
 
 export type StatPointSpread = { hp: number, atk: number, def: number, spa: number, spd: number, spe: number, };
 

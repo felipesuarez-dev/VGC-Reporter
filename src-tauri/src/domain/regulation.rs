@@ -40,6 +40,18 @@ pub enum RegulationConfidence {
     Low,
 }
 
+/// Where the species list came from. `official` means the official eligible
+/// page was read; `provisional` means the previous set's roster plus the
+/// announced additions; `missing` means neither was available.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
+pub enum RosterStatus {
+    Official,
+    Provisional,
+    Missing,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
 pub struct SeasonInfo {
@@ -59,15 +71,8 @@ impl SeasonInfo {
     /// range comes from the real dates reported by the sources and is
     /// clamped to today (see `meta_service::assemble`).
     pub fn data_window(&self) -> Option<(chrono::NaiveDate, chrono::NaiveDate)> {
-        let start = parse_instant(&self.start_at)?.date_naive();
-        let end_at = parse_instant(&self.end_at)?;
-        let six_am = chrono::NaiveTime::from_hms_opt(6, 0, 0)?;
-        let end = if end_at.time() < six_am {
-            end_at.date_naive() - chrono::Duration::days(1)
-        } else {
-            end_at.date_naive()
-        };
-        Some((start, end))
+        let (start, end) = data_window_from_instants(&self.start_at, Some(&self.end_at))?;
+        Some((start, end?))
     }
 }
 
@@ -114,6 +119,9 @@ pub struct RegulationInfo {
     pub new_moves: Vec<String>,
     pub sources: Vec<RegulationSourceState>,
     pub warnings: Vec<RegulationWarning>,
+    /// Whether the eligible species list is official, inherited or unknown.
+    #[serde(default)]
+    pub roster_status: Option<RosterStatus>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -292,6 +300,95 @@ pub fn preferred_active(infos: &[RegulationInfo]) -> Option<&RegulationInfo> {
         .or_else(|| infos.first())
 }
 
+/// What changes at the next instant: a regulation starts or ends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
+pub enum RegulationChangeKind {
+    Starts,
+    Ends,
+}
+
+/// The next exact catalog transition. The UI schedules a refetch at
+/// `at + 5s` so the app switches without waiting for the hourly poll.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
+pub struct RegulationChange {
+    pub id: String,
+    pub code: String,
+    pub kind: RegulationChangeKind,
+    pub at: String,
+}
+
+pub fn next_transition(
+    infos: &[RegulationInfo],
+    now: chrono::DateTime<chrono::Utc>,
+) -> Option<RegulationChange> {
+    // The app switches when the NEXT set starts, not when the previous one
+    // closes: M-C ends at 01:59Z and M-D starts at 02:00Z, and showing the
+    // one-minute gap as "M-C archived" is worse than waiting for the start.
+    let starts = infos
+        .iter()
+        .filter_map(|info| {
+            let start = parse_instant(&info.start_at)?;
+            (start > now).then(|| {
+                (
+                    start,
+                    RegulationChange {
+                        id: info.id.clone(),
+                        code: info.code.clone(),
+                        kind: RegulationChangeKind::Starts,
+                        at: info.start_at.clone(),
+                    },
+                )
+            })
+        })
+        .min_by_key(|(at, _)| *at);
+    if let Some((_, change)) = starts {
+        return Some(change);
+    }
+    infos
+        .iter()
+        .filter_map(|info| {
+            let end = info.end_at.as_deref().and_then(parse_instant)?;
+            (end > now).then(|| {
+                (
+                    end,
+                    RegulationChange {
+                        id: info.id.clone(),
+                        code: info.code.clone(),
+                        kind: RegulationChangeKind::Ends,
+                        at: info.end_at.clone().unwrap_or_default(),
+                    },
+                )
+            })
+        })
+        .min_by_key(|(at, _)| *at)
+        .map(|(_, change)| change)
+}
+
+/// Inclusive UTC calendar days covered by a pair of official instants. An end
+/// at `...T01:59Z` closes on the previous date. Shared by the regulation and
+/// season windows so both use exactly the same rule.
+pub fn data_window_from_instants(
+    start_at: &str,
+    end_at: Option<&str>,
+) -> Option<(chrono::NaiveDate, Option<chrono::NaiveDate>)> {
+    let start = parse_instant(start_at)?.date_naive();
+    let end = match end_at.and_then(parse_instant) {
+        Some(end_at) => {
+            let six_am = chrono::NaiveTime::from_hms_opt(6, 0, 0)?;
+            Some(if end_at.time() < six_am {
+                end_at.date_naive() - chrono::Duration::days(1)
+            } else {
+                end_at.date_naive()
+            })
+        }
+        None => None,
+    };
+    Some((start, end))
+}
+
 pub fn status_at(info: &RegulationInfo, now: chrono::DateTime<chrono::Utc>) -> RegulationStatus {
     let start = parse_instant(&info.start_at);
     let end = info.end_at.as_deref().and_then(parse_instant);
@@ -302,6 +399,14 @@ pub fn status_at(info: &RegulationInfo, now: chrono::DateTime<chrono::Utc>) -> R
         (Some(_), _) => RegulationStatus::Active,
         _ => RegulationStatus::Archived,
     }
+}
+
+/// The season that contains `now` for a given format id, if the catalog knows
+/// one. Used for source gating (Pokéos publishes per season).
+pub fn active_season_name(format_id: &str) -> Option<String> {
+    let mut info = snapshot(format_id)?.info;
+    annotate_seasons(&mut info, chrono::Utc::now());
+    info.active_season.map(|season| season.name)
 }
 
 /// Mark the season whose window contains `now`, or the latest started season
@@ -360,6 +465,7 @@ mod tests {
             new_moves: Vec::new(),
             sources: Vec::new(),
             warnings: Vec::new(),
+            roster_status: Some(RosterStatus::Official),
         }
     }
 

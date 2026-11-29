@@ -5,6 +5,7 @@ import type {
   ChampionsSearchHit,
   EntityDescriptions,
   Format,
+  MetaOverview,
   MetaSnapshot,
   MoveSummary,
   LiveStreamScreen,
@@ -16,6 +17,7 @@ import type {
   PikalyticsEntry,
   Pokemon,
   PokemonType,
+  RegulationChange,
   RegulationInfo,
   RegulationNewsItem,
   RegulationSyncStatus,
@@ -78,6 +80,20 @@ export const ipc = {
       from: from ?? null,
       to: to ?? null,
     }),
+  getMetaOverview: (
+    format: Format,
+    tournamentCount?: number,
+    source?: SourceId | null,
+    from?: string | null,
+    to?: string | null,
+  ) =>
+    call<MetaOverview>("get_meta_overview", {
+      format,
+      tournamentCount,
+      source: source ?? null,
+      from: from ?? null,
+      to: to ?? null,
+    }),
   openLogsFolder: () => call<void>("open_logs_folder"),
   listPokemon: () => call<Pokemon[]>("list_pokemon"),
   searchPokemon: (query?: string, typeFilter?: PokemonType) =>
@@ -95,6 +111,8 @@ export const ipc = {
     call<Violation[]>("validate_team", { team, regulation }),
   getRegulations: () => call<RegulationInfo[]>("get_regulations"),
   getRegulationStatus: () => call<RegulationSyncStatus>("get_regulation_status"),
+  getRegulationTransition: () =>
+    call<RegulationChange | null>("get_regulation_transition"),
   getRegulationNews: (force = false) =>
     call<RegulationNewsItem[]>("get_regulation_news", { force }),
   getOfficialLiveStream: (force = false) =>

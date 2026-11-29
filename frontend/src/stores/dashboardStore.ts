@@ -273,7 +273,13 @@ interface DashboardState {
   setDateRange: (format: Format, range: { from: string; to: string } | null) => void;
 }
 
-const SOURCES: readonly SourceId[] = ["labmaus", "limitless", "champteams", "smogon"];
+const SOURCES: readonly SourceId[] = [
+  "infovgc",
+  "labmaus",
+  "limitless",
+  "champteams",
+  "smogon",
+];
 
 /** The last known Champions set; the catalog replaces it as soon as it loads. */
 const ACTIVE_FORMAT: Format = "regulation-m-c";

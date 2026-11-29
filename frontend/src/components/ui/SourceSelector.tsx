@@ -24,7 +24,18 @@ interface Props {
  * native options inherit the OS white palette and broke the dark themes. The
  * star is the same affordance used by the regulation picker.
  */
-const ALL: readonly SourceId[] = ["labmaus", "limitless", "champteams", "smogon"];
+/**
+ * Sources that can feed the merged usage table. MetaVGC and Pokéos are shown
+ * as separate columns in the Meta page, never as a merge filter: their
+ * populations are different and averaging them would be meaningless.
+ */
+const MERGE_SOURCES: readonly SourceId[] = [
+  "infovgc",
+  "labmaus",
+  "limitless",
+  "champteams",
+  "smogon",
+];
 
 export function SourceSelector({
   value,
@@ -56,12 +67,14 @@ export function SourceSelector({
   }, [open]);
 
   const describe = (p: SourceProvenance | undefined): string => {
-    if (!p) return t("sources.no_data_yet");
+    if (!p || !p.available) return t("sources.no_data_yet");
     const parts: string[] = [];
     if (p.source === "smogon") parts.push(t("sources.monthly_ladder"));
     else if (p.declared_regulation) parts.push(p.declared_regulation);
-    if (p.tournaments > 0) parts.push(t("sources.tournaments", { count: p.tournaments }));
-    if (p.teams > 0) parts.push(t("sources.teams", { count: p.teams }));
+    const tournaments = p.sample?.tournaments ?? p.tournaments;
+    const teams = p.sample?.teams ?? p.teams;
+    if (tournaments > 0) parts.push(t("sources.tournaments", { count: tournaments }));
+    if (teams > 0) parts.push(t("sources.teams", { count: teams }));
     if (!p.matches_active_format) parts.push(t("sources.other_regulation"));
     return parts.join(" · ");
   };
@@ -69,9 +82,13 @@ export function SourceSelector({
   const labelFor = (id: SourceId | null) =>
     id === null ? t("sources.all") : t(`sources.name_${id}`);
 
+  const available = MERGE_SOURCES.filter((id) => byId.has(id));
   const options: Array<{ id: SourceId | null; provenance?: SourceProvenance }> = [
     { id: null },
-    ...ALL.map((id) => ({ id, provenance: byId.get(id) })),
+    ...(available.length > 0 ? available : MERGE_SOURCES).map((id) => ({
+      id,
+      provenance: byId.get(id),
+    })),
   ];
 
   const pick = (id: SourceId | null) => {

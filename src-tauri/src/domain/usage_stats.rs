@@ -80,6 +80,55 @@ pub struct PokemonUsage {
     pub sources_covering: u8,
 }
 
+/// One core (a group of 2–6 species played together) as published by a
+/// source. `score` is MetaVGC's own tier score; it is kept separate from our
+/// usage percentages on purpose.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
+pub struct CoreUsage {
+    pub members: Vec<String>,
+    pub teams: u32,
+    pub usage_percent: f32,
+    #[serde(default)]
+    pub win_rate: Option<f32>,
+    #[serde(default)]
+    pub top8: Option<u32>,
+    #[serde(default)]
+    pub score: Option<f32>,
+}
+
+/// One source's own, unmerged view. The UI shows these side by side so two
+/// populations are never silently averaged.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
+pub struct SourceView {
+    pub provenance: SourceProvenance,
+    pub usage: Vec<PokemonUsage>,
+    #[serde(default)]
+    pub cores: Vec<CoreUsage>,
+}
+
+/// Real dates the displayed data covers, taken from the sources themselves
+/// (never from the query window).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
+pub struct AnalyzedRange {
+    pub from: String,
+    pub to: String,
+}
+
+/// Everything the Meta page needs in one call: the merged snapshot plus one
+/// `SourceView` per provider that answered, and the real analyzed range.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
+pub struct MetaOverview {
+    pub snapshot: MetaSnapshot,
+    pub sources: Vec<SourceView>,
+    #[serde(default)]
+    pub analyzed: Option<AnalyzedRange>,
+    pub generated_at: DateTime<Utc>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
 pub struct MoveUsage {

@@ -535,6 +535,7 @@ const POKE_INITIAL = 10;
             teamsAnalyzed={data.teams_analyzed}
             fromDate={data.from_date}
             toDate={data.to_date}
+            sources={data.sources}
           />
         </div>
       )}

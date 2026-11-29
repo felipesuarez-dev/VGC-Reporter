@@ -30,6 +30,7 @@ function info(over: Partial<RegulationInfo> = {}): RegulationInfo {
     new_moves: [],
     sources: [],
     warnings: [],
+    roster_status: "official",
     ...over,
   };
 }

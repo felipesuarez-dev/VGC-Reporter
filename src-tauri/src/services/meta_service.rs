@@ -5,12 +5,17 @@ use crate::adapters::sprite_resolver::{
     canonical_display_name, canonical_id, fallback_sprite_url, primary_sprite_url,
 };
 use crate::adapters::{
-    ChampteamsClient, LabmausClient, LimitlessClient, PokepasteClient, ShowdownEntry,
+    ChampteamsClient, InfovgcClient, LabmausClient, LimitlessClient, MetaVgcClient, PokeosClient,
+    PokepasteClient, ShowdownEntry,
 };
 use crate::config;
 use crate::domain::format::Format;
-use crate::domain::source_stats::{SourceId, SourceProvenance};
-use crate::domain::usage_stats::{MetaSnapshot, PokemonUsage, TeammateUsage, UsageEntry};
+use crate::domain::regulation;
+use crate::domain::source_stats::{SourceId, SourceProvenance, SourceSample};
+use crate::domain::usage_stats::{
+    AnalyzedRange, CoreUsage, MetaOverview, MetaSnapshot, PokemonUsage, SourceView, TeammateUsage,
+    UsageEntry,
+};
 use crate::error::AppError;
 use crate::services::aggregation::records::RecordTally;
 use crate::services::aggregation::{self, SourceEntry, SourceSnapshot};
@@ -38,10 +43,13 @@ pub(crate) type SpriteMap = HashMap<String, (String, Option<String>, Option<Stri
 
 #[derive(Clone)]
 pub struct MetaService {
+    infovgc: InfovgcClient,
     labmaus: LabmausClient,
     champteams: ChampteamsClient,
     pokepaste: PokepasteClient,
     limitless: LimitlessClient,
+    metavgc: MetaVgcClient,
+    pokeos: PokeosClient,
     smogon: SmogonClient,
     pokedex: Arc<PokedexService>,
     cache: Arc<CacheRepo>,
@@ -51,10 +59,13 @@ pub struct MetaService {
 /// Everything [`MetaService`] needs, grouped so adding a source does not keep
 /// growing a positional argument list nobody can read at the call site.
 pub struct MetaServiceDeps {
+    pub infovgc: InfovgcClient,
     pub labmaus: LabmausClient,
     pub champteams: ChampteamsClient,
     pub pokepaste: PokepasteClient,
     pub limitless: LimitlessClient,
+    pub metavgc: MetaVgcClient,
+    pub pokeos: PokeosClient,
     pub smogon: SmogonClient,
     pub pokedex: Arc<PokedexService>,
     pub cache: Arc<CacheRepo>,
@@ -64,10 +75,13 @@ pub struct MetaServiceDeps {
 impl MetaService {
     pub fn new(deps: MetaServiceDeps) -> Self {
         Self {
+            infovgc: deps.infovgc,
             labmaus: deps.labmaus,
             champteams: deps.champteams,
             pokepaste: deps.pokepaste,
             limitless: deps.limitless,
+            metavgc: deps.metavgc,
+            pokeos: deps.pokeos,
             smogon: deps.smogon,
             pokedex: deps.pokedex,
             cache: deps.cache,
@@ -139,6 +153,17 @@ impl MetaService {
         let wanted = |id: SourceId| source.is_none() || source == Some(id);
         let mut snapshots: Vec<SourceSnapshot> = Vec::new();
 
+        if wanted(SourceId::Infovgc) {
+            match self.infovgc_source(format.clone(), range).await {
+                Ok(Some(s)) => snapshots.push(s),
+                Ok(None) => tracing::info!(source = "infovgc", "no data for format"),
+                Err(e) => tracing::warn!(
+                    source = "infovgc",
+                    error = %e,
+                    "source failed, excluded from merge"
+                ),
+            }
+        }
         if wanted(SourceId::Labmaus) {
             match self.labmaus_source(format.clone(), range).await {
                 Ok(Some(s)) => snapshots.push(s),
@@ -228,6 +253,311 @@ impl MetaService {
         }
         Ok(final_snap)
     }
+
+    /// One call for the Meta page: the merged snapshot plus each source's own,
+    /// unmerged view (including its cores) and the real analyzed dates.
+    ///
+    /// MetaVGC and Pokéos never enter the merged numbers. infovgc, Limitless,
+    /// Labmaus, Champteams and Smogon are the merge population; the rest are
+    /// shown side by side with their own sample and regulation.
+    pub async fn overview(
+        &self,
+        format: Format,
+        tournament_count: Option<usize>,
+        source: Option<SourceId>,
+        requested_range: Option<DateRange>,
+    ) -> Result<MetaOverview, AppError> {
+        let count = tournament_count.unwrap_or(config::TOURNAMENTS_PER_SNAPSHOT);
+        let range = effective_range(&format, requested_range);
+        let (from_date, to_date) = range.strings();
+        let cache_key = format!(
+            "meta-overview-v1::{}::{}::{}::{from_date}::{to_date}",
+            format.cache_id(),
+            count,
+            source.map(|s| s.as_str()).unwrap_or("all")
+        );
+        if let Some(bytes) = self.cache.get(&cache_key)? {
+            if let Ok(overview) = serde_json::from_slice::<MetaOverview>(&bytes) {
+                return Ok(overview);
+            }
+        }
+
+        let snapshot = self
+            .get_meta(format.clone(), Some(count), source, Some(range))
+            .await?;
+        let wanted = |id: SourceId| source.is_none() || source == Some(id);
+        let mut views: Vec<SourceView> = Vec::new();
+
+        for id in SourceId::all() {
+            if !wanted(id) {
+                continue;
+            }
+            match id {
+                SourceId::Infovgc => {
+                    if let Ok(Some(snap)) = self.infovgc_source(format.clone(), range).await {
+                        let merged = aggregation::merge(vec![snap.clone()]);
+                        let mut view = SourceView {
+                            provenance: snap.provenance.clone(),
+                            usage: merged.pokemon,
+                            cores: Vec::new(),
+                        };
+                        for size in [2u8, 3, 4] {
+                            if let Ok(cores) = self.infovgc.cores(size, false).await {
+                                view.cores.extend(cores.into_iter().map(|c| CoreUsage {
+                                    members: c.members,
+                                    teams: c.teams,
+                                    usage_percent: c.usage_percent,
+                                    win_rate: Some(c.win_rate),
+                                    top8: Some(c.top8),
+                                    score: None,
+                                }));
+                            }
+                        }
+                        view.cores.sort_by(|a, b| {
+                            b.usage_percent
+                                .partial_cmp(&a.usage_percent)
+                                .unwrap_or(std::cmp::Ordering::Equal)
+                        });
+                        views.push(view);
+                    }
+                }
+                SourceId::Labmaus => {
+                    if let Ok(Some(snap)) = self.labmaus_source(format.clone(), range).await {
+                        let merged = aggregation::merge(vec![snap.clone()]);
+                        views.push(SourceView {
+                            provenance: snap.provenance,
+                            usage: merged.pokemon,
+                            cores: Vec::new(),
+                        });
+                    }
+                }
+                SourceId::Limitless => {
+                    if let Ok(Some(snap)) =
+                        self.limitless_source(format.clone(), count, range).await
+                    {
+                        let merged = aggregation::merge(vec![snap.clone()]);
+                        views.push(SourceView {
+                            provenance: snap.provenance,
+                            usage: merged.pokemon,
+                            cores: Vec::new(),
+                        });
+                    }
+                }
+                SourceId::Champteams => {
+                    if let Ok(Some(snap)) = self.champteams_source(format.clone(), range).await {
+                        let merged = aggregation::merge(vec![snap.clone()]);
+                        views.push(SourceView {
+                            provenance: snap.provenance,
+                            usage: merged.pokemon,
+                            cores: Vec::new(),
+                        });
+                    }
+                }
+                SourceId::Smogon => {
+                    if let Ok(Some(snap)) = self.smogon_source(format.clone(), range).await {
+                        let merged = aggregation::merge(vec![snap.clone()]);
+                        views.push(SourceView {
+                            provenance: snap.provenance,
+                            usage: merged.pokemon,
+                            cores: Vec::new(),
+                        });
+                    }
+                }
+                SourceId::Metavgc => {
+                    let mut cores = Vec::new();
+                    let mut declared = None;
+                    let mut warnings = Vec::new();
+                    for size in [3u8, 4, 5, 6] {
+                        match self.metavgc.cores(size, false).await {
+                            Ok(page) => {
+                                if declared.is_none() {
+                                    declared = page.regulation;
+                                }
+                                cores.extend(page.cores.into_iter().map(|c| CoreUsage {
+                                    members: c.members,
+                                    teams: 0,
+                                    usage_percent: c.usage_percent,
+                                    win_rate: c.win_rate,
+                                    top8: None,
+                                    score: c.score,
+                                }));
+                            }
+                            Err(e) => {
+                                warnings.push(format!("cores size {size}: {e}"));
+                            }
+                        }
+                    }
+                    if !cores.is_empty() {
+                        cores.sort_by(|a, b| {
+                            b.usage_percent
+                                .partial_cmp(&a.usage_percent)
+                                .unwrap_or(std::cmp::Ordering::Equal)
+                        });
+                        views.push(SourceView {
+                            provenance: SourceProvenance {
+                                source: SourceId::Metavgc,
+                                declared_regulation: declared,
+                                matches_active_format: false,
+                                teams: 0,
+                                tournaments: 0,
+                                from_date: None,
+                                to_date: None,
+                                weight: 0.0,
+                                fetched_at: Some(Utc::now().to_rfc3339()),
+                                sample: None,
+                                warnings,
+                                available: true,
+                                role: Some(SourceId::Metavgc.role().as_str().to_string()),
+                            },
+                            usage: Vec::new(),
+                            cores,
+                        });
+                    }
+                }
+                SourceId::Pokeos => {
+                    // Ranked archive: shown only when its published season is
+                    // the active one. No usage percentages are derived.
+                    let published = self.pokeos.latest_season(false).await.unwrap_or(None);
+                    let active = regulation::active_season_name(format.as_str());
+                    let visible = match active.as_deref() {
+                        Some(active) => PokeosClient::visible_for(published.as_deref(), active),
+                        None => false,
+                    };
+                    if visible {
+                        views.push(SourceView {
+                            provenance: SourceProvenance {
+                                source: SourceId::Pokeos,
+                                declared_regulation: published,
+                                matches_active_format: true,
+                                teams: 0,
+                                tournaments: 0,
+                                from_date: None,
+                                to_date: None,
+                                weight: 0.0,
+                                fetched_at: Some(Utc::now().to_rfc3339()),
+                                sample: None,
+                                warnings: Vec::new(),
+                                available: true,
+                                role: Some(SourceId::Pokeos.role().as_str().to_string()),
+                            },
+                            usage: Vec::new(),
+                            cores: Vec::new(),
+                        });
+                    }
+                }
+            }
+        }
+
+        let analyzed = match (snapshot.from_date.as_ref(), snapshot.to_date.as_ref()) {
+            (Some(from), Some(to)) => Some(AnalyzedRange {
+                from: from.clone(),
+                to: to.clone(),
+            }),
+            _ => None,
+        };
+        let overview = MetaOverview {
+            generated_at: Utc::now(),
+            snapshot,
+            sources: views,
+            analyzed,
+        };
+        if !overview.snapshot.pokemon.is_empty() {
+            let bytes = serde_json::to_vec(&overview)?;
+            self.cache
+                .put(&cache_key, &bytes, config::TTL_META_SNAPSHOT)?;
+        }
+        Ok(overview)
+    }
+
+    /// infovgc: usage table, win rate, adjusted win rate and Top 8 index.
+    async fn infovgc_source(
+        &self,
+        format: Format,
+        range: DateRange,
+    ) -> Result<Option<SourceSnapshot>, AppError> {
+        let (summary, rows) = self.infovgc.meta(false).await?;
+        let declared = summary.regulation.clone();
+        let matches = declared
+            .as_deref()
+            .map(|code| format.code().eq_ignore_ascii_case(code))
+            .unwrap_or(false);
+        if !matches {
+            tracing::info!(
+                source = "infovgc",
+                declared = ?declared,
+                wanted = %format.code(),
+                "infovgc is describing another regulation; kept as stale evidence"
+            );
+        }
+        // The date window is informational for this source: infovgc exposes
+        // its own range, and a window mismatch is not a rejection because the
+        // regulation chip above is the authoritative check.
+        let _ = range;
+
+        let mut entries = Vec::with_capacity(rows.len());
+        for row in rows {
+            let canonical = canonical_display_name(&row.species);
+            let urls = self.pokedex.sprite_urls_for(&canonical).await;
+            entries.push(SourceEntry {
+                key: canonical_id(&canonical),
+                display: canonical.clone(),
+                canonical,
+                usage_percent: row.usage_percent,
+                count: row.teams,
+                // Each team contributes one set of the species; per-species
+                // item/move lists are not published on this page.
+                sets: row.teams,
+                win_rate: Some(row.win_rate),
+                // infovgc publishes an adjusted rate but not a game count;
+                // the merge treats the rate as a plain weighted mean.
+                games: 0,
+                top_cut_rate: None,
+                top_items: Vec::new(),
+                top_moves: Vec::new(),
+                top_abilities: Vec::new(),
+                top_tera: Vec::new(),
+                top_natures: Vec::new(),
+                top_teammates: Vec::new(),
+                common_movesets: Vec::new(),
+                sprite_url: urls.0,
+                sprite_fallback_url: urls.1,
+                home_sprite_url: urls.2,
+            });
+        }
+        if entries.is_empty() {
+            return Ok(None);
+        }
+
+        let provenance = SourceProvenance {
+            source: SourceId::Infovgc,
+            declared_regulation: declared,
+            matches_active_format: matches,
+            teams: summary.teams,
+            tournaments: summary.tournaments,
+            from_date: summary.from_date,
+            to_date: summary.to_date,
+            weight: 0.0,
+            fetched_at: Some(Utc::now().to_rfc3339()),
+            sample: Some(SourceSample {
+                tournaments: Some(summary.tournaments),
+                teams: Some(summary.teams),
+                games: Some(summary.games),
+                battles: None,
+                players: None,
+            }),
+            warnings: Vec::new(),
+            available: true,
+            role: Some(SourceId::Infovgc.role().as_str().to_string()),
+        };
+        Ok(Some(SourceSnapshot {
+            provenance,
+            entries,
+            top_items: Vec::new(),
+            top_moves: Vec::new(),
+            top_abilities: Vec::new(),
+            top_tera: Vec::new(),
+        }))
+    }
 }
 
 /// Turn merged sources into the snapshot the frontend consumes.
@@ -251,27 +581,43 @@ fn assemble(format: Format, snapshots: Vec<SourceSnapshot>) -> MetaSnapshot {
     let is_team_source = |s: &SourceSnapshot| {
         matches!(
             s.provenance.source,
-            SourceId::Labmaus | SourceId::Limitless | SourceId::Champteams
+            SourceId::Infovgc | SourceId::Labmaus | SourceId::Limitless | SourceId::Champteams
         )
     };
-    let teams_analyzed: u32 = snapshots
+    // infovgc is the primary tournament population. When it answered, its
+    // sample is the headline count: summing it with Labmaus/Limitless would
+    // double-count the same tournaments and inflate `teams_analyzed`.
+    let infovgc_teams = snapshots
         .iter()
-        .filter(|s| is_team_source(s))
+        .find(|s| s.provenance.source == SourceId::Infovgc)
         .map(|s| s.provenance.teams)
-        .sum();
+        .filter(|teams| *teams > 0);
+    let teams_analyzed: u32 = infovgc_teams.unwrap_or_else(|| {
+        snapshots
+            .iter()
+            .filter(|s| is_team_source(s))
+            .map(|s| s.provenance.teams)
+            .sum()
+    });
     let primary_source = snapshots
         .iter()
-        .filter(|s| is_team_source(s) && s.provenance.teams > 0)
-        .max_by(|a, b| {
-            a.provenance.teams.cmp(&b.provenance.teams).then_with(|| {
-                a.provenance
-                    .source
-                    .trust()
-                    .partial_cmp(&b.provenance.source.trust())
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            })
-        })
-        .map(|s| s.provenance.source);
+        .find(|s| s.provenance.source == SourceId::Infovgc && s.provenance.teams > 0)
+        .map(|s| s.provenance.source)
+        .or_else(|| {
+            snapshots
+                .iter()
+                .filter(|s| is_team_source(s) && s.provenance.teams > 0)
+                .max_by(|a, b| {
+                    a.provenance.teams.cmp(&b.provenance.teams).then_with(|| {
+                        a.provenance
+                            .source
+                            .trust()
+                            .partial_cmp(&b.provenance.source.trust())
+                            .unwrap_or(std::cmp::Ordering::Equal)
+                    })
+                })
+                .map(|s| s.provenance.source)
+        });
     // The header describes the REAL data: min/max of the dates each source
     // actually reported, clamped to today UTC. The query window (`range` in
     // `get_meta`) is never shown as a data date — a season ending in the
@@ -519,6 +865,17 @@ impl MetaService {
             from_date: data_from,
             to_date: data_to,
             weight: 0.0,
+            fetched_at: Some(Utc::now().to_rfc3339()),
+            sample: Some(SourceSample {
+                tournaments: Some(tournaments),
+                teams: Some(teams.len() as u32),
+                games: None,
+                battles: None,
+                players: None,
+            }),
+            warnings: Vec::new(),
+            available: true,
+            role: Some(SourceId::Labmaus.role().as_str().to_string()),
         };
         Ok(Some(aggregation::from_meta_snapshot(
             snap, provenance, &records,
@@ -573,6 +930,17 @@ impl MetaService {
             from_date: dates.first().cloned(),
             to_date: dates.last().cloned(),
             weight: 0.0,
+            fetched_at: Some(Utc::now().to_rfc3339()),
+            sample: Some(SourceSample {
+                tournaments: Some(tournaments.len() as u32),
+                teams: Some(teams),
+                games: None,
+                battles: None,
+                players: None,
+            }),
+            warnings: Vec::new(),
+            available: true,
+            role: Some(SourceId::Limitless.role().as_str().to_string()),
         };
         Ok(Some(aggregation::from_meta_snapshot(
             snap,
@@ -655,6 +1023,17 @@ impl MetaService {
             from_date: range.as_ref().and_then(|r| r.earliest.clone()),
             to_date: range.as_ref().and_then(|r| r.latest.clone()),
             weight: 0.0,
+            fetched_at: Some(Utc::now().to_rfc3339()),
+            sample: Some(SourceSample {
+                tournaments: range.as_ref().map(|r| r.tournament_count),
+                teams: range.as_ref().map(|r| r.team_count),
+                games: None,
+                battles: None,
+                players: None,
+            }),
+            warnings: Vec::new(),
+            available: true,
+            role: Some(SourceId::Champteams.role().as_str().to_string()),
         };
         Ok(Some(SourceSnapshot {
             provenance,
@@ -709,6 +1088,11 @@ impl MetaService {
             from_date: None,
             to_date: None,
             weight: 0.0,
+            fetched_at: Some(Utc::now().to_rfc3339()),
+            sample: None,
+            warnings: Vec::new(),
+            available: true,
+            role: Some(SourceId::Smogon.role().as_str().to_string()),
         };
         Ok(Some(aggregation::from_meta_snapshot(
             snap,
@@ -1270,6 +1654,11 @@ mod tests {
                 from_date: None,
                 to_date: None,
                 weight: 0.0,
+                fetched_at: None,
+                sample: None,
+                warnings: Vec::new(),
+                available: true,
+                role: Some(source.role().as_str().to_string()),
             },
             entries: vec![SourceEntry {
                 key: "incineroar".into(),

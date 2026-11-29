@@ -92,6 +92,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::meta::get_meta_stats,
+            commands::meta::get_meta_overview,
             commands::pokedex::list_pokemon,
             commands::pokedex::search_pokemon,
             commands::pokedex::get_pokemon,
@@ -112,6 +113,7 @@ pub fn run() {
             commands::teams::validate_team,
             commands::regulations::get_regulations,
             commands::regulations::get_regulation_status,
+            commands::regulations::get_regulation_transition,
             commands::regulations::refresh_regulations,
             commands::regulations::get_regulation_news,
             commands::regulations::get_official_live_stream,
