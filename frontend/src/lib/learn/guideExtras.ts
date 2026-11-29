@@ -47,7 +47,7 @@ const DAMAGE_CALC: GuideSource = {
   url: "https://calc.pokemonshowdown.com/",
 };
 
-export const GUIDE_REVIEWED_AT = "2026-11-23";
+export const GUIDE_REVIEWED_AT = "2026-11-28";
 
 export const GUIDE_SOURCES: Record<string, GuideSource[]> = {
   start: [OFFICIAL, VGC_GUIDE, CHAMPIONS],
@@ -62,6 +62,8 @@ export const GUIDE_SOURCES: Record<string, GuideSource[]> = {
   tournament: [OFFICIAL, LIMITLESS, VGC_GUIDE],
   review: [VGC_GUIDE, SMOGON, LIMITLESS],
   resources: [LIMITLESS, LABMAUS, PIKALYTICS, VGC_GUIDE],
+  "md-changes": [OFFICIAL, CHAMPIONS, LIMITLESS],
+  "team-audit": [VGC_GUIDE, SMOGON, LIMITLESS],
 };
 
 /**
@@ -395,6 +397,60 @@ export const GUIDE_EXTRAS: Record<
       { heading: "Exemplo prático", body: "Antes de copiar um time do Limitless, confira a data, a regulação e o tamanho do evento; um top 8 de 32 jogadores não pesa como um de 500." },
       { heading: "Erros comuns", body: "Tratar uma decklist antiga como atual, ignorar o viés regional ou misturar dados de regulações diferentes." },
       { heading: "Checklist", body: "Fonte, data, regulação, tamanho da amostra e pelo menos uma segunda fonte que confirme." },
+    ],
+  },
+  "md-changes": {
+    es: [
+      { heading: "Ejemplo práctico", body: "Toma tu equipo de M-C, cambia una pieza por Heatran y juega diez partidas. Anota qué amenazas nuevas aparecen antes de reconstruir los seis slots." },
+      { heading: "Errores comunes", body: "Tratar el roster provisional como definitivo, sobrerreaccionar al anuncio o abandonar M-C antes de que M-D empiece. La transición se juega con datos, no con prisas." },
+      { heading: "Checklist", body: "Fechas UTC confirmadas, roster oficial o provisional identificado, dos respuestas al nuevo meta, una sola Mega y ninguna promesa de export-ready." },
+    ],
+    en: [
+      { heading: "Worked example", body: "Take your M-C team, swap one piece for Heatran and play ten games. Note which new threats appear before rebuilding all six slots." },
+      { heading: "Common mistakes", body: "Treating the provisional roster as final, overreacting to the announcement or abandoning M-C before M-D starts. The transition is played with data, not urgency." },
+      { heading: "Checklist", body: "Confirmed UTC dates, official or provisional roster identified, two answers to the new meta, one Mega and no export-ready promise." },
+    ],
+    fr: [
+      { heading: "Exemple concret", body: "Prends ton équipe M-C, remplace une pièce par Heatran et joue dix parties. Note les nouvelles menaces avant de reconstruire les six slots." },
+      { heading: "Erreurs courantes", body: "Traiter le roster provisoire comme définitif, surréagir à l'annonce ou abandonner M-C avant le début de M-D. La transition se joue avec des données, pas dans l'urgence." },
+      { heading: "Checklist", body: "Dates UTC confirmées, roster officiel ou provisoire identifié, deux réponses au nouveau méta, une seule Méga et aucune promesse d'export-ready." },
+    ],
+    it: [
+      { heading: "Esempio pratico", body: "Prendi la squadra M-C, sostituisci un pezzo con Heatran e gioca dieci partite. Annota le nuove minacce prima di ricostruire i sei slot." },
+      { heading: "Errori comuni", body: "Trattare il roster provvisorio come definitivo, reagire troppo all'annuncio o abbandonare M-C prima dell'inizio di M-D. La transizione si gioca con i dati, non con la fretta." },
+      { heading: "Checklist", body: "Date UTC confermate, roster ufficiale o provvisorio identificato, due risposte al nuovo meta, una sola Mega e nessuna promessa di export-ready." },
+    ],
+    pt: [
+      { heading: "Exemplo prático", body: "Pegue seu time de M-C, troque uma peça por Heatran e jogue dez partidas. Anote quais ameaças novas aparecem antes de reconstruir os seis slots." },
+      { heading: "Erros comuns", body: "Tratar o roster provisório como definitivo, exagerar na reação ao anúncio ou abandonar M-C antes de M-D começar. A transição se joga com dados, não com pressa." },
+      { heading: "Checklist", body: "Datas UTC confirmadas, roster oficial ou provisório identificado, duas respostas ao novo meta, uma só Mega e nenhuma promessa de export-ready." },
+    ],
+  },
+  "team-audit": {
+    es: [
+      { heading: "Ejemplo práctico", body: "Un equipo con cuatro débiles a Tierra necesita una resistencia clara y un plan de velocidad; si además lleva dos Megas, el plan solo puede megaevolucionar una." },
+      { heading: "Errores comunes", body: "Seis atacantes sin apoyo, objetos repetidos, dos modos de velocidad que se estorban o ignorar la legalidad del roster." },
+      { heading: "Checklist", body: "Roles marcados, debilidades compartidas contadas, velocidad comparada con el top 20, legalidad limpia y un plan de cuatro más dos leads." },
+    ],
+    en: [
+      { heading: "Worked example", body: "A team with four Ground weaknesses needs a clear resist and a speed plan; if it also carries two Megas, the plan can only mega-evolve one." },
+      { heading: "Common mistakes", body: "Six attackers with no support, duplicate items, two speed modes that fight each other or ignoring roster legality." },
+      { heading: "Checklist", body: "Roles marked, shared weaknesses counted, speed compared with the top 20, clean legality and a four-plus-two-leads plan." },
+    ],
+    fr: [
+      { heading: "Exemple concret", body: "Une équipe avec quatre faiblesses au Sol a besoin d'une résistance claire et d'un plan de Vitesse ; si elle porte aussi deux Méga, le plan ne peut en méga-évoluer qu'une." },
+      { heading: "Erreurs courantes", body: "Six attaquants sans soutien, objets en double, deux modes de Vitesse qui se gênent ou ignorer la légalité du roster." },
+      { heading: "Checklist", body: "Rôles identifiés, faiblesses partagées comptées, Vitesse comparée au top 20, légalité propre et un plan de quatre plus deux leads." },
+    ],
+    it: [
+      { heading: "Esempio pratico", body: "Una squadra con quattro debolezze a Terra ha bisogno di una resistenza chiara e di un piano di velocità; se porta anche due Mega, il piano può megavolvere solo una." },
+      { heading: "Errori comuni", body: "Sei attaccanti senza supporto, oggetti duplicati, due modi di velocità che si ostacolano o ignorare la legalità del roster." },
+      { heading: "Checklist", body: "Ruoli segnati, debolezze condivise contate, velocità confrontata con il top 20, legalità pulita e un piano di quattro più due lead." },
+    ],
+    pt: [
+      { heading: "Exemplo prático", body: "Um time com quatro fraquezas a Terra precisa de uma resistência clara e de um plano de velocidade; se também leva duas Megas, o plano só pode megaevoluir uma." },
+      { heading: "Erros comuns", body: "Seis atacantes sem apoio, itens repetidos, dois modos de velocidade que se atrapalham ou ignorar a legalidade do roster." },
+      { heading: "Checklist", body: "Funções marcadas, fraquezas compartilhadas contadas, velocidade comparada com o top 20, legalidade limpa e um plano de quatro mais dois leads." },
     ],
   },
 };

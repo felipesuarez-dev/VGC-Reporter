@@ -32,7 +32,7 @@ VGC Reporter es la herramienta que quería mientras construía equipos para Cham
 
 - **Panel Principal** con cuatro vistas: **Novedades**, **Torneos**, **Métricas** y **Regulación**.
 - **Pestañas de escritorio** en el navbar: `+` junto a la lupa. Cada pestaña conserva ruta, scroll y **su propia sesión de reproducción**; los directos de una pestaña no se mezclan con los de otra. Dentro de la misma pestaña, el ajuste de reproducción decide entre detener el video o pasarlo al mini-reproductor.
-- **Aprender 2.0**: 12 guías de 9 secciones con fuentes y fecha de revisión, práctica de 10 preguntas/día, trivia, glosario de 80+ términos con ejemplos en 5 idiomas, 11 arquetipos de cores e insights con muestra y confianza.
+- **Aprender 2.0**: 14 guías de 9 secciones con fuentes y fecha de revisión, práctica de 10 preguntas/día, trivia, glosario de 80+ términos con ejemplos en 5 idiomas, 11 arquetipos de cores e insights con muestra y confianza.
 - **Constructor Champions y Showdown**: 66 Stat Points o EVs/IVs con conversión automática al cambiar de modo.
 - **Top Equipos** de Labmaus, Limitless, la comunidad de PokéBase y los **Top 8 de torneos oficiales** recientes, con insignia **Torneo oficial**.
 - **En Vivo** con hasta 9 TVs en la Vitrina, la **última transmisión real** con “hace X” y duración, carga diferida con spinner grande y reproductores independientes por pestaña. Cada tile se inicia con play y el mini-reproductor se configura en Ajustes.
@@ -116,7 +116,7 @@ bun run tauri:dev
 | **Torneos recientes** | El mismo componente en **Panel → Torneos** y **Top Equipos**: toda la fila abre el detalle, “Ver resultados” es igual para oficiales y comunidad, y cada grupo tiene búsqueda, filtro de país y paginación de 10 en 10. Oficiales con modal de resumen, fecha, sede, premio, campeón, standings (oficiales con respaldo de PokéData), **Top Cut con líneas de llaves**, historial completo por rondas con victorias en verde y derrotas en rojo, divisiones del evento y **equipos Top 8 de PokéBase** con respaldo de PokéData. |
 | **Calendario** | Vive en **Torneos** o anclado en la barra de título. Día actual siempre marcado, dots por categoría, agrupación **Campeonatos oficiales / Torneos de la comunidad / Personales**, botón Hoy, filtro de ciudad solo para oficiales locales, multi-día, zona horaria y `.ics`. Cada grupo del día pagina 6 eventos. |
 | **Noticias** | Avisos oficiales paginados, preview dentro de la app, skeleton/shimmer y “Abrir en el navegador”. |
-| **Aprender** | Progreso, 12 guías de 9 secciones con fuentes y fecha de revisión, práctica de **10 preguntas/día** (tipos, velocidad, lead, naturaleza, Stat Points, cláusulas), trivia ampliada, **11 arquetipos con “Probar core”**, equipos iniciales, glosario de 80+ términos con **ejemplo en 5 idiomas y fuentes**, botón de recarga de datos y 6 insights con muestra/confianza. |
+| **Aprender** | Progreso, 14 guías de 9 secciones con fuentes y fecha de revisión, práctica de **10 preguntas/día** (tipos, velocidad, lead, naturaleza, Stat Points, cláusulas), trivia ampliada, **11 arquetipos con “Probar core”**, equipos iniciales, glosario de 80+ términos con **ejemplo en 5 idiomas y fuentes**, botón de recarga de datos y 6 insights con muestra/confianza. |
 | **Tablas rápidas** | Atajo configurable (`Ctrl+T` por defecto) y ubicación **anclada en la barra de título** o **widget flotante** en el rail; ya no existe la card fijada en una página. Tipos con selección atacante/defensor; naturalezas en grid × stats con +10%/−10%; modo **Pantalla grande / Landscape**. |
 | **Top Equipos** | Equipos de torneo de Labmaus/Limitless, equipos de comunidad/torneo de PokéBase y **Top 8 de torneos oficiales recientes** con insignia **Torneo oficial**; **Oficial** aparece en la línea de Fuentes. Filtros por rango de fechas, fuente, país, jugador y Pokémon. Las métricas de uso no mezclan los equipos oficiales parciales. |
 | **Constructor** | **Champions** (66 SP, 32 por stat, IVs 31, nivel 50, cláusulas) y **Showdown** (EVs/IVs). Conversión EV↔SP al cambiar de modo. Import/export Showdown. El modo clásico se conserva internamente para equipos antiguos. |
@@ -139,7 +139,7 @@ La página **Aprender** no es un muro de texto. Reúne:
 - **Trivia de reglas** diaria con explicación.
 - **Cores reales del meta** y **11 arquetipos** con roles, condición de victoria, cómo se juega, variantes y **Probar core** desde datos del meta actual.
 - **Datos que importan**: mejor win rate con muestra, mejor top cut, amenaza emergente, respuesta anti-meta, speed control y objeto clave, con muestra/fuentes/confianza.
-- **12 guías** de 9 secciones con ejemplos, errores, checklist, fuentes verificables y fecha de revisión.
+- **14 guías** de 9 secciones con ejemplos, errores, checklist, fuentes verificables y fecha de revisión.
 - **Glosario** de 80+ términos, 6 categorías, buscador por término/definición/ejemplo, chips e índice alfabético, con **ejemplo competitivo en los cinco idiomas y fuentes** en modal.
 - **Recarga de datos** en la cabecera para refrescar meta, Pokédex, Top Teams y trending cuando una fuente tarda.
 - **Herramientas**: tablas rápidas, constructor, calculadora, regulación, Top Equipos y calendario.

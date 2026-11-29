@@ -36,7 +36,7 @@ usuario puede calcular, construir, auditar y practicar dentro de la app.
 
 - No hay tag ni release todavía: falta la validación de Felipe.
 - El Coach usa la API de OpenCode Go; sin key o sin suscripción Go no responde.
-- Las guías siguen siendo 12 × 5 idiomas; la ampliación a 14 queda pendiente.
+- Las guías suben a 14 × 5 idiomas, con 9 secciones y fuentes por guía.
 - El procesamiento de próximos/recientes todavía no muestra `SourceStatus` en
   la UI; el detalle vive en Meta → Procesamiento.
 

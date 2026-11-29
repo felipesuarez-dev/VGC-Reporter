@@ -11,9 +11,9 @@ import {
 const LOCALES = ["es", "en", "fr", "it", "pt"] as const;
 
 describe("Learn content", () => {
-  it("ships 12 rich guides in all five locales", () => {
+  it("ships 14 rich guides in all five locales", () => {
     for (const locale of LOCALES) {
-      expect(LEARN_GUIDES[locale].length).toBeGreaterThanOrEqual(12);
+      expect(LEARN_GUIDES[locale].length).toBeGreaterThanOrEqual(14);
       for (const guide of LEARN_GUIDES[locale]) {
         expect(guide.title.trim().length).toBeGreaterThan(0);
         expect(guide.summary.trim().length).toBeGreaterThan(0);
@@ -29,6 +29,21 @@ describe("Learn content", () => {
         }
         expect(guide.reviewedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       }
+    }
+  });
+
+  it("keeps the same guide ids and section counts in every locale", () => {
+    const reference = LEARN_GUIDES.es.map((guide) => ({
+      id: guide.id,
+      sections: guide.sections.length,
+    }));
+    for (const locale of LOCALES) {
+      expect(
+        LEARN_GUIDES[locale].map((guide) => ({
+          id: guide.id,
+          sections: guide.sections.length,
+        })),
+      ).toEqual(reference);
     }
   });
 
