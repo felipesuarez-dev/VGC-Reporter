@@ -703,7 +703,7 @@ export function Learn() {
         <SectionTitle icon={<GraduationCap size={15} />} title={t("learn.tools_title")} hint={t("learn.tools_hint")} />
         <div className={cn("grid gap-2", isMobile ? "grid-cols-2" : "grid-cols-3 xl:grid-cols-6")}>
           <ToolButton icon={<Swords size={16} />} label={t("nav.team_builder")} onClick={() => navigate("/team-builder")} />
-          <ToolButton icon={<Calculator size={16} />} label={t("nav.damage_calc")} onClick={() => navigate("/damage-calc")} />
+          <ToolButton icon={<Calculator size={16} />} label={t("nav.calculator")} onClick={() => navigate("/calculator")} />
           <ToolButton icon={<Shield size={16} />} label={t("nav.dashboard")} onClick={() => navigate("/dashboard")} />
           <ToolButton icon={<Trophy size={16} />} label={t("nav.top_teams")} onClick={() => navigate("/top-teams")} />
           <ToolButton icon={<CalendarDays size={16} />} label={t("learn.calendar_hint")} onClick={() => navigate("/dashboard")} />

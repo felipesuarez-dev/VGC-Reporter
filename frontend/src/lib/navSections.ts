@@ -25,7 +25,7 @@ export const NAV_SECTIONS: NavSection[] = [
   { to: "/team-builder", labelKey: "nav.team_builder", icon: Blocks },
   { to: "/my-teams", labelKey: "nav.my_teams", icon: UsersRound },
   { to: "/top-teams", labelKey: "nav.top_teams", icon: Trophy },
-  { to: "/damage-calc", labelKey: "nav.damage_calc", icon: Calculator },
+  { to: "/calculator", labelKey: "nav.calculator", icon: Calculator },
   { to: "/learn", labelKey: "nav.learn", icon: GraduationCap },
   { to: "/settings", labelKey: "nav.settings", icon: SettingsIcon },
 ];

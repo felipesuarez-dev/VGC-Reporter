@@ -6,7 +6,7 @@ import { Pokedex } from "./pages/Pokedex";
 import { TeamBuilder } from "./pages/TeamBuilder";
 import { MyTeams } from "./pages/MyTeams";
 import { TopTeams } from "./pages/TopTeams";
-import { DamageCalc } from "./pages/DamageCalc";
+import { Calculator } from "./pages/Calculator";
 import { Settings } from "./pages/Settings";
 import { Learn } from "./pages/Learn";
 
@@ -38,6 +38,7 @@ export const appRoutes: RouteObject[] = [
   { path: "team-builder/:id", element: <TeamBuilder /> },
   { path: "my-teams", element: <MyTeams /> },
   { path: "top-teams", element: <TopTeams /> },
-  { path: "damage-calc", element: <DamageCalc /> },
+  { path: "calculator", element: <Calculator /> },
+  { path: "damage-calc", element: <Navigate to="/calculator" replace /> },
   { path: "settings", element: <Settings /> },
 ];
