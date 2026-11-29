@@ -4,6 +4,7 @@ import {
   Blocks,
   BookOpen,
   Calculator,
+  FlaskConical,
   GraduationCap,
   LayoutDashboard,
   Settings as SettingsIcon,
@@ -26,6 +27,7 @@ export const NAV_SECTIONS: NavSection[] = [
   { to: "/my-teams", labelKey: "nav.my_teams", icon: UsersRound },
   { to: "/top-teams", labelKey: "nav.top_teams", icon: Trophy },
   { to: "/calculator", labelKey: "nav.calculator", icon: Calculator },
+  { to: "/lab", labelKey: "nav.lab", icon: FlaskConical },
   { to: "/learn", labelKey: "nav.learn", icon: GraduationCap },
   { to: "/settings", labelKey: "nav.settings", icon: SettingsIcon },
 ];

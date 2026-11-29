@@ -7,6 +7,7 @@ import { TeamBuilder } from "./pages/TeamBuilder";
 import { MyTeams } from "./pages/MyTeams";
 import { TopTeams } from "./pages/TopTeams";
 import { Calculator } from "./pages/Calculator";
+import { Lab } from "./pages/Lab";
 import { Settings } from "./pages/Settings";
 import { Learn } from "./pages/Learn";
 
@@ -39,6 +40,14 @@ export const appRoutes: RouteObject[] = [
   { path: "my-teams", element: <MyTeams /> },
   { path: "top-teams", element: <TopTeams /> },
   { path: "calculator", element: <Calculator /> },
+  {
+    path: "lab",
+    element: (
+      <ErrorBoundary>
+        <Lab />
+      </ErrorBoundary>
+    ),
+  },
   { path: "damage-calc", element: <Navigate to="/calculator" replace /> },
   { path: "settings", element: <Settings /> },
 ];

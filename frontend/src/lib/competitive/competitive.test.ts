@@ -7,6 +7,7 @@ import {
   spNeeded,
   speedOrder,
 } from "./speed";
+import { selectPlan } from "./plan";
 
 describe("finalStat", () => {
   it("uses the Champions level-50 formulas", () => {
@@ -88,5 +89,32 @@ describe("speed order", () => {
   it("max and min helpers bracket the legal range", () => {
     expect(maxSpeed(120)).toBe(189);
     expect(minSpeed(120)).toBe(126);
+  });
+});
+
+describe("selectPlan", () => {
+  it("brings four, leads with the two best and keeps the rest as reserves", () => {
+    const plan = selectPlan([
+      { id: "a", score: 10 },
+      { id: "b", score: 9 },
+      { id: "c", score: 8 },
+      { id: "d", score: 7 },
+      { id: "e", score: 6 },
+    ]);
+    expect(plan.picks).toEqual(["a", "b", "c", "d"]);
+    expect(plan.leads).toEqual(["a", "b"]);
+    expect(plan.reserves).toEqual(["e"]);
+  });
+
+  it("never brings two Megas, even if the second scores higher", () => {
+    const plan = selectPlan([
+      { id: "mega-a", score: 10, mega: true },
+      { id: "mega-b", score: 9, mega: true },
+      { id: "c", score: 8 },
+      { id: "d", score: 7 },
+      { id: "e", score: 6 },
+    ]);
+    expect(plan.picks).toEqual(["mega-a", "c", "d", "e"]);
+    expect(plan.reserves[0]).toBe("mega-b");
   });
 });
