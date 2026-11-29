@@ -90,6 +90,12 @@ export const queryKeys = {
   officialStream: ["regulations", "official-stream"] as const,
   liveStreams: ["regulations", "live-streams"] as const,
   settings: ["settings"] as const,
+  coach: {
+    status: ["coach", "status"] as const,
+    models: ["coach", "models"] as const,
+    conversations: ["coach", "conversations"] as const,
+    conversation: (id: string) => ["coach", "conversation", id] as const,
+  },
   translationTable: () => ["translation-table"] as const,
   entityDescriptions: () => ["entity-descriptions"] as const,
   trending: (format: Format) => ["trending", format] as const,

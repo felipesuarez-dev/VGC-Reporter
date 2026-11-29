@@ -3,6 +3,10 @@ import type {
   SourceId,
   ChampionsReport,
   ChampionsSearchHit,
+  CoachConversation,
+  CoachConversationDetail,
+  CoachModel,
+  CoachStatus,
   EntityDescriptions,
   Format,
   MetaOverview,
@@ -94,6 +98,43 @@ export const ipc = {
       from: from ?? null,
       to: to ?? null,
     }),
+  coachStatus: () => call<CoachStatus>("coach_status"),
+  coachSetKey: (key: string) => call<CoachStatus>("coach_set_key", { key }),
+  coachDeleteKey: () => call<CoachStatus>("coach_delete_key"),
+  coachModels: () => call<CoachModel[]>("coach_models"),
+  coachUsage: () => call<string>("coach_usage"),
+  coachSetPreference: (model: string, effort?: string | null) =>
+    call<CoachStatus>("coach_set_preference", {
+      model,
+      effort: effort ?? null,
+    }),
+  coachListConversations: () =>
+    call<CoachConversation[]>("coach_list_conversations"),
+  coachCreateConversation: (teamJson?: string | null) =>
+    call<CoachConversation>("coach_create_conversation", {
+      teamJson: teamJson ?? null,
+    }),
+  coachRenameConversation: (id: string, title: string) =>
+    call<CoachConversation>("coach_rename_conversation", { id, title }),
+  coachDeleteConversation: (id: string) =>
+    call<void>("coach_delete_conversation", { id }),
+  coachGetConversation: (id: string) =>
+    call<CoachConversationDetail | null>("coach_get_conversation", { id }),
+  coachSend: (
+    id: string,
+    content: string,
+    model: string,
+    effort?: string | null,
+  ) =>
+    call<void>("coach_send", {
+      id,
+      content,
+      model,
+      effort: effort ?? null,
+    }),
+  coachAbort: (id: string) => call<void>("coach_abort", { id }),
+  coachToolResult: (callId: string, result: unknown) =>
+    call<void>("coach_tool_result", { callId, result }),
   openLogsFolder: () => call<void>("open_logs_folder"),
   listPokemon: () => call<Pokemon[]>("list_pokemon"),
   searchPokemon: (query?: string, typeFilter?: PokemonType) =>

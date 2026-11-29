@@ -6,13 +6,15 @@ use crate::adapters::{
     ShowdownClient, SmogonClient,
 };
 use crate::error::AppError;
+use crate::services::coach_secret::{default_store, FileSecretStore};
+use crate::services::coach_service::CoachService;
 use crate::services::meta_service::MetaServiceDeps;
 use crate::services::{
     ChampionsReportService, MetaService, PikalyticsService, PokedexService, RegulationService,
     SetsService, SyncManager, TeamService, TopTeamsService, TranslationsService, TrendingService,
     UpcomingTournamentsService, UpdaterService,
 };
-use crate::storage::{init_pool, CacheRepo, DbPool, SettingsRepo, TeamRepo};
+use crate::storage::{init_pool, CacheRepo, CoachRepo, DbPool, SettingsRepo, TeamRepo};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -32,6 +34,7 @@ pub struct AppState {
     pub regulations: RegulationService,
     pub settings: Arc<SettingsRepo>,
     pub sync: SyncManager,
+    pub coach: CoachService,
 }
 
 impl AppState {
@@ -40,6 +43,10 @@ impl AppState {
         let cache = Arc::new(CacheRepo::new(pool.clone()));
         let settings = Arc::new(SettingsRepo::new(pool.clone()));
         let team_repo = Arc::new(TeamRepo::new(pool.clone()));
+        let coach_repo = CoachRepo::new(pool.clone());
+        let app_data_dir = db_path.parent().unwrap_or(Path::new("."));
+        let coach_secret = default_store(app_data_dir)?;
+        let coach_fallback = FileSecretStore::new(app_data_dir)?;
 
         let http = Arc::new(HttpClient::new(cache.clone())?);
         let showdown = ShowdownClient::new((*http).clone());
@@ -104,6 +111,12 @@ impl AppState {
         let updater = UpdaterService::new(http.clone());
         let regulations =
             RegulationService::new(official_regulations, official_stream, labmaus.clone());
+        let coach = CoachService::new(
+            coach_repo,
+            coach_secret.into(),
+            coach_fallback,
+            settings.clone(),
+        )?;
 
         Ok(Self {
             db: pool,
@@ -121,6 +134,7 @@ impl AppState {
             regulations,
             settings,
             sync: SyncManager::new(),
+            coach,
         })
     }
 }

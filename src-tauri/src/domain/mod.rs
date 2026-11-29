@@ -1,5 +1,6 @@
 pub mod ability;
 pub mod champions;
+pub mod coach;
 pub mod event_match;
 pub mod evs;
 pub mod format;

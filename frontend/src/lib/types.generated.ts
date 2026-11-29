@@ -61,6 +61,32 @@ champion_country: string | null,
  */
 champion_team: Array<DecklistPokemon>, };
 
+export type CoachConversation = { id: string, title: string, model: string, effort: string | null, team_json: string | null, created_at: string, updated_at: string, };
+
+export type CoachConversationDetail = { conversation: CoachConversation, messages: Array<CoachMessage>, };
+
+export type CoachDelta = { conversation_id: string,
+/**
+ * `content` or `reasoning`.
+ */
+kind: string, text: string, };
+
+export type CoachDone = { conversation_id: string, message_id: bigint, usage: string | null, };
+
+export type CoachError = { conversation_id: string, message: string, };
+
+export type CoachMessage = { id: bigint, conversation_id: string, role: string, content: string, reasoning: string | null, tool_calls_json: string | null, tool_call_id: string | null, name: string | null, usage_json: string | null, created_at: string, };
+
+export type CoachModel = { id: string, name: string, context: number | null, cost: number | null, supports_tools: boolean, supports_reasoning: boolean, efforts: Array<string>, };
+
+export type CoachStatus = { has_key: boolean,
+/**
+ * `keychain`, `file` or `none`.
+ */
+key_store: string, model: string | null, effort: string | null, usage: string | null, };
+
+export type CoachToolCall = { id: string, name: string, arguments: string, };
+
 /**
  * One core (a group of 2–6 species played together) as published by a
  * source. `score` is MetaVGC's own tier score; it is kept separate from our

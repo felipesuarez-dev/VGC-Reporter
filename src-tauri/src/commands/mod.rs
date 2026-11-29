@@ -1,4 +1,5 @@
 pub mod champions;
+pub mod coach;
 pub mod meta;
 pub mod pikalytics;
 pub mod pokedex;

@@ -8,6 +8,7 @@ import { MyTeams } from "./pages/MyTeams";
 import { TopTeams } from "./pages/TopTeams";
 import { Calculator } from "./pages/Calculator";
 import { Lab } from "./pages/Lab";
+import { Coach } from "./pages/Coach";
 import { Settings } from "./pages/Settings";
 import { Learn } from "./pages/Learn";
 
@@ -45,6 +46,14 @@ export const appRoutes: RouteObject[] = [
     element: (
       <ErrorBoundary>
         <Lab />
+      </ErrorBoundary>
+    ),
+  },
+  {
+    path: "coach",
+    element: (
+      <ErrorBoundary>
+        <Coach />
       </ErrorBoundary>
     ),
   },

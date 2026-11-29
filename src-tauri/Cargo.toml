@@ -30,7 +30,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tracing-appender = "0.2"
 
 tokio = { version = "1", features = ["full"] }
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "gzip"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "gzip", "stream"] }
 
 rusqlite = { version = "0.31", features = ["bundled"] }
 r2d2 = "0.8"
@@ -52,6 +52,10 @@ local-ip-address = "0.6"
 rand = "0.8"
 
 ts-rs = { version = "10", features = ["serde-compat", "chrono-impl"] }
+
+# Coach API key: OS keychain on desktop, app-private file on Android.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+keyring = "3"
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]

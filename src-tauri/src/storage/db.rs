@@ -13,6 +13,7 @@ const MIGRATION_005: &str = include_str!("migrations/005_team_member_competitive
 const MIGRATION_006: &str = include_str!("migrations/006_basculegion_revert_to_bare.sql");
 const MIGRATION_007: &str = include_str!("migrations/007_regulation_mc.sql");
 const MIGRATION_008: &str = include_str!("migrations/008_champions_stat_points.sql");
+const MIGRATION_009: &str = include_str!("migrations/009_coach.sql");
 
 pub fn init_pool(db_path: &Path) -> Result<DbPool, AppError> {
     if let Some(parent) = db_path.parent() {
@@ -52,6 +53,7 @@ pub fn init_pool(db_path: &Path) -> Result<DbPool, AppError> {
     if !column_exists(&conn, "teams", "build_mode")? {
         conn.execute_batch(MIGRATION_008)?;
     }
+    conn.execute_batch(MIGRATION_009)?;
 
     Ok(pool)
 }

@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   BarChart3,
   Blocks,
+  Bot,
   BookOpen,
   Calculator,
   FlaskConical,
@@ -28,6 +29,7 @@ export const NAV_SECTIONS: NavSection[] = [
   { to: "/top-teams", labelKey: "nav.top_teams", icon: Trophy },
   { to: "/calculator", labelKey: "nav.calculator", icon: Calculator },
   { to: "/lab", labelKey: "nav.lab", icon: FlaskConical },
+  { to: "/coach", labelKey: "nav.coach", icon: Bot },
   { to: "/learn", labelKey: "nav.learn", icon: GraduationCap },
   { to: "/settings", labelKey: "nav.settings", icon: SettingsIcon },
 ];
