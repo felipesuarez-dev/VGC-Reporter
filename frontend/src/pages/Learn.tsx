@@ -65,6 +65,7 @@ import { PanelLoading } from "../components/ui/PanelLoading";
 import { useDashboardStore } from "../stores/dashboardStore";
 import { useTeamBuilder } from "../stores/teamBuilderStore";
 import { useModalBack } from "../hooks/useModalBack";
+import { RegulationsModal } from "../components/learn/RegulationsModal";
 import { openExternal } from "../lib/openExternal";
 import { CheckboxField } from "../components/ui/FormControls";
 import { MiniTeam } from "../components/pokemon/MiniTeam";
@@ -124,6 +125,7 @@ export function Learn() {
   const archetypes = LEARN_CORE_ARCHETYPES[lang];
   const setPendingImport = useTeamBuilder((s) => s.setPendingImport);
   const [selectedGuide, setSelectedGuide] = useState<LearnGuide | null>(null);
+  const [regulationsOpen, setRegulationsOpen] = useState(false);
   const [glossaryQuery, setGlossaryQuery] = useState("");
   const [glossaryCategory, setGlossaryCategory] = useState<
     GlossaryCategory | "all"
@@ -411,6 +413,15 @@ export function Learn() {
               >
                 <Layers size={13} />
                 <span className="ml-1">{t("learn.see_cores")}</span>
+              </button>
+              <button
+                type="button"
+                className="btn-ghost border text-xs"
+                style={{ borderColor: "var(--border)" }}
+                onClick={() => setRegulationsOpen(true)}
+              >
+                <Shield size={13} />
+                <span className="ml-1">{t("learn.see_regulations")}</span>
               </button>
             </div>
             <div className="mt-5 flex flex-wrap gap-2 text-[10px]">
@@ -710,6 +721,10 @@ export function Learn() {
         </div>
       </section>
 
+      <RegulationsModal
+        open={regulationsOpen}
+        onClose={() => setRegulationsOpen(false)}
+      />
       <GuideModal guide={selectedGuide} onClose={() => setSelectedGuide(null)} />
     </div>
   );

@@ -57,6 +57,13 @@ export function Coach() {
     queryKey: queryKeys.coach.status,
     queryFn: () => ipc.coachStatus(),
   });
+  const usage = useQuery({
+    queryKey: ["coach", "usage"],
+    queryFn: () => ipc.coachUsage(),
+    enabled: status.data?.has_key === true,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
   const models = useQuery({
     queryKey: queryKeys.coach.models,
     queryFn: () => ipc.coachModels(),
@@ -358,6 +365,11 @@ export function Coach() {
             <button type="button" className="ml-2 underline" onClick={() => void deleteKey()}>
               {t("coach.delete_key")}
             </button>
+            {usage.data && (
+              <span className="ml-2" style={{ color: "var(--text-muted)" }}>
+                {t("coach.usage", { usage: usage.data })}
+              </span>
+            )}
           </div>
         </section>
       )}

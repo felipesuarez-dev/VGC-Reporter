@@ -30,6 +30,7 @@ export const NAV_SECTIONS: NavSection[] = [
   { to: "/calculator", labelKey: "nav.calculator", icon: Calculator },
   { to: "/lab", labelKey: "nav.lab", icon: FlaskConical },
   { to: "/coach", labelKey: "nav.coach", icon: Bot },
+  { to: "/docs", labelKey: "nav.docs", icon: BookOpen },
   { to: "/learn", labelKey: "nav.learn", icon: GraduationCap },
   { to: "/settings", labelKey: "nav.settings", icon: SettingsIcon },
 ];

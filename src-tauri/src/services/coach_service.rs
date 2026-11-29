@@ -48,13 +48,18 @@ impl CoachService {
     }
 
     pub fn status(&self) -> CoachStatus {
-        let key = self.get_key().ok().flatten();
+        let stored_secret = self.secret.get().ok().flatten();
+        let stored_file = self.fallback.get().ok().flatten();
+        let env = env_key();
+        let has_key = stored_secret.is_some() || stored_file.is_some() || env.is_some();
         CoachStatus {
-            has_key: key.is_some(),
-            key_store: if self.fallback.get().ok().flatten().is_some() {
+            has_key,
+            key_store: if stored_file.is_some() {
                 "file".into()
-            } else if key.is_some() {
+            } else if stored_secret.is_some() {
                 self.secret.kind().into()
+            } else if env.is_some() {
+                "env".into()
             } else {
                 "none".into()
             },
@@ -76,7 +81,12 @@ impl CoachService {
         if let Some(key) = self.secret.get()? {
             return Ok(Some(key));
         }
-        self.fallback.get()
+        if let Some(key) = self.fallback.get()? {
+            return Ok(Some(key));
+        }
+        // Development/shortcut fallback: the environment variable is read
+        // in-memory only and never persisted.
+        Ok(env_key())
     }
 
     pub async fn models(&self) -> Result<Vec<CoachModel>, AppError> {
@@ -561,6 +571,13 @@ impl CoachService {
             Err(_) => json!({ "error": "tool timeout" }),
         }
     }
+}
+
+fn env_key() -> Option<String> {
+    std::env::var("OPENCODE_GO")
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
 }
 
 fn tools_json() -> Value {

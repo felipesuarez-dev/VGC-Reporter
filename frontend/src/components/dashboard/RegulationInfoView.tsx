@@ -32,6 +32,7 @@ import { buildEntityUsers, type EntityUser } from "../../lib/entityUsers";
 import { prettifyItemName } from "../../lib/labels";
 import { regulationStatusAt } from "../../lib/regulations";
 import { DateModelCard } from "./DateModelCard";
+import { UpcomingRegulationCard } from "./UpcomingRegulationCard";
 import { PanelBoard, type PanelBoardItem } from "../layout/PanelBoard";
 import {
   REGULATION_PANEL_IDS,
@@ -340,6 +341,8 @@ export function RegulationInfoView({ format, info }: Props) {
           ))}
         </div>
       </header>
+
+      <UpcomingRegulationCard current={info} />
 
       <PanelBoard
         rows={regulationRows}

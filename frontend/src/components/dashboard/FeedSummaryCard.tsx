@@ -2,6 +2,7 @@ import { BadgeCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { RegulationInfo } from "../../lib/types";
 import { DateModelCard } from "./DateModelCard";
+import { UpcomingRegulationCard } from "./UpcomingRegulationCard";
 
 interface Props {
   info: RegulationInfo;
@@ -50,6 +51,9 @@ export function FeedSummaryCard({ info, dataRange }: Props) {
 
       <div className="mt-2">
         <DateModelCard info={info} dataRange={dataRange} variant="full" />
+      </div>
+      <div className="mt-2">
+        <UpcomingRegulationCard current={info} />
       </div>
 
       {sourceValidated && sourceValidated.kind === "source_validated" && (
