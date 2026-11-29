@@ -8,6 +8,9 @@ import {
   speedOrder,
 } from "./speed";
 import { selectPlan } from "./plan";
+import { auditTeam, rolesForMember } from "./audit";
+import { analyzeTeamCoverage } from "./coverage";
+import { emptyTeamMember, type Pokemon, type TeamMember } from "../types";
 
 describe("finalStat", () => {
   it("uses the Champions level-50 formulas", () => {
@@ -116,5 +119,71 @@ describe("selectPlan", () => {
     ]);
     expect(plan.picks).toEqual(["mega-a", "c", "d", "e"]);
     expect(plan.reserves[0]).toBe("mega-b");
+  });
+});
+
+function member(species: string, over: Partial<TeamMember> = {}): TeamMember {
+  return { ...emptyTeamMember(species), ...over };
+}
+
+function mon(name: string, types: Pokemon["types"]): Pokemon {
+  return {
+    id: name.toLowerCase(),
+    name,
+    num: 1,
+    types,
+    base_stats: { hp: 80, atk: 80, def: 80, spa: 80, spd: 80, spe: 80 },
+    abilities: ["Intimidate"],
+    sprite_url: "",
+    sprite_fallback_url: null,
+    home_sprite_url: null,
+  };
+}
+
+describe("auditTeam", () => {
+  it("detects the roles a team is missing", () => {
+    const audit = auditTeam([
+      member("Incineroar", {
+        ability: "Intimidate",
+        moves: ["Fake Out", "Flare Blitz", "Knock Off", "Parting Shot"],
+      }),
+      member("Rillaboom", {
+        moves: ["Grassy Glide", "Wood Hammer", "U-turn", "Protect"],
+      }),
+    ]);
+    const present = audit.roles.filter((r) => r.members.length > 0).map((r) => r.role);
+    expect(present).toContain("fake_out");
+    expect(present).toContain("intimidate");
+    expect(present).toContain("priority");
+    expect(present).toContain("protect");
+    expect(audit.missing).toContain("speed_control");
+    expect(audit.missing).toContain("trick_room");
+  });
+
+  it("does not count a move twice for one role", () => {
+    const roles = rolesForMember(
+      member("Pelipper", { moves: ["Tailwind", "Hurricane", "Protect", "Wide Guard"] }),
+    );
+    expect(roles.filter((r) => r === "speed_control")).toHaveLength(1);
+  });
+});
+
+describe("analyzeTeamCoverage", () => {
+  const pokedex: Pokemon[] = [
+    mon("Charizard", ["Fire", "Flying"]),
+    mon("Rillaboom", ["Grass"]),
+    mon("Incineroar", ["Fire", "Dark"]),
+  ];
+
+  it("counts shared weaknesses and offensive gaps", () => {
+    const coverage = analyzeTeamCoverage(
+      [member("Charizard"), member("Incineroar"), member("Rillaboom")],
+      pokedex,
+    );
+    // Charizard is 4× weak to Rock, Incineroar 2×; Rillaboom resists it.
+    expect(coverage.weak.Rock).toBe(2);
+    expect(coverage.sharedWeaknesses).not.toContain("Rock");
+    expect(coverage.offensiveGaps).toContain("Fairy");
+    expect(coverage.unprotected).toContain("Rock");
   });
 });

@@ -18,11 +18,40 @@ import { useTeamBuilder } from "../stores/teamBuilderStore";
 import { TeamMemberForm } from "../components/team/TeamMemberForm";
 import { ImportCompletionModal } from "../components/team/ImportCompletionModal";
 import { ValidationModal } from "../components/team/ValidationModal";
+import {
+  TeamAuditPanel,
+  TeamCoveragePanel,
+  TeamLegalityPanel,
+  TeamPlanPanel,
+  TeamSpeedPanel,
+} from "../components/team/TeamAnalysis";
+
+type BuilderTab =
+  | "team"
+  | "audit"
+  | "plan"
+  | "coverage"
+  | "speed"
+  | "legality"
+  | "notes"
+  | "paste";
+
+const BUILDER_TABS: { id: BuilderTab; labelKey: string }[] = [
+  { id: "team", labelKey: "team_builder.tab_team" },
+  { id: "audit", labelKey: "team_builder.tab_audit" },
+  { id: "plan", labelKey: "team_builder.tab_plan" },
+  { id: "coverage", labelKey: "team_builder.tab_coverage" },
+  { id: "speed", labelKey: "team_builder.tab_speed" },
+  { id: "legality", labelKey: "team_builder.tab_legality" },
+  { id: "notes", labelKey: "team_builder.tab_notes" },
+  { id: "paste", labelKey: "team_builder.tab_paste" },
+];
 
 export function TeamBuilder() {
   const { id } = useParams();
   const teamId = id ? Number(id) : null;
   const { t } = useTranslation();
+  const [tab, setTab] = useState<BuilderTab>("team");
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { team, setTeam, setName, setNotes, setMember, reset } =
@@ -92,6 +121,12 @@ export function TeamBuilder() {
     queryKey: queryKeys.allowedMoves(team.format),
     queryFn: () => ipc.getAllowedMoves(team.format),
     staleTime: Infinity,
+  });
+
+  const legality = useQuery({
+    queryKey: ["validate-team", team.format, team.name, team.members],
+    queryFn: () => ipc.validateTeam(team, team.format),
+    enabled: tab === "legality",
   });
 
   const allowedSpeciesKeys = useMemo(
@@ -265,6 +300,32 @@ export function TeamBuilder() {
           : t("team_builder.classic_hint")}
       </p>
 
+      <div
+        role="tablist"
+        aria-label={t("team_builder.tabs")}
+        className="inline-flex max-w-full flex-wrap rounded-xl border p-1"
+        style={{ borderColor: "var(--border)", backgroundColor: "var(--bg-elev)" }}
+      >
+        {BUILDER_TABS.map((entry) => (
+          <button
+            key={entry.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === entry.id}
+            onClick={() => setTab(entry.id)}
+            className="whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
+            style={{
+              backgroundColor:
+                tab === entry.id ? "var(--accent-soft)" : "transparent",
+              color:
+                tab === entry.id ? "var(--accent)" : "var(--text-muted)",
+            }}
+          >
+            {t(entry.labelKey)}
+          </button>
+        ))}
+      </div>
+
       <div className="card grid grid-cols-1 gap-3 md:grid-cols-3">
         <div>
           <label className="label">{t("team_builder.team_name")}</label>
@@ -306,20 +367,61 @@ export function TeamBuilder() {
 
       {status && <div className="card text-xs text-brand-300">{status}</div>}
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {team.members.map((m, i) => (
-          <TeamMemberForm
-            key={i}
-            slot={i}
-            value={m}
-            pokedex={pokedex}
-            items={items}
-            moves={moves}
-            mode={team.build_mode}
-            onChange={(next) => setMember(i, next)}
+      {tab === "team" && (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {team.members.map((m, i) => (
+            <TeamMemberForm
+              key={i}
+              slot={i}
+              value={m}
+              pokedex={pokedex}
+              items={items}
+              moves={moves}
+              mode={team.build_mode}
+              onChange={(next) => setMember(i, next)}
+            />
+          ))}
+        </div>
+      )}
+
+      {tab === "audit" && <TeamAuditPanel team={team} pokedex={pokedexAll} />}
+      {tab === "plan" && <TeamPlanPanel team={team} pokedex={pokedexAll} />}
+      {tab === "coverage" && <TeamCoveragePanel team={team} pokedex={pokedexAll} />}
+      {tab === "speed" && <TeamSpeedPanel team={team} pokedex={pokedexAll} />}
+      {tab === "legality" && (
+        <TeamLegalityPanel
+          violations={legality.data ?? []}
+          loading={legality.isLoading || legality.isFetching}
+        />
+      )}
+      {tab === "notes" && (
+        <section className="card space-y-2">
+          <label className="label">{t("team_builder.notes")}</label>
+          <textarea
+            className="input min-h-[10rem] w-full text-xs"
+            value={team.notes ?? ""}
+            onChange={(event) => setNotes(event.target.value)}
+            placeholder={t("team_builder.notes_placeholder")}
           />
-        ))}
-      </div>
+        </section>
+      )}
+      {tab === "paste" && (
+        <section className="card space-y-3">
+          <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+            {t("team_builder.paste_hint")}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-ghost" onClick={() => setImportOpen(true)}>
+              <ClipboardPaste size={14} className="mr-1" />
+              {t("team_builder.import_showdown")}
+            </button>
+            <button className="btn-ghost" onClick={handleCopyShowdown}>
+              <ClipboardCopy size={14} className="mr-1" />
+              {t("team_builder.copy_showdown")}
+            </button>
+          </div>
+        </section>
+      )}
 
       <ImportCompletionModal
         open={importMissing !== null}

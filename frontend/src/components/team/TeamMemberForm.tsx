@@ -11,6 +11,7 @@ import type {
 } from "../../lib/types";
 import { ALL_NATURES } from "../../lib/types";
 import { evsToStatPoints, statPointsToEvs } from "../../lib/champions";
+import { finalStats } from "../../lib/competitive/stats";
 import { natureLabel } from "../../lib/labels";
 import { ipc } from "../../lib/ipc";
 import { useLocalize } from "../../hooks/useTranslations";
@@ -68,6 +69,25 @@ export function TeamMemberForm({
     () => pokedex.find((p) => p.id === value.species || p.name === value.species),
     [pokedex, value.species],
   );
+  const final = selected
+    ? finalStats(selected.base_stats, value.stat_points, value.nature)
+    : null;
+  const mega = useMemo(() => {
+    if (!selected) return undefined;
+    const item = (value.item ?? "").toLowerCase();
+    if (!item.includes("ite")) return undefined;
+    const preferred = item.includes(" x")
+      ? `${selected.name}-Mega-X`
+      : item.includes(" y")
+        ? `${selected.name}-Mega-Y`
+        : null;
+    return (
+      pokedex.find((p) => preferred !== null && p.name === preferred) ??
+      pokedex.find((p) =>
+        p.name.toLowerCase().startsWith(`${selected.name.toLowerCase()}-mega`),
+      )
+    );
+  }, [pokedex, selected, value.item]);
 
   const setMove = (i: number, mv: MoveSummary | null) => {
     const next = [...value.moves];
@@ -206,6 +226,47 @@ export function TeamMemberForm({
           )}
         </div>
       </div>
+
+      {final && (
+        <div className="grid grid-cols-6 gap-1 rounded-lg border px-1.5 py-2 text-center text-[10px]"
+          style={{ borderColor: "var(--border)", backgroundColor: "var(--bg-elev)" }}
+        >
+          {(["hp", "atk", "def", "spa", "spd", "spe"] as const).map((stat) => (
+            <div key={stat}>
+              <div className="uppercase" style={{ color: "var(--text-dim)" }}>{stat}</div>
+              <div className="font-semibold tabular-nums" style={{ color: stat === "spe" ? "var(--accent)" : "var(--text)" }}>
+                {final[stat]}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {mega && selected && (
+        <div
+          className="flex items-center gap-2 rounded-lg border px-2 py-1.5"
+          style={{ borderColor: "var(--accent)", backgroundColor: "var(--accent-soft)" }}
+        >
+          <PokemonSprite
+            url={mega.sprite_url}
+            fallbackUrl={mega.sprite_fallback_url}
+            homeUrl={mega.home_sprite_url}
+            name={mega.name}
+            size={36}
+          />
+          <div className="min-w-0">
+            <div className="text-[11px] font-semibold" style={{ color: "var(--accent)" }}>
+              {t("team_builder.mega_preview")}: {mega.name}
+            </div>
+            <div className="flex flex-wrap items-center gap-1 text-[9px]" style={{ color: "var(--text-muted)" }}>
+              {mega.types.map((type) => (
+                <TypeBadge key={type} type={type} />
+              ))}
+              <span>{mega.abilities[0]}</span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
