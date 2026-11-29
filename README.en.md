@@ -213,12 +213,12 @@ VGC Reporter is the tool I wanted while team-building for Pokémon Champions: on
 
 ## Download
 
-Pre-built installers for the **`v0.7.0.20261123-beta`** release:
+Pre-built installers for the **`v0.8.0.20261128-beta`** release:
 
 | Platform | Installer | Notes |
 |---|---|---|
-| Windows 10/11 | `VGC.Reporter_0.7.0_x64_en-US.msi` | MSI installer — unsigned; SmartScreen → More info → Run anyway |
-| Android 7+ (arm64) | `VGC.Reporter_v0.7.0.20261123-beta_android.apk` | Sideload or in-app updater; enable "Unknown sources" first |
+| Windows 10/11 | `VGC.Reporter_0.8.0_x64_en-US.msi` | MSI installer — unsigned; SmartScreen → More info → Run anyway |
+| Android 7+ (arm64) | `VGC.Reporter_v0.8.0.20261128-beta_android.apk` | Sideload or in-app updater; enable "Unknown sources" first |
 
 **[→ Download from the latest GitHub Release](https://github.com/felipesuarez-dev/vgc-reporter/releases/latest)**
 
@@ -420,7 +420,7 @@ VGC-Reporter/
 MIT © 2026 PumaSoft — see [LICENSE](LICENSE).
 
 <!-- Reference-style definitions -->
-[version-badge]: https://img.shields.io/badge/version-0.7.0.20261123--beta-2b86ff?style=flat-square&labelColor=0a0e14
+[version-badge]: https://img.shields.io/badge/version-0.8.0.20261128--beta-2b86ff?style=flat-square&labelColor=0a0e14
 [version-link]: #download
 [beta-badge]: https://img.shields.io/badge/release-beta-ff6b6b?style=flat-square&labelColor=0a0e14
 [tauri-badge]: https://img.shields.io/badge/Tauri-2.4-24c8db?style=flat-square&labelColor=0a0e14&logo=tauri
