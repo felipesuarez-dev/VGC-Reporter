@@ -10,6 +10,7 @@
 
 use crate::domain::coach::CoachModel;
 use crate::error::AppError;
+use crate::services::coach_provider::ProviderConfig;
 use futures::stream::StreamExt;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -29,13 +30,15 @@ pub struct ChatMessage {
     pub role: String,
     #[serde(default)]
     pub content: String,
-    #[serde(default)]
+    // Optional fields must be omitted, not serialized as `null`: OpenCode Go
+    // rejects `"name": null` with `messages[0].name: Value is not nullable`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reasoning: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_calls: Option<Vec<ToolCall>>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_call_id: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
 }
 
@@ -85,46 +88,82 @@ impl OpenCodeGoClient {
         Ok(Self { http })
     }
 
-    pub async fn models(&self, key: Option<&str>) -> Result<Vec<CoachModel>, AppError> {
-        let mut req = self.http.get(MODELS_URL);
+    pub async fn models(
+        &self,
+        provider: &ProviderConfig,
+        key: Option<&str>,
+    ) -> Result<Vec<CoachModel>, AppError> {
+        if provider.models_url.is_empty() {
+            return Err(AppError::Validation(
+                "Configura la URL base del proveedor.".into(),
+            ));
+        }
+        let mut req = self.http.get(&provider.models_url);
         if let Some(key) = key {
             req = req.bearer_auth(key);
+            // Anthropic's model list ignores Bearer auth: it wants its own
+            // headers, otherwise every key is rejected.
+            if provider.id == "anthropic" {
+                req = req
+                    .header("x-api-key", key)
+                    .header("anthropic-version", "2023-06-01");
+            }
         }
         let response = req.send().await?;
-        if !response.status().is_success() {
+        let status = response.status();
+        if !status.is_success() {
+            tracing::warn!(provider = %provider.id, %status, "coach model list failed");
+            if status.as_u16() == 401 || status.as_u16() == 403 {
+                return Err(AppError::Validation(format!(
+                    "{} rechazó la API key.",
+                    provider.name
+                )));
+            }
             return Err(AppError::Http(format!(
-                "OpenCode Go models returned {}",
-                response.status()
+                "{} no pudo listar los modelos ({status}).",
+                provider.name
             )));
         }
         let body: Value = response.json().await?;
-        Ok(parse_models(&body))
+        let models = parse_models(&body);
+        if models.is_empty() {
+            tracing::warn!(provider = %provider.id, "coach model list had no chat models with tools");
+        }
+        Ok(models)
     }
 
-    /// `/usage` is the subscription check: `/models` is public, so a bad key
-    /// would otherwise look valid until the first chat attempt.
-    pub async fn usage(&self, key: &str) -> Result<String, AppError> {
-        let response = self.http.get(USAGE_URL).bearer_auth(key).send().await?;
+    /// `/usage` only exists for OpenCode Go. Other providers return `None`.
+    pub async fn usage(
+        &self,
+        provider: &ProviderConfig,
+        key: &str,
+    ) -> Result<Option<String>, AppError> {
+        let Some(url) = provider.usage_url.as_deref() else {
+            return Ok(None);
+        };
+        let response = self.http.get(url).bearer_auth(key).send().await?;
         let status = response.status();
         let text = response.text().await.unwrap_or_default();
         if status.as_u16() == 401 || status.as_u16() == 403 {
-            return Err(AppError::Validation(
-                "OpenCode Go rechazó la API key. Comprueba que tu suscripción Go esté activa."
-                    .into(),
-            ));
+            return Err(AppError::Validation(format!(
+                "{} rechazó la API key.",
+                provider.name
+            )));
         }
         if !status.is_success() {
             return Err(AppError::Http(format!(
-                "OpenCode Go usage returned {status}: {text}"
+                "{} usage returned {status}: {text}",
+                provider.name
             )));
         }
         let value: Value = serde_json::from_str(&text).unwrap_or(Value::String(text));
-        Ok(format_usage(&value))
+        Ok(Some(value.to_string()))
     }
 
     #[allow(clippy::too_many_arguments)]
     pub async fn chat_stream(
         &self,
+        provider: &ProviderConfig,
         key: &str,
         conversation_id: &str,
         model: &str,
@@ -134,6 +173,11 @@ impl OpenCodeGoClient {
         abort: std::sync::Arc<std::sync::atomic::AtomicBool>,
         tx: Sender<StreamEvent>,
     ) -> Result<StreamResult, AppError> {
+        if provider.base_url.is_empty() {
+            return Err(AppError::Validation(
+                "Configura la URL base del proveedor.".into(),
+            ));
+        }
         let mut body = serde_json::json!({
             "model": model,
             "messages": messages,
@@ -148,24 +192,42 @@ impl OpenCodeGoClient {
             body["tool_choice"] = Value::String("auto".into());
         }
 
-        let response = self
+        let base = provider.base_url.trim_end_matches('/');
+        let mut request = self
             .http
-            .post(format!("{API_BASE}/chat/completions"))
+            .post(format!("{base}/chat/completions"))
             .bearer_auth(key)
-            .header("x-opencode-session", conversation_id)
-            .json(&body)
-            .send()
-            .await?;
+            .json(&body);
+        if provider.id.starts_with("opencode") {
+            request = request.header("x-opencode-session", conversation_id);
+        }
+        if provider.id == "openrouter" {
+            request = request
+                .header(
+                    "HTTP-Referer",
+                    "https://github.com/felipesuarez-dev/VGC-Reporter",
+                )
+                .header("X-Title", "VGC Reporter");
+        }
+        if provider.id == "anthropic" {
+            request = request.header("anthropic-version", "2023-06-01");
+        }
+        let response = request.send().await?;
         let status = response.status();
         if !status.is_success() {
             let text = response.text().await.unwrap_or_default();
             let message = if status.as_u16() == 401 || status.as_u16() == 403 {
-                "OpenCode Go rechazó la API key o la suscripción Go no está activa.".to_string()
+                format!(
+                    "{} rechazó la API key o la cuenta no está activa.",
+                    provider.name
+                )
             } else if status.as_u16() == 429 {
-                "OpenCode Go está limitando las peticiones. Espera un momento y reintenta."
-                    .to_string()
+                format!(
+                    "{} está limitando las peticiones. Espera un momento y reintenta.",
+                    provider.name
+                )
             } else {
-                format!("OpenCode Go devolvió {status}: {text}")
+                format!("{} devolvió {status}: {text}", provider.name)
             };
             return Err(AppError::Http(message));
         }
@@ -203,9 +265,11 @@ impl OpenCodeGoClient {
                     let message = error
                         .get("message")
                         .and_then(Value::as_str)
-                        .unwrap_or("OpenCode Go stream error");
-                    let _ = tx.send(StreamEvent::Error(message.to_string())).await;
-                    return Err(AppError::Http(message.to_string()));
+                        .map(|text| format!("{}: {text}", provider.name))
+                        .unwrap_or_else(|| format!("{} cortó la respuesta.", provider.name));
+                    tracing::warn!(provider = %provider.id, %message, "coach stream error");
+                    let _ = tx.send(StreamEvent::Error(message.clone())).await;
+                    return Err(AppError::Http(message));
                 }
                 if let Some(usage) = value.get("usage").filter(|u| !u.is_null()) {
                     let text = serde_json::to_string(usage).unwrap_or_default();
@@ -305,21 +369,32 @@ pub fn parse_models(body: &Value) -> Vec<CoachModel> {
     };
     let mut out = Vec::new();
     for raw in data {
-        let kind = raw.get("type").and_then(Value::as_str).unwrap_or("chat");
-        if kind != "chat" {
+        let id = raw.get("id").and_then(Value::as_str).unwrap_or_default();
+        if id.is_empty() {
             continue;
         }
-        let tools = raw
-            .get("capabilities")
+        // Anthropic tags every entry `"type": "model"`; only an explicit
+        // non-chat type (embedding, image…) is excluded.
+        let kind = raw.get("type").and_then(Value::as_str).unwrap_or("chat");
+        if !matches!(kind, "chat" | "model") || is_non_chat(id) {
+            continue;
+        }
+        let capabilities = raw.get("capabilities");
+        let tools = capabilities
             .and_then(|c| c.get("tools"))
             .and_then(|t| t.get("supported"))
             .and_then(Value::as_bool)
-            .unwrap_or(false);
+            .or_else(|| {
+                raw.get("supported_parameters")
+                    .and_then(Value::as_array)
+                    .map(|values| values.iter().any(|v| v.as_str() == Some("tools")))
+            })
+            .unwrap_or(true);
         if !tools {
             continue;
         }
-        let reasoning = raw.get("capabilities").and_then(|c| c.get("reasoning"));
-        let efforts = reasoning
+        let reasoning = capabilities.and_then(|c| c.get("reasoning"));
+        let mut efforts = reasoning
             .and_then(|r| r.get("effort"))
             .and_then(Value::as_array)
             .map(|values| {
@@ -330,10 +405,32 @@ pub fn parse_models(body: &Value) -> Vec<CoachModel> {
                     .collect::<Vec<_>>()
             })
             .unwrap_or_default();
+        // OpenCode Go exposes every effort as a variant. Prefer the full
+        // variant list over the short `capabilities.reasoning.effort` array.
+        if let Some(variants) = raw.get("variants").and_then(Value::as_object) {
+            let mut keys = variants
+                .iter()
+                .filter(|(_, value)| {
+                    !value
+                        .get("disabled")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false)
+                })
+                .map(|(key, _)| key.clone())
+                .collect::<Vec<_>>();
+            if !keys.is_empty() {
+                keys.sort();
+                efforts = keys;
+            }
+        }
+        if efforts.is_empty() && looks_reasoning(id) {
+            efforts = vec!["low".into(), "medium".into(), "high".into()];
+        }
         let context = raw
             .get("limit")
             .and_then(|l| l.get("context"))
             .and_then(Value::as_u64)
+            .or_else(|| raw.get("context_length").and_then(Value::as_u64))
             .map(|v| v as u32);
         let cost = raw
             .get("cost")
@@ -343,15 +440,11 @@ pub fn parse_models(body: &Value) -> Vec<CoachModel> {
             .and_then(Value::as_f64)
             .map(|v| v as f32);
         out.push(CoachModel {
-            id: raw
-                .get("id")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_string(),
+            id: id.to_string(),
             name: raw
                 .get("name")
                 .and_then(Value::as_str)
-                .unwrap_or_else(|| raw.get("id").and_then(Value::as_str).unwrap_or("model"))
+                .unwrap_or(id)
                 .to_string(),
             context,
             cost,
@@ -359,7 +452,7 @@ pub fn parse_models(body: &Value) -> Vec<CoachModel> {
             supports_reasoning: reasoning
                 .and_then(|r| r.get("supported"))
                 .and_then(Value::as_bool)
-                .unwrap_or(false),
+                .unwrap_or(!efforts.is_empty()),
             efforts,
         });
     }
@@ -367,34 +460,46 @@ pub fn parse_models(body: &Value) -> Vec<CoachModel> {
     out
 }
 
-fn format_usage(value: &Value) -> String {
-    let keys = [
-        ("rolling", ["rolling", "rolling_usage", "5h"].as_slice()),
-        ("weekly", ["weekly", "weekly_usage", "7d"].as_slice()),
-        ("monthly", ["monthly", "monthly_usage", "30d"].as_slice()),
-    ];
-    let mut parts = Vec::new();
-    for (label, aliases) in keys {
-        for alias in aliases {
-            if let Some(found) = value.get(*alias) {
-                parts.push(format!("{label}: {}", compact(found)));
-                break;
-            }
-        }
-    }
-    if parts.is_empty() {
-        compact(value)
-    } else {
-        parts.join(" · ")
-    }
+fn is_non_chat(id: &str) -> bool {
+    let id = id.to_lowercase();
+    [
+        "embed",
+        "embedding",
+        "tts",
+        "whisper",
+        "dall-e",
+        "moderation",
+        "audio",
+        "image",
+        "transcribe",
+        "rerank",
+        "diffusion",
+        "flux",
+        "sdxl",
+        // NVIDIA NIM lists code-completion, PII, guardrail and detector
+        // models next to chat ones; picking one as the default broke chat.
+        "starcoder",
+        "gliner",
+        "guard",
+        "safety",
+        "detector",
+        "retriever",
+        "nvclip",
+        "translate",
+        "calibration",
+    ]
+    .iter()
+    .any(|token| id.contains(token))
 }
 
-fn compact(value: &Value) -> String {
-    match value {
-        Value::String(s) => s.clone(),
-        Value::Number(n) => n.to_string(),
-        other => serde_json::to_string(other).unwrap_or_default(),
-    }
+fn looks_reasoning(id: &str) -> bool {
+    let id = id.to_lowercase();
+    id.starts_with("o1")
+        || id.starts_with("o3")
+        || id.starts_with("o4")
+        || id.contains("reason")
+        || id.contains("thinking")
+        || id.contains("r1")
 }
 
 #[cfg(test)]
@@ -438,13 +543,62 @@ mod tests {
     }
 
     #[test]
-    fn formats_usage_periods() {
-        let value = serde_json::json!({
-            "rolling": { "used": 12, "limit": 100 },
-            "weekly": "34%"
+    fn omits_null_optional_message_fields() {
+        let message = ChatMessage {
+            role: "system".into(),
+            content: "prompt".into(),
+            reasoning: None,
+            tool_calls: None,
+            tool_call_id: None,
+            name: None,
+        };
+        let value = serde_json::to_value(&message).unwrap();
+        assert!(value.get("name").is_none());
+        assert!(value.get("reasoning").is_none());
+        assert!(value.get("tool_calls").is_none());
+        assert!(value.get("tool_call_id").is_none());
+    }
+
+    #[test]
+    fn accepts_openai_style_models_without_capabilities() {
+        let body = serde_json::json!({
+            "data": [
+                { "id": "gpt-4.1", "name": "GPT-4.1" },
+                { "id": "text-embedding-3-small", "name": "Embedding" }
+            ]
         });
-        let text = format_usage(&value);
-        assert!(text.contains("rolling"));
-        assert!(text.contains("weekly: 34%"));
+        let models = parse_models(&body);
+        assert_eq!(models.len(), 1);
+        assert_eq!(models[0].id, "gpt-4.1");
+        assert!(models[0].supports_tools);
+    }
+
+    #[test]
+    fn skips_nvidia_models_that_cannot_chat() {
+        let body = serde_json::json!({
+            "data": [
+                { "id": "bigcode/starcoder2-15b", "object": "model" },
+                { "id": "nvidia/llama-3.1-nemotron-safety-guard-8b-v3", "object": "model" },
+                { "id": "nvidia/nv-embedqa-mistral-7b-v2", "object": "model" },
+                { "id": "fastino/gliner2-pii", "object": "model" },
+                { "id": "moonshotai/kimi-k3.1-pro", "object": "model" }
+            ]
+        });
+        let ids: Vec<String> = parse_models(&body).into_iter().map(|m| m.id).collect();
+        assert_eq!(ids, vec!["moonshotai/kimi-k3.1-pro"]);
+    }
+
+    /// Anthropic tags its models `"type": "model"`; dropping them made every
+    /// Anthropic key fail with "no devolvió modelos".
+    #[test]
+    fn accepts_anthropic_model_entries() {
+        let body = serde_json::json!({
+            "data": [
+                { "id": "claude-sonnet-5-5", "type": "model", "display_name": "Claude Sonnet 5.5" }
+            ]
+        });
+        let models = parse_models(&body);
+        assert_eq!(models.len(), 1);
+        assert_eq!(models[0].id, "claude-sonnet-5-5");
     }
 }

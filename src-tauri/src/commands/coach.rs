@@ -12,14 +12,26 @@ pub fn coach_status(state: State<'_, AppState>) -> Result<CoachStatus, AppError>
 #[tauri::command]
 pub async fn coach_set_key(
     state: State<'_, AppState>,
+    provider_id: String,
     key: String,
 ) -> Result<CoachStatus, AppError> {
-    state.coach.set_key(&key).await
+    state.coach.set_key(&provider_id, &key).await
 }
 
 #[tauri::command]
-pub fn coach_delete_key(state: State<'_, AppState>) -> Result<CoachStatus, AppError> {
-    state.coach.delete_key()
+pub fn coach_set_provider(
+    state: State<'_, AppState>,
+    provider_id: String,
+) -> Result<CoachStatus, AppError> {
+    state.coach.set_provider(&provider_id)
+}
+
+#[tauri::command]
+pub fn coach_delete_key(
+    state: State<'_, AppState>,
+    provider_id: String,
+) -> Result<CoachStatus, AppError> {
+    state.coach.delete_key(&provider_id)
 }
 
 #[tauri::command]
@@ -28,7 +40,7 @@ pub async fn coach_models(state: State<'_, AppState>) -> Result<Vec<CoachModel>,
 }
 
 #[tauri::command]
-pub async fn coach_usage(state: State<'_, AppState>) -> Result<String, AppError> {
+pub async fn coach_usage(state: State<'_, AppState>) -> Result<Option<String>, AppError> {
     state.coach.usage().await
 }
 
@@ -38,20 +50,7 @@ pub fn coach_set_preference(
     model: String,
     effort: Option<String>,
 ) -> Result<CoachStatus, AppError> {
-    state
-        .settings
-        .set(crate::config::SETTING_COACH_MODEL, &model)?;
-    match effort.as_deref() {
-        Some(effort) if !effort.trim().is_empty() => {
-            state
-                .settings
-                .set(crate::config::SETTING_COACH_EFFORT, effort)?;
-        }
-        _ => {
-            let _ = state.settings.set(crate::config::SETTING_COACH_EFFORT, "");
-        }
-    }
-    Ok(state.coach.status())
+    state.coach.set_preference(&model, effort.as_deref())
 }
 
 #[tauri::command]
@@ -99,8 +98,12 @@ pub async fn coach_send(
     content: String,
     model: String,
     effort: Option<String>,
+    mode: Option<String>,
 ) -> Result<(), AppError> {
-    state.coach.send(app, id, content, model, effort).await
+    state
+        .coach
+        .send(app, id, content, model, effort, mode)
+        .await
 }
 
 #[tauri::command]

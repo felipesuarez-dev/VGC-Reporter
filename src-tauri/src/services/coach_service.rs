@@ -1,11 +1,13 @@
 use crate::config;
+use crate::domain::coach::CoachProviderInfo;
 use crate::domain::coach::{
     CoachConversation, CoachConversationDetail, CoachDelta, CoachDone, CoachError, CoachModel,
     CoachStatus, CoachToolCall,
 };
 use crate::domain::format::Format;
 use crate::error::AppError;
-use crate::services::coach_secret::{FileSecretStore, SecretStore};
+use crate::services::coach_provider::{self, ProviderConfig, PRESETS};
+use crate::services::coach_secret::SecretVault;
 use crate::services::open_code_go::{ChatMessage, OpenCodeGoClient, StreamEvent, ToolCall};
 use crate::storage::{CoachRepo, SettingsRepo};
 use serde_json::{json, Value};
@@ -16,30 +18,41 @@ use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::{mpsc, oneshot, Mutex};
 
 const SYSTEM_PROMPT: &str = include_str!("../../prompts/coach/system.md");
+const PLAN_PROMPT: &str = include_str!("../../prompts/coach/plan.md");
+const BUILD_PROMPT: &str = include_str!("../../prompts/coach/build.md");
+
+fn coach_system_prompt(mode: &str) -> String {
+    let mode_prompt = if mode == "build" {
+        BUILD_PROMPT
+    } else {
+        PLAN_PROMPT
+    };
+    format!("{SYSTEM_PROMPT}\n\n{mode_prompt}")
+}
 const MAX_TOOL_ROUNDS: usize = 8;
+
+/// `(conversation_id, sender)` for a frontend tool awaiting its result.
+type PendingTool = (String, oneshot::Sender<Value>);
 
 #[derive(Clone)]
 pub struct CoachService {
     repo: Arc<CoachRepo>,
-    secret: Arc<dyn SecretStore>,
-    fallback: Arc<FileSecretStore>,
+    vault: Arc<SecretVault>,
     client: OpenCodeGoClient,
     settings: Arc<SettingsRepo>,
     aborts: Arc<Mutex<HashMap<String, Arc<AtomicBool>>>>,
-    pending_tools: Arc<Mutex<HashMap<String, oneshot::Sender<Value>>>>,
+    pending_tools: Arc<Mutex<HashMap<String, PendingTool>>>,
 }
 
 impl CoachService {
     pub fn new(
         repo: CoachRepo,
-        secret: Arc<dyn SecretStore>,
-        fallback: FileSecretStore,
+        vault: SecretVault,
         settings: Arc<SettingsRepo>,
     ) -> Result<Self, AppError> {
         Ok(Self {
             repo: Arc::new(repo),
-            secret,
-            fallback: Arc::new(fallback),
+            vault: Arc::new(vault),
             client: OpenCodeGoClient::new()?,
             settings,
             aborts: Arc::new(Mutex::new(HashMap::new())),
@@ -47,22 +60,88 @@ impl CoachService {
         })
     }
 
+    pub fn provider(&self) -> Result<ProviderConfig, AppError> {
+        coach_provider::active(&self.settings)
+    }
+
+    fn env_allowed(&self, provider_id: &str) -> bool {
+        !matches!(
+            self.settings
+                .get(&format!("coach_env_disabled::{provider_id}"))
+                .ok()
+                .flatten()
+                .as_deref(),
+            Some("1")
+        )
+    }
+
+    fn key_for(&self, provider_id: &str) -> Result<Option<String>, AppError> {
+        if let Some(key) = self.vault.get(provider_id)? {
+            return Ok(Some(key));
+        }
+        if !self.env_allowed(provider_id) {
+            return Ok(None);
+        }
+        Ok(coach_provider::env_key(provider_id))
+    }
+
+    fn provider_status(&self, provider_id: &str) -> (bool, String) {
+        if let Ok((Some(_), store)) = self.vault.read(provider_id) {
+            return (true, store.into());
+        }
+        if self.env_allowed(provider_id) && coach_provider::env_key(provider_id).is_some() {
+            return (true, "env".into());
+        }
+        (false, "none".into())
+    }
+
     pub fn status(&self) -> CoachStatus {
-        let stored_secret = self.secret.get().ok().flatten();
-        let stored_file = self.fallback.get().ok().flatten();
-        let env = env_key();
-        let has_key = stored_secret.is_some() || stored_file.is_some() || env.is_some();
+        let provider = self
+            .provider()
+            .unwrap_or_else(|_| ProviderConfig::from_preset(coach_provider::default_preset()));
+        let (has_key, key_store) = self.provider_status(&provider.id);
+        let custom_base = self
+            .settings
+            .get(config::SETTING_COACH_BASE_URL)
+            .ok()
+            .flatten()
+            .unwrap_or_default();
+        let providers = PRESETS
+            .iter()
+            .map(|preset| {
+                let (connected, _) = self.provider_status(preset.id);
+                let base_url = if preset.custom {
+                    custom_base.clone()
+                } else {
+                    preset.base_url.to_string()
+                };
+                let models_url = if preset.custom {
+                    if base_url.is_empty() {
+                        String::new()
+                    } else {
+                        format!("{}/models", base_url.trim_end_matches('/'))
+                    }
+                } else {
+                    preset.models_url.to_string()
+                };
+                CoachProviderInfo {
+                    id: preset.id.to_string(),
+                    name: preset.name.to_string(),
+                    base_url,
+                    models_url,
+                    usage_url: preset.usage_url.map(str::to_string),
+                    custom: preset.custom,
+                    connected,
+                }
+            })
+            .collect();
+
         CoachStatus {
             has_key,
-            key_store: if stored_file.is_some() {
-                "file".into()
-            } else if stored_secret.is_some() {
-                self.secret.kind().into()
-            } else if env.is_some() {
-                "env".into()
-            } else {
-                "none".into()
-            },
+            key_store,
+            provider: provider.id,
+            provider_name: provider.name,
+            providers,
             model: self
                 .settings
                 .get(config::SETTING_COACH_MODEL)
@@ -78,46 +157,165 @@ impl CoachService {
     }
 
     pub fn get_key(&self) -> Result<Option<String>, AppError> {
-        if let Some(key) = self.secret.get()? {
-            return Ok(Some(key));
-        }
-        if let Some(key) = self.fallback.get()? {
-            return Ok(Some(key));
-        }
-        // Development/shortcut fallback: the environment variable is read
-        // in-memory only and never persisted.
-        Ok(env_key())
+        let provider = self.provider()?;
+        self.key_for(&provider.id)
     }
 
     pub async fn models(&self) -> Result<Vec<CoachModel>, AppError> {
-        let key = self.get_key()?;
-        self.client.models(key.as_deref()).await
+        let provider = self.provider()?;
+        let key = self.key_for(&provider.id)?;
+        self.client.models(&provider, key.as_deref()).await
     }
 
-    pub async fn usage(&self) -> Result<String, AppError> {
-        let key = self
-            .get_key()?
-            .ok_or_else(|| AppError::Validation("Falta la API key de OpenCode Go.".into()))?;
-        self.client.usage(&key).await
+    pub async fn usage(&self) -> Result<Option<String>, AppError> {
+        let provider = self.provider()?;
+        let key = self.key_for(&provider.id)?.ok_or_else(|| {
+            AppError::Validation(format!("Falta la API key de {}.", provider.name))
+        })?;
+        self.client.usage(&provider, &key).await
     }
 
-    pub async fn set_key(&self, key: &str) -> Result<CoachStatus, AppError> {
-        let trimmed = key.trim();
-        if trimmed.is_empty() {
-            return Err(AppError::Validation("La API key está vacía.".into()));
+    fn provider_pref_key(provider_id: &str, field: &str) -> String {
+        format!("coach_{field}::{provider_id}")
+    }
+
+    /// Mirrors the active model/effort under the current provider so switching
+    /// away and back restores the same choice instead of resetting to the
+    /// first model in the catalog.
+    fn save_active_preferences(&self) -> Result<(), AppError> {
+        let provider_id = self
+            .settings
+            .get(config::SETTING_COACH_PROVIDER)?
+            .unwrap_or_default();
+        if provider_id.is_empty() {
+            return Ok(());
         }
-        // `/usage` is the subscription check; `/models` is public.
-        self.client.usage(trimmed).await?;
-        if self.secret.set(trimmed).is_err() {
-            tracing::warn!("keychain write failed; falling back to the private file");
-            self.fallback.set(trimmed)?;
+        if let Some(model) = self.settings.get(config::SETTING_COACH_MODEL)? {
+            let _ = self
+                .settings
+                .set(&Self::provider_pref_key(&provider_id, "model"), &model);
+        }
+        if let Some(effort) = self.settings.get(config::SETTING_COACH_EFFORT)? {
+            let _ = self
+                .settings
+                .set(&Self::provider_pref_key(&provider_id, "effort"), &effort);
+        }
+        Ok(())
+    }
+
+    fn load_provider_preferences(&self, provider_id: &str) -> Result<(), AppError> {
+        let model = self
+            .settings
+            .get(&Self::provider_pref_key(provider_id, "model"))?
+            .unwrap_or_default();
+        let effort = self
+            .settings
+            .get(&Self::provider_pref_key(provider_id, "effort"))?
+            .unwrap_or_default();
+        self.settings.set(config::SETTING_COACH_MODEL, &model)?;
+        self.settings.set(config::SETTING_COACH_EFFORT, &effort)?;
+        Ok(())
+    }
+
+    fn switch_provider(&self, provider_id: &str) -> Result<(), AppError> {
+        let previous = self
+            .settings
+            .get(config::SETTING_COACH_PROVIDER)?
+            .unwrap_or_default();
+        if previous == provider_id {
+            return Ok(());
+        }
+        self.save_active_preferences()?;
+        self.load_provider_preferences(provider_id)?;
+        self.settings
+            .set(config::SETTING_COACH_PROVIDER, provider_id)?;
+        Ok(())
+    }
+
+    pub fn active_provider_id(&self) -> Result<String, AppError> {
+        Ok(self.provider()?.id)
+    }
+
+    pub fn set_preference(
+        &self,
+        model: &str,
+        effort: Option<&str>,
+    ) -> Result<CoachStatus, AppError> {
+        let provider_id = self.active_provider_id()?;
+        self.settings.set(config::SETTING_COACH_MODEL, model)?;
+        let _ = self
+            .settings
+            .set(&Self::provider_pref_key(&provider_id, "model"), model);
+        match effort.filter(|value| !value.trim().is_empty()) {
+            Some(effort) => {
+                self.settings.set(config::SETTING_COACH_EFFORT, effort)?;
+                let _ = self
+                    .settings
+                    .set(&Self::provider_pref_key(&provider_id, "effort"), effort);
+            }
+            None => {
+                let _ = self.settings.set(config::SETTING_COACH_EFFORT, "");
+                let _ = self
+                    .settings
+                    .set(&Self::provider_pref_key(&provider_id, "effort"), "");
+            }
         }
         Ok(self.status())
     }
 
-    pub fn delete_key(&self) -> Result<CoachStatus, AppError> {
-        let _ = self.secret.delete();
-        let _ = self.fallback.delete();
+    pub async fn set_key(&self, provider_id: &str, key: &str) -> Result<CoachStatus, AppError> {
+        let trimmed = key.trim();
+        if trimmed.is_empty() {
+            return Err(AppError::Validation("La API key está vacía.".into()));
+        }
+        let preset = coach_provider::find(provider_id)
+            .ok_or_else(|| AppError::Validation("Proveedor desconocido.".into()))?;
+        let provider = coach_provider::resolve(&self.settings, preset)?;
+        // OpenCode Go has a dedicated subscription check. For the rest,
+        // `/models` is the cheapest way to reject an invalid key.
+        if provider.usage_url.is_some() {
+            let _ = self.client.usage(&provider, trimmed).await?;
+        } else {
+            let models = self.client.models(&provider, Some(trimmed)).await?;
+            if models.is_empty() {
+                return Err(AppError::Validation(format!(
+                    "{} no devolvió modelos para esta API key.",
+                    provider.name
+                )));
+            }
+        }
+        self.vault.set(provider_id, trimmed)?;
+        // Saving a key explicitly re-enables the provider even if the user had
+        // previously removed the development environment fallback.
+        let _ = self
+            .settings
+            .set(&format!("coach_env_disabled::{provider_id}"), "0");
+        self.switch_provider(provider_id)?;
+        Ok(self.status())
+    }
+
+    pub fn set_provider(&self, provider_id: &str) -> Result<CoachStatus, AppError> {
+        coach_provider::find(provider_id)
+            .ok_or_else(|| AppError::Validation("Proveedor desconocido.".into()))?;
+        self.switch_provider(provider_id)?;
+        Ok(self.status())
+    }
+
+    pub fn delete_key(&self, provider_id: &str) -> Result<CoachStatus, AppError> {
+        coach_provider::find(provider_id)
+            .ok_or_else(|| AppError::Validation("Proveedor desconocido.".into()))?;
+        self.vault.delete(provider_id)?;
+        if self.vault.get(provider_id)?.is_some() {
+            return Err(AppError::Internal(
+                "No se pudo eliminar la clave del almacenamiento seguro.".into(),
+            ));
+        }
+        // A development environment variable would otherwise keep the provider
+        // connected and make the delete button look broken. Deleting the key is
+        // an explicit opt-out until the user saves a key again.
+        let _ = self
+            .settings
+            .set(&format!("coach_env_disabled::{provider_id}"), "1");
         Ok(self.status())
     }
 
@@ -131,7 +329,7 @@ impl CoachService {
             .get(config::SETTING_COACH_MODEL)
             .ok()
             .flatten()
-            .unwrap_or_else(|| "deepseek-v4.1-flash".into());
+            .unwrap_or_default();
         let effort = self
             .settings
             .get(config::SETTING_COACH_EFFORT)
@@ -157,12 +355,32 @@ impl CoachService {
         if let Some(flag) = self.aborts.lock().await.get(id) {
             flag.store(true, Ordering::Relaxed);
         }
+        self.cancel_pending_tools(id).await;
+    }
+
+    /// Releases every frontend tool waiting on this conversation. Without this
+    /// the old run stays blocked for up to 90 s and can keep streaming into a
+    /// conversation while a new run is already active, interleaving the two
+    /// answers.
+    async fn cancel_pending_tools(&self, conversation_id: &str) {
+        let mut pending = self.pending_tools.lock().await;
+        let call_ids: Vec<String> = pending
+            .iter()
+            .filter(|(_, (conversation, _))| conversation == conversation_id)
+            .map(|(call_id, _)| call_id.clone())
+            .collect();
+        for call_id in call_ids {
+            if let Some((_, sender)) = pending.remove(&call_id) {
+                let _ = sender.send(json!({ "error": "generation cancelled" }));
+            }
+        }
     }
 
     pub async fn tool_result(&self, call_id: String, result: Value) -> Result<(), AppError> {
         let sender = self.pending_tools.lock().await.remove(&call_id);
         sender
             .ok_or_else(|| AppError::NotFound(format!("tool call {call_id}")))?
+            .1
             .send(result)
             .map_err(|_| AppError::Internal("tool call receiver dropped".into()))
     }
@@ -175,14 +393,23 @@ impl CoachService {
         content: String,
         model: String,
         effort: Option<String>,
+        mode: Option<String>,
     ) -> Result<(), AppError> {
+        let mode = match mode.as_deref() {
+            Some("build") => "build".to_string(),
+            _ => "plan".to_string(),
+        };
+        // Never run two generations for the same conversation. The previous
+        // run may be blocked on a frontend tool; cancel those waiters too.
+        self.abort(&id).await;
         let detail = self
             .repo
             .get(&id)?
             .ok_or_else(|| AppError::NotFound(format!("conversation {id}")))?;
-        let key = self
-            .get_key()?
-            .ok_or_else(|| AppError::Validation("Falta la API key de OpenCode Go.".into()))?;
+        let provider = self.provider()?;
+        let key = self.key_for(&provider.id)?.ok_or_else(|| {
+            AppError::Validation(format!("Falta la API key de {}.", provider.name))
+        })?;
         let team_json = detail.conversation.team_json.clone();
         self.repo
             .update_settings(&id, &model, effort.as_deref(), team_json.as_deref())?;
@@ -191,7 +418,7 @@ impl CoachService {
 
         let mut messages = vec![ChatMessage {
             role: "system".into(),
-            content: SYSTEM_PROMPT.to_string(),
+            content: coach_system_prompt(&mode),
             reasoning: None,
             tool_calls: None,
             tool_call_id: None,
@@ -217,18 +444,23 @@ impl CoachService {
 
         let service = self.clone();
         tokio::spawn(async move {
-            service.run(app, id, key, model, effort, messages).await;
+            service
+                .run(app, id, provider, key, model, effort, mode, messages)
+                .await;
         });
         Ok(())
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn run(
         &self,
         app: AppHandle,
         id: String,
+        provider: ProviderConfig,
         key: String,
         model: String,
         effort: Option<String>,
+        mode: String,
         mut messages: Vec<ChatMessage>,
     ) {
         let abort = Arc::new(AtomicBool::new(false));
@@ -244,18 +476,21 @@ impl CoachService {
                 );
                 return;
             }
+            let round_started = std::time::Instant::now();
             let (tx, mut rx) = mpsc::channel(64);
             let client = self.client.clone();
+            let provider = provider.clone();
             let key = key.clone();
             let id_for_stream = id.clone();
             let model_stream = model.clone();
             let effort_stream = effort.clone();
             let messages_stream = messages.clone();
             let abort_stream = abort.clone();
-            let tools = tools_json();
+            let tools = tools_json(&mode);
             let handle = tokio::spawn(async move {
                 client
                     .chat_stream(
+                        &provider,
                         &key,
                         &id_for_stream,
                         &model_stream,
@@ -329,6 +564,10 @@ impl CoachService {
                 return;
             }
             if result.tool_calls.is_empty() {
+                let usage = enrich_usage(
+                    result.usage.as_deref(),
+                    round_started.elapsed().as_millis() as u64,
+                );
                 let message = self.repo.append(
                     &id,
                     "assistant",
@@ -341,7 +580,7 @@ impl CoachService {
                     None,
                     None,
                     None,
-                    result.usage.as_deref(),
+                    usage.as_deref(),
                 );
                 match message {
                     Ok(message) => {
@@ -350,7 +589,7 @@ impl CoachService {
                             CoachDone {
                                 conversation_id: id.clone(),
                                 message_id: message.id,
-                                usage: result.usage,
+                                usage: usage.clone(),
                             },
                         );
                     }
@@ -388,7 +627,7 @@ impl CoachService {
                 None,
             );
             for call in result.tool_calls {
-                let output = self.execute_tool(&app, &call).await;
+                let output = self.execute_tool(&app, &id, &call).await;
                 let text = output.to_string();
                 let _ = self.repo.append(
                     &id,
@@ -419,7 +658,7 @@ impl CoachService {
         );
     }
 
-    async fn execute_tool(&self, app: &AppHandle, call: &ToolCall) -> Value {
+    async fn execute_tool(&self, app: &AppHandle, conversation_id: &str, call: &ToolCall) -> Value {
         let args: Value =
             serde_json::from_str(&call.function.arguments).unwrap_or_else(|_| json!({}));
         let result = self
@@ -427,7 +666,7 @@ impl CoachService {
             .await;
         match result {
             Some(value) => value,
-            None => self.request_frontend_tool(app, call).await,
+            None => self.request_frontend_tool(app, conversation_id, call).await,
         }
     }
 
@@ -554,9 +793,17 @@ impl CoachService {
         }
     }
 
-    async fn request_frontend_tool(&self, app: &AppHandle, call: &ToolCall) -> Value {
+    async fn request_frontend_tool(
+        &self,
+        app: &AppHandle,
+        conversation_id: &str,
+        call: &ToolCall,
+    ) -> Value {
         let (tx, rx) = oneshot::channel();
-        self.pending_tools.lock().await.insert(call.id.clone(), tx);
+        self.pending_tools
+            .lock()
+            .await
+            .insert(call.id.clone(), (conversation_id.to_string(), tx));
         let _ = app.emit(
             "coach:tool",
             CoachToolCall {
@@ -573,19 +820,12 @@ impl CoachService {
     }
 }
 
-fn env_key() -> Option<String> {
-    std::env::var("OPENCODE_GO")
-        .ok()
-        .map(|value| value.trim().to_string())
-        .filter(|value| !value.is_empty())
-}
-
-fn tools_json() -> Value {
-    json!([
+fn tools_json(mode: &str) -> Value {
+    let mut out = vec![
         tool(
             "get_format_state",
             "Current regulation, season, dates and roster status.",
-            json!({})
+            json!({}),
         ),
         tool(
             "get_meta_usage",
@@ -593,7 +833,7 @@ fn tools_json() -> Value {
             json!({
                 "format": { "type": "string", "description": "Regulation id, e.g. regulation-m-c" },
                 "top": { "type": "integer", "description": "How many species (default 40)" }
-            })
+            }),
         ),
         tool(
             "get_cores",
@@ -601,21 +841,21 @@ fn tools_json() -> Value {
             json!({
                 "format": { "type": "string" },
                 "size": { "type": "integer", "description": "2 to 6" }
-            })
+            }),
         ),
         tool(
             "get_species",
             "Types, base stats and abilities of a species.",
             json!({
                 "species": { "type": "string" }
-            })
+            }),
         ),
         tool(
             "get_sets",
             "Published sets for a species.",
             json!({
                 "species": { "type": "string" }
-            })
+            }),
         ),
         tool(
             "get_top_teams",
@@ -623,7 +863,7 @@ fn tools_json() -> Value {
             json!({
                 "format": { "type": "string" },
                 "limit": { "type": "integer" }
-            })
+            }),
         ),
         tool("list_teams", "Saved teams.", json!({})),
         tool(
@@ -631,7 +871,7 @@ fn tools_json() -> Value {
             "One saved team by id.",
             json!({
                 "id": { "type": "integer" }
-            })
+            }),
         ),
         tool(
             "validate_team",
@@ -639,7 +879,7 @@ fn tools_json() -> Value {
             json!({
                 "format": { "type": "string" },
                 "team": { "type": "object" }
-            })
+            }),
         ),
         tool(
             "damage_calc",
@@ -648,21 +888,21 @@ fn tools_json() -> Value {
                 "attacker": { "type": "object" },
                 "defender": { "type": "object" },
                 "move": { "type": "string" }
-            })
+            }),
         ),
         tool(
             "speed_tiers",
             "Speed comparison (frontend).",
             json!({
                 "species": { "type": "array", "items": { "type": "string" } }
-            })
+            }),
         ),
         tool(
             "audit_team",
             "Roles, weaknesses and threats (frontend).",
             json!({
                 "team": { "type": "object" }
-            })
+            }),
         ),
         tool(
             "matchup",
@@ -670,9 +910,40 @@ fn tools_json() -> Value {
             json!({
                 "our_team": { "type": "object" },
                 "rival_team": { "type": "object" }
-            })
-        )
-    ])
+            }),
+        ),
+    ];
+    if mode == "build" {
+        out.push(tool(
+            "update_team",
+            "Replace the current team in construction. Build mode only. Send the six members with species, item, ability, nature, moves and stat_points (0-32 each, 66 total).",
+            json!({
+                "team": {
+                    "type": "object",
+                    "description": "Full team object; members must contain six slots."
+                }
+            }),
+        ));
+    }
+    Value::Array(out)
+}
+
+/// Adds wall-clock metrics to the provider usage object so the UI can show
+/// tokens per second for the final answer.
+fn enrich_usage(raw: Option<&str>, elapsed_ms: u64) -> Option<String> {
+    let raw = raw?;
+    let mut value: Value = serde_json::from_str(raw).ok()?;
+    let completion = value
+        .get("completion_tokens")
+        .or_else(|| value.get("output_tokens"))
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    if completion > 0 && elapsed_ms > 0 {
+        let tps = completion as f64 / (elapsed_ms as f64 / 1000.0);
+        value["elapsed_ms"] = json!(elapsed_ms);
+        value["tokens_per_second"] = json!((tps * 10.0).round() / 10.0);
+    }
+    Some(value.to_string())
 }
 
 fn tool(name: &str, description: &str, parameters: Value) -> Value {

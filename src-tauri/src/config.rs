@@ -90,6 +90,8 @@ pub const SETTING_OFFICIAL_STREAM: &str = "official_stream_url";
 pub const SETTING_LIVE_STREAMS: &str = "live_stream_urls";
 pub const SETTING_COACH_MODEL: &str = "coach_model";
 pub const SETTING_COACH_EFFORT: &str = "coach_effort";
+pub const SETTING_COACH_PROVIDER: &str = "coach_provider";
+pub const SETTING_COACH_BASE_URL: &str = "coach_base_url";
 
 // Dataset sizing
 pub const TOURNAMENTS_PER_SNAPSHOT: usize = 25;

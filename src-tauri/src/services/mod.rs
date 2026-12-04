@@ -1,5 +1,6 @@
 pub mod aggregation;
 pub mod champions_report_service;
+pub mod coach_provider;
 pub mod coach_secret;
 pub mod coach_service;
 pub mod date_window;

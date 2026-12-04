@@ -6,7 +6,7 @@ use crate::adapters::{
     ShowdownClient, SmogonClient,
 };
 use crate::error::AppError;
-use crate::services::coach_secret::{default_store, FileSecretStore};
+use crate::services::coach_secret::SecretVault;
 use crate::services::coach_service::CoachService;
 use crate::services::meta_service::MetaServiceDeps;
 use crate::services::{
@@ -45,8 +45,7 @@ impl AppState {
         let team_repo = Arc::new(TeamRepo::new(pool.clone()));
         let coach_repo = CoachRepo::new(pool.clone());
         let app_data_dir = db_path.parent().unwrap_or(Path::new("."));
-        let coach_secret = default_store(app_data_dir)?;
-        let coach_fallback = FileSecretStore::new(app_data_dir)?;
+        let coach_vault = SecretVault::new(app_data_dir)?;
 
         let http = Arc::new(HttpClient::new(cache.clone())?);
         let showdown = ShowdownClient::new((*http).clone());
@@ -111,12 +110,7 @@ impl AppState {
         let updater = UpdaterService::new(http.clone());
         let regulations =
             RegulationService::new(official_regulations, official_stream, labmaus.clone());
-        let coach = CoachService::new(
-            coach_repo,
-            coach_secret.into(),
-            coach_fallback,
-            settings.clone(),
-        )?;
+        let coach = CoachService::new(coach_repo, coach_vault, settings.clone())?;
 
         Ok(Self {
             db: pool,

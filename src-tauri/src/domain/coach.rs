@@ -61,10 +61,26 @@ pub struct CoachModel {
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
+pub struct CoachProviderInfo {
+    pub id: String,
+    pub name: String,
+    pub base_url: String,
+    pub models_url: String,
+    #[serde(default)]
+    pub usage_url: Option<String>,
+    pub custom: bool,
+    pub connected: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
 pub struct CoachStatus {
     pub has_key: bool,
-    /// `keychain`, `file` or `none`.
+    /// `keychain`, `file`, `env` or `none`.
     pub key_store: String,
+    pub provider: String,
+    pub provider_name: String,
+    pub providers: Vec<CoachProviderInfo>,
     #[serde(default)]
     pub model: Option<String>,
     #[serde(default)]

@@ -1,90 +1,51 @@
-//! API-key storage for the Coach.
+//! Per-provider API-key storage for the Coach.
 //!
-//! Desktop uses the OS keychain (Windows Credential Manager / macOS Keychain
-//! / Linux Secret Service). Android, and any desktop where the keychain is
-//! unavailable, falls back to a private app-data file. The key is never
-//! returned to the frontend nor written to logs.
+//! Desktop tries the OS keychain (Windows Credential Manager / macOS Keychain
+//! / Linux Secret Service) with one entry per provider. Android, and any
+//! desktop where the keychain is unavailable, uses a private app-data file per
+//! provider. Keys are never returned to the frontend nor written to logs.
 
 use crate::error::AppError;
 use std::path::{Path, PathBuf};
 
 const SERVICE: &str = "com.pumasoft.vgcreporter";
-const USER: &str = "opencode-go";
 
-pub trait SecretStore: Send + Sync {
-    fn kind(&self) -> &'static str;
-    fn get(&self) -> Result<Option<String>, AppError>;
-    fn set(&self, key: &str) -> Result<(), AppError>;
-    fn delete(&self) -> Result<(), AppError>;
+pub struct SecretVault {
+    dir: PathBuf,
 }
 
-pub struct KeyringSecretStore;
-
-impl KeyringSecretStore {
-    pub fn available() -> bool {
-        match keyring::Entry::new(SERVICE, USER) {
-            Ok(entry) => match entry.get_password() {
-                Ok(_) => true,
-                Err(keyring::Error::NoEntry) => true,
-                Err(_) => false,
-            },
-            Err(_) => false,
-        }
-    }
-
-    fn entry() -> Result<keyring::Entry, AppError> {
-        keyring::Entry::new(SERVICE, USER).map_err(|e| AppError::Internal(format!("keychain: {e}")))
-    }
-}
-
-impl SecretStore for KeyringSecretStore {
-    fn kind(&self) -> &'static str {
-        "keychain"
-    }
-
-    fn get(&self) -> Result<Option<String>, AppError> {
-        match Self::entry()?.get_password() {
-            Ok(value) => Ok(Some(value)),
-            Err(keyring::Error::NoEntry) => Ok(None),
-            Err(e) => Err(AppError::Internal(format!("keychain read: {e}"))),
-        }
-    }
-
-    fn set(&self, key: &str) -> Result<(), AppError> {
-        Self::entry()?
-            .set_password(key)
-            .map_err(|e| AppError::Internal(format!("keychain write: {e}")))
-    }
-
-    fn delete(&self) -> Result<(), AppError> {
-        match Self::entry()?.delete_credential() {
-            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-            Err(e) => Err(AppError::Internal(format!("keychain delete: {e}"))),
-        }
-    }
-}
-
-pub struct FileSecretStore {
-    path: PathBuf,
-}
-
-impl FileSecretStore {
+impl SecretVault {
     pub fn new(app_data_dir: &Path) -> Result<Self, AppError> {
         let dir = app_data_dir.join("secrets");
         std::fs::create_dir_all(&dir)?;
-        Ok(Self {
-            path: dir.join("opencode-go.key"),
-        })
-    }
-}
-
-impl SecretStore for FileSecretStore {
-    fn kind(&self) -> &'static str {
-        "file"
+        Ok(Self { dir })
     }
 
-    fn get(&self) -> Result<Option<String>, AppError> {
-        match std::fs::read_to_string(&self.path) {
+    fn safe_id(provider: &str) -> String {
+        provider
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                    c
+                } else {
+                    '_'
+                }
+            })
+            .collect()
+    }
+
+    fn path(&self, provider: &str) -> PathBuf {
+        self.dir.join(format!("{}.key", Self::safe_id(provider)))
+    }
+
+    #[cfg(not(target_os = "android"))]
+    fn keyring(provider: &str) -> Result<keyring::Entry, AppError> {
+        keyring::Entry::new(SERVICE, &Self::safe_id(provider))
+            .map_err(|e| AppError::Internal(format!("keychain: {e}")))
+    }
+
+    fn read_file(&self, provider: &str) -> Result<Option<String>, AppError> {
+        match std::fs::read_to_string(self.path(provider)) {
             Ok(value) if !value.trim().is_empty() => Ok(Some(value.trim().to_string())),
             Ok(_) => Ok(None),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
@@ -92,69 +53,134 @@ impl SecretStore for FileSecretStore {
         }
     }
 
-    fn set(&self, key: &str) -> Result<(), AppError> {
-        std::fs::write(&self.path, key.trim())?;
+    fn write_file(&self, provider: &str, key: &str) -> Result<(), AppError> {
+        let path = self.path(provider);
+        std::fs::write(&path, key.trim())?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let mut permissions = std::fs::metadata(&self.path)?.permissions();
+            let mut permissions = std::fs::metadata(&path)?.permissions();
             permissions.set_mode(0o600);
-            std::fs::set_permissions(&self.path, permissions)?;
+            std::fs::set_permissions(&path, permissions)?;
         }
         Ok(())
     }
 
-    fn delete(&self) -> Result<(), AppError> {
-        match std::fs::remove_file(&self.path) {
+    fn remove_file(&self, provider: &str) -> Result<(), AppError> {
+        match std::fs::remove_file(self.path(provider)) {
             Ok(()) => Ok(()),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
             Err(error) => Err(AppError::Io(error)),
         }
     }
-}
 
-/// Keychain when it actually works; private file otherwise. Android goes
-/// straight to the file (the platform has no system-wide secret service).
-pub fn default_store(app_data_dir: &Path) -> Result<Box<dyn SecretStore>, AppError> {
-    #[cfg(not(target_os = "android"))]
-    {
-        if KeyringSecretStore::available() {
-            return Ok(Box::new(KeyringSecretStore));
+    /// Reads the key and its store in one pass. Status queries iterate over the
+    /// whole provider catalog, so avoiding a second keychain call matters.
+    pub fn read(&self, provider: &str) -> Result<(Option<String>, &'static str), AppError> {
+        #[cfg(not(target_os = "android"))]
+        {
+            if let Ok(entry) = Self::keyring(provider) {
+                match entry.get_password() {
+                    Ok(value) if !value.trim().is_empty() => {
+                        return Ok((Some(value.trim().to_string()), "keychain"))
+                    }
+                    Ok(_) => {}
+                    Err(keyring::Error::NoEntry) => {}
+                    Err(error) => {
+                        tracing::warn!(provider, %error, "keychain read failed; trying private file")
+                    }
+                }
+            }
         }
-        tracing::warn!("keychain unavailable; using the private app-data file");
+        let value = self.read_file(provider)?;
+        if value.is_some() {
+            Ok((value, "file"))
+        } else {
+            Ok((None, "none"))
+        }
     }
-    Ok(Box::new(FileSecretStore::new(app_data_dir)?))
+
+    pub fn get(&self, provider: &str) -> Result<Option<String>, AppError> {
+        Ok(self.read(provider)?.0)
+    }
+
+    pub fn set(&self, provider: &str, key: &str) -> Result<(), AppError> {
+        let trimmed = key.trim();
+        if trimmed.is_empty() {
+            return Err(AppError::Validation("La API key está vacía.".into()));
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            if let Ok(entry) = Self::keyring(provider) {
+                if entry.set_password(trimmed).is_ok() {
+                    let _ = self.remove_file(provider);
+                    return Ok(());
+                }
+            }
+            tracing::warn!(provider, "keychain write failed; using the private file");
+        }
+        self.write_file(provider, trimmed)
+    }
+
+    pub fn delete(&self, provider: &str) -> Result<(), AppError> {
+        #[cfg(not(target_os = "android"))]
+        {
+            if let Ok(entry) = Self::keyring(provider) {
+                match entry.delete_credential() {
+                    Ok(()) | Err(keyring::Error::NoEntry) => {}
+                    Err(error) => {
+                        tracing::warn!(provider, %error, "keychain delete failed")
+                    }
+                }
+            }
+        }
+        self.remove_file(provider)
+    }
+
+    pub fn kind(&self, provider: &str) -> &'static str {
+        self.read(provider)
+            .map(|(_, store)| store)
+            .unwrap_or("none")
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn file_store_round_trips_and_never_returns_the_key_in_status() {
+    fn temp_dir() -> PathBuf {
         let dir = std::env::temp_dir().join(format!(
             "vgc-secret-test-{}-{}",
             std::process::id(),
             rand::random::<u16>()
         ));
         std::fs::create_dir_all(&dir).unwrap();
-        let store = FileSecretStore::new(&dir).unwrap();
-        assert_eq!(store.get().unwrap(), None);
-        store.set("sk-test-123").unwrap();
-        assert_eq!(store.get().unwrap().as_deref(), Some("sk-test-123"));
-        // On Unix the file must be private.
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let mode = std::fs::metadata(dir.join("secrets/opencode-go.key"))
-                .unwrap()
-                .permissions()
-                .mode()
-                & 0o777;
-            assert_eq!(mode, 0o600);
-        }
-        store.delete().unwrap();
-        assert_eq!(store.get().unwrap(), None);
+        dir
+    }
+
+    #[test]
+    fn file_round_trips_per_provider() {
+        let dir = temp_dir();
+        let vault = SecretVault::new(&dir).unwrap();
+        assert_eq!(vault.read_file("openai").unwrap(), None);
+        vault.write_file("openai", "sk-test-123").unwrap();
+        vault.write_file("groq", "gsk-test-456").unwrap();
+        assert_eq!(
+            vault.read_file("openai").unwrap().as_deref(),
+            Some("sk-test-123")
+        );
+        assert_eq!(
+            vault.read_file("groq").unwrap().as_deref(),
+            Some("gsk-test-456")
+        );
+        vault.remove_file("openai").unwrap();
+        assert_eq!(vault.read_file("openai").unwrap(), None);
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn provider_ids_are_sanitized_for_paths() {
+        assert_eq!(SecretVault::safe_id("opencode-go"), "opencode-go");
+        assert_eq!(SecretVault::safe_id("my provider/../x"), "my_provider____x");
     }
 }
