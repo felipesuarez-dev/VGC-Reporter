@@ -55,6 +55,7 @@ pub async fn get_official_tournament_teams(
     state: State<'_, AppState>,
     name: String,
     date: Option<String>,
+    division: Option<String>,
 ) -> Result<Option<OfficialTournamentTeams>, AppError> {
     let name = name.trim();
     if name.is_empty() {
@@ -64,7 +65,11 @@ pub async fn get_official_tournament_teams(
     }
     state
         .upcoming
-        .official_teams(name, date.as_deref().and_then(parse_date))
+        .official_teams(
+            name,
+            date.as_deref().and_then(parse_date),
+            division.as_deref(),
+        )
         .await
 }
 

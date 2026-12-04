@@ -9,7 +9,6 @@ import {
   Minus,
   PanelLeftClose,
   PanelLeftOpen,
-  Plus,
   Search,
   Square,
   Grid3x3,
@@ -19,7 +18,6 @@ import { useNavHistoryStore } from "../../stores/navHistoryStore";
 import { useSearchStore } from "../../stores/searchStore";
 import { useUiStore } from "../../stores/uiStore";
 import { useTypeLabStore } from "../../stores/typeLabStore";
-import { useViewTabActions } from "../../hooks/useViewTabActions";
 import { useRegulationCatalog } from "../../hooks/useRegulationCatalog";
 import { DesktopTabStrip } from "./DesktopTabStrip";
 import { TitlebarCalendarPanel } from "./TitlebarCalendarPanel";
@@ -34,7 +32,6 @@ export function Titlebar() {
   const [calendarOpen, setCalendarOpen] = useState(false);
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { create: createTab } = useViewTabActions();
   const { active } = useRegulationCatalog();
   const entries = useNavHistoryStore((s) => s.entries);
   const index = useNavHistoryStore((s) => s.index);
@@ -181,16 +178,6 @@ export function Titlebar() {
           >
             <Search size={14} />
           </button>
-          <button
-            type="button"
-            onClick={createTab}
-            aria-label={t("tabs.new")}
-            title={t("tabs.new_hint")}
-            className="flex h-full w-8 items-center justify-center hover:bg-[var(--bg-elev-strong)]"
-            style={{ color: "var(--accent)" }}
-          >
-            <Plus size={14} />
-          </button>
           {quickTablesMode === "titlebar" && (
             <button
               type="button"
@@ -220,11 +207,11 @@ export function Titlebar() {
         </div>
       </div>
       <DesktopTabStrip />
-      <div className="flex h-full shrink-0 items-stretch">
-        <div className="flex items-center px-2">
+      <div data-tauri-drag-region className="flex h-full shrink-0 items-stretch">
+        <div data-tauri-drag-region className="flex items-center px-2">
           <ThemeSelect variant="titlebar" />
         </div>
-        <div className="flex items-center px-2">
+        <div data-tauri-drag-region className="flex items-center px-2">
           <LanguageCombobox variant="titlebar" />
         </div>
         <div className="hidden md:contents">

@@ -36,9 +36,16 @@ import { TournamentDetailModal } from "./TournamentDetailModal";
 import { TournamentTierBadge } from "./TournamentTierBadge";
 import { CustomEventModal } from "./CustomEventModal";
 import { Pagination } from "../ui/Pagination";
+import { DateModelCard } from "./DateModelCard";
 
 interface Props {
   info: RegulationInfo;
+  /**
+   * Footer content: the full three-range date model (default, used by the
+   * Tournaments panel and the floating widget) or only the season line
+   * (used by the compact titlebar panel).
+   */
+  footer?: "model" | "season";
 }
 
 type CalendarCategory = "official" | "community" | "personal";
@@ -75,7 +82,7 @@ function startOfMonth(date: Date): Date {
  * downloaded as an `.ics` and opened in Google/Outlook/Apple Calendar; the
  * event row also opens the full in-app preview with address and map.
  */
-export function FeedCalendar({ info }: Props) {
+export function FeedCalendar({ info, footer = "model" }: Props) {
   const { t, i18n } = useTranslation();
   const upcomingCountries = useUiStore((s) => s.upcomingCountries);
   const upcomingCities = useUiStore((s) => s.upcomingCities);
@@ -669,17 +676,21 @@ export function FeedCalendar({ info }: Props) {
         className="mt-3 rounded-md border px-2 py-1.5 text-[10px]"
         style={{ borderColor: "var(--border)", color: "var(--text-dim)" }}
       >
-        <div className="flex items-start gap-1">
-          <CalendarDays size={10} className="mt-0.5 shrink-0" />
-          <span>
-            {season
-              ? `${t("feed.season")} ${season.name}: ${formatDateTime(
-                  season.start_at,
-                  i18n.language,
-                )} → ${formatDateTime(season.end_at, i18n.language)}`
-              : t("feed.no_season")}
-          </span>
-        </div>
+        {footer === "season" ? (
+          <div className="flex items-start gap-1">
+            <CalendarDays size={10} className="mt-0.5 shrink-0" />
+            <span>
+              {season
+                ? `${t("feed.season")} ${season.name}: ${formatDateTime(
+                    season.start_at,
+                    i18n.language,
+                  )} → ${formatDateTime(season.end_at, i18n.language)}`
+                : t("feed.no_season")}
+            </span>
+          </div>
+        ) : (
+          <DateModelCard info={info} variant="compact" />
+        )}
       </div>
 
       <TournamentDetailModal

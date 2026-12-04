@@ -2,8 +2,8 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Format, SourceId } from "../lib/types";
 
-export type TopPokemonView = "bar" | "grid" | "treemap" | "tier";
-export type DashboardView = "feed" | "tournaments" | "metrics" | "regulation";
+export type TopPokemonView = "bar" | "grid" | "treemap" | "tier" | "map";
+export type DashboardView = "feed" | "tournaments" | "regulation";
 export type FeedPanelId = "summary" | "live" | "news";
 export type TournamentPanelId = "upcoming" | "recent" | "calendar";
 export type MetricsPanelId =
@@ -217,7 +217,13 @@ function layoutRows<T extends string>(
   return mode === "horizontal" ? [flat] : flat.map((id) => [id]);
 }
 
-const VIEWS: readonly TopPokemonView[] = ["bar", "grid", "treemap", "tier"];
+const VIEWS: readonly TopPokemonView[] = [
+  "bar",
+  "grid",
+  "treemap",
+  "tier",
+  "map",
+];
 
 interface DashboardState {
   format: Format;
@@ -273,7 +279,13 @@ interface DashboardState {
   setDateRange: (format: Format, range: { from: string; to: string } | null) => void;
 }
 
-const SOURCES: readonly SourceId[] = ["labmaus", "limitless", "champteams", "smogon"];
+const SOURCES: readonly SourceId[] = [
+  "infovgc",
+  "labmaus",
+  "limitless",
+  "champteams",
+  "smogon",
+];
 
 /** The last known Champions set; the catalog replaces it as soon as it loads. */
 const ACTIVE_FORMAT: Format = "regulation-m-c";
@@ -291,9 +303,9 @@ function normalizeView(raw: unknown): TopPokemonView {
 }
 
 function normalizeDashboardView(raw: unknown): DashboardView {
-  return raw === "tournaments" || raw === "metrics" || raw === "regulation"
-    ? raw
-    : "feed";
+  // `metrics` moved to the Meta page in 0.8.0; an old persisted value opens
+  // Novedades instead of a tab that no longer exists.
+  return raw === "tournaments" || raw === "regulation" ? raw : "feed";
 }
 
 function normalizeFormat(raw: unknown): Format {
@@ -332,7 +344,7 @@ export const useDashboardStore = create<DashboardState>()(
         DEFAULT_REGULATION_PANELS,
         REGULATION_PANEL_IDS,
       ),
-      sourceFilter: null,
+      sourceFilter: "infovgc",
       favoriteSource: null,
       dateRanges: {},
       setFormat: (format) => set({ format, formatPinned: true }),

@@ -458,6 +458,7 @@ fn into_decklist_pokemon(
         ability: e.ability,
         tera_type: e.tera.or(e.tera_type),
         moves: e.moves.unwrap_or_default(),
+        moves_estimated: false,
     })
 }
 

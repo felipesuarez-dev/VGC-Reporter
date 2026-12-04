@@ -62,6 +62,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             #[cfg(desktop)]
             app.handle()
@@ -92,6 +93,22 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::meta::get_meta_stats,
+            commands::meta::get_meta_overview,
+            commands::coach::coach_status,
+            commands::coach::coach_set_key,
+            commands::coach::coach_set_provider,
+            commands::coach::coach_delete_key,
+            commands::coach::coach_models,
+            commands::coach::coach_usage,
+            commands::coach::coach_set_preference,
+            commands::coach::coach_list_conversations,
+            commands::coach::coach_create_conversation,
+            commands::coach::coach_rename_conversation,
+            commands::coach::coach_delete_conversation,
+            commands::coach::coach_get_conversation,
+            commands::coach::coach_send,
+            commands::coach::coach_abort,
+            commands::coach::coach_tool_result,
             commands::pokedex::list_pokemon,
             commands::pokedex::search_pokemon,
             commands::pokedex::get_pokemon,
@@ -112,6 +129,7 @@ pub fn run() {
             commands::teams::validate_team,
             commands::regulations::get_regulations,
             commands::regulations::get_regulation_status,
+            commands::regulations::get_regulation_transition,
             commands::regulations::refresh_regulations,
             commands::regulations::get_regulation_news,
             commands::regulations::get_official_live_stream,

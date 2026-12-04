@@ -76,7 +76,18 @@ export function prettifyItemName(s: string): string {
     .trim();
 }
 
-export function formatViolation(t: TFunction, v: Violation): string {
+type EntityLocalizer = (
+  kind: "ability" | "move" | "item",
+  name: string,
+) => string;
+
+export function formatViolation(
+  t: TFunction,
+  v: Violation,
+  localize?: EntityLocalizer,
+): string {
+  const item = (name: string) => localize?.("item", name) || name;
+  const move = (name: string) => localize?.("move", name) || name;
   switch (v.kind) {
     case "team_incomplete":
       return t("validation.team_incomplete", { filled: v.filled });
@@ -85,10 +96,10 @@ export function formatViolation(t: TFunction, v: Violation): string {
     case "item_banned":
       return t("validation.item_banned", {
         species: v.species,
-        item: v.item,
+        item: item(v.item),
       });
     case "move_banned":
-      return t("validation.move_banned", { species: v.species, mv: v.mv });
+      return t("validation.move_banned", { species: v.species, mv: move(v.mv) });
     case "too_many_restricted":
       return t("validation.too_many_restricted", {
         allowed: v.allowed,
@@ -102,7 +113,7 @@ export function formatViolation(t: TFunction, v: Violation): string {
     case "duplicate_species":
       return t("validation.duplicate_species", { species: v.species });
     case "duplicate_item":
-      return t("validation.duplicate_item", { item: v.item });
+      return t("validation.duplicate_item", { item: item(v.item) });
     case "missing_item":
       return t("validation.missing_item", {
         slot: v.slot,
@@ -134,13 +145,13 @@ export function formatViolation(t: TFunction, v: Violation): string {
       return t("validation.item_not_allowed", {
         slot: v.slot,
         species: v.species,
-        item: v.item,
+        item: item(v.item),
       });
     case "move_not_allowed":
       return t("validation.move_not_allowed", {
         slot: v.slot,
         species: v.species,
-        mv: v.mv,
+        mv: move(v.mv),
       });
   }
 }

@@ -1,3 +1,4 @@
+use crate::adapters::sprite_resolver::primary_sprite_url;
 use crate::adapters::HttpClient;
 use crate::config;
 use crate::domain::event_match::{event_match_score, parse_listing_date};
@@ -5,6 +6,7 @@ use crate::error::AppError;
 use chrono::NaiveDate;
 use scraper::{Html, Selector};
 use serde::Deserialize;
+use std::collections::HashMap;
 use std::sync::Arc;
 
 const TEAMS_URL: &str = "https://pokebase.app/pokemon-champions/teams";
@@ -172,6 +174,90 @@ pub struct PokebaseTournamentTeam {
     pub pokemon: Vec<PokebaseTeamPokemon>,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+pub struct PokebaseReport {
+    #[serde(default)]
+    pub division: Option<String>,
+    #[serde(default)]
+    pub listed: Option<u32>,
+    #[serde(default)]
+    pub recorded: Option<u32>,
+    #[serde(default)]
+    pub cut: Option<u32>,
+    #[serde(default)]
+    pub depth: Option<u32>,
+    #[serde(default)]
+    pub usage: Vec<PokebaseUsage>,
+    #[serde(default)]
+    pub builds: HashMap<String, PokebaseBuild>,
+    #[serde(default)]
+    pub standings: Vec<PokebaseStanding>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct PokebaseStanding {
+    #[serde(default)]
+    pub placing: Option<u32>,
+    #[serde(default)]
+    pub player: String,
+    #[serde(default)]
+    pub country: Option<String>,
+    #[serde(default)]
+    pub record: Vec<u32>,
+    #[serde(default)]
+    pub pokemon: Vec<String>,
+    #[serde(default)]
+    pub items: Vec<String>,
+    #[serde(default)]
+    pub megas: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct PokebaseUsage {
+    #[serde(default)]
+    pub slug: String,
+    #[serde(default)]
+    pub teams: u32,
+    #[serde(default)]
+    pub wins: u32,
+    #[serde(default)]
+    pub losses: u32,
+    #[serde(default)]
+    pub ties: u32,
+    #[serde(default, rename = "inCut")]
+    pub in_cut: u32,
+    #[serde(default)]
+    pub best: Option<u32>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct PokebaseBuild {
+    #[serde(default)]
+    pub builds: u32,
+    #[serde(default)]
+    pub items: Vec<(String, u32)>,
+    #[serde(default)]
+    pub abilities: Vec<(String, u32)>,
+    #[serde(default)]
+    pub moves: Vec<(String, u32)>,
+    #[serde(default)]
+    pub natures: Vec<(String, u32)>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PokebaseDivision {
+    pub id: String,
+    pub label: String,
+    pub players: u32,
+}
+
+#[derive(Debug, Clone)]
+pub struct PokebaseTournamentData {
+    pub teams: Vec<PokebaseTournamentTeam>,
+    pub report: Option<PokebaseReport>,
+    pub divisions: Vec<PokebaseDivision>,
+}
+
 #[derive(Debug, Deserialize)]
 struct ShowcasePayload {
     #[serde(default)]
@@ -215,21 +301,35 @@ impl PokebaseClient {
         Ok(parse_tournament_list(&html, name, date))
     }
 
-    /// Top-cut teams from a PokéBase tournament page. The official event feed
-    /// has no decklists; this is the public community enrichment.
-    pub async fn tournament_top8(&self, id: &str) -> Result<Vec<PokebaseTournamentTeam>, AppError> {
+    /// Top-cut teams, division counts, usage and builds from a PokéBase
+    /// tournament page. The official event feed has no decklists; this is the
+    /// public community enrichment. `division` is `masters` by default; the
+    /// page also serves `senior` and `junior` on demand.
+    pub async fn tournament_data(
+        &self,
+        id: &str,
+        division: Option<&str>,
+    ) -> Result<PokebaseTournamentData, AppError> {
         if id.is_empty() || !id.chars().all(|character| character.is_ascii_hexdigit()) {
             return Err(AppError::Validation(
                 "invalid PokéBase tournament id".into(),
             ));
         }
-        let url = format!("{TOURNAMENTS_URL}/{id}");
+        let division = division
+            .map(str::trim)
+            .filter(|value| matches!(*value, "masters" | "senior" | "junior"));
+        let url = match division {
+            Some(value) if value != "masters" => {
+                format!("{TOURNAMENTS_URL}/{id}?division={value}")
+            }
+            _ => format!("{TOURNAMENTS_URL}/{id}"),
+        };
         let bytes = self
             .http
             .get_cached_with_headers(&url, HEADERS, config::TTL_POKEBASE)
             .await?;
         let html = String::from_utf8_lossy(&bytes);
-        Ok(parse_tournament_teams(&html))
+        Ok(parse_tournament_data(&html))
     }
 }
 
@@ -243,6 +343,155 @@ fn parse_page(html: &str) -> Result<PokebasePage, AppError> {
         community_total: parsed.community_total,
         tournament_total: parsed.tournament_total,
     })
+}
+
+fn slug_display(slug: &str) -> String {
+    slug.split('-')
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            let mut chars = part.chars();
+            match chars.next() {
+                Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+                None => String::new(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Senior/Junior pages do not always render the same top-cut list as Masters.
+/// The report already carries the standings, so use them as a fallback.
+fn teams_from_report(report: &PokebaseReport) -> Vec<PokebaseTournamentTeam> {
+    let mut rows = report.standings.iter().collect::<Vec<_>>();
+    rows.sort_by(|left, right| {
+        left.placing
+            .unwrap_or(u32::MAX)
+            .cmp(&right.placing.unwrap_or(u32::MAX))
+            .then_with(|| {
+                right
+                    .record
+                    .first()
+                    .copied()
+                    .unwrap_or(0)
+                    .cmp(&left.record.first().copied().unwrap_or(0))
+            })
+    });
+    rows.truncate(8);
+    rows.into_iter()
+        .enumerate()
+        .filter_map(|(index, standing)| {
+            if standing.pokemon.is_empty() {
+                return None;
+            }
+            let pokemon = standing
+                .pokemon
+                .iter()
+                .enumerate()
+                .map(|(slot, slug)| {
+                    let display = slug_display(slug);
+                    let sprite_name = display.replace(' ', "-");
+                    PokebaseTeamPokemon {
+                        name: display,
+                        item: standing.items.get(slot).map(|item| slug_display(item)),
+                        sprite_url: primary_sprite_url(&sprite_name),
+                    }
+                })
+                .collect::<Vec<_>>();
+            let record = if standing.record.len() >= 3 {
+                Some(format!(
+                    "{}-{}-{}",
+                    standing.record[0], standing.record[1], standing.record[2]
+                ))
+            } else {
+                None
+            };
+            Some(PokebaseTournamentTeam {
+                placing: standing.placing.or(Some(index as u32 + 1)),
+                placing_label: None,
+                player_name: standing.player.clone(),
+                country: standing.country.clone(),
+                record,
+                pokemon,
+            })
+        })
+        .collect()
+}
+
+fn parse_tournament_data(html: &str) -> PokebaseTournamentData {
+    let report = extract_report(html);
+    let mut divisions = parse_divisions(html);
+    if divisions.is_empty() {
+        if let Some(players) = report.as_ref().and_then(|value| value.listed) {
+            if players > 0 {
+                divisions.push(PokebaseDivision {
+                    id: "masters".into(),
+                    label: "Masters".into(),
+                    players,
+                });
+            }
+        }
+    }
+    let mut teams = parse_tournament_teams(html);
+    if teams.is_empty() {
+        if let Some(report) = report.as_ref() {
+            teams = teams_from_report(report);
+        }
+    }
+    PokebaseTournamentData {
+        teams,
+        report,
+        divisions,
+    }
+}
+
+/// Division tabs are plain server-rendered anchors:
+/// `<a href="?division=senior"><span>Senior</span><span>33</span></a>`.
+fn parse_divisions(html: &str) -> Vec<PokebaseDivision> {
+    let document = Html::parse_document(html);
+    let Ok(selector) = Selector::parse("a[href]") else {
+        return Vec::new();
+    };
+    let mut out: Vec<PokebaseDivision> = Vec::new();
+    for anchor in document.select(&selector) {
+        let href = anchor.value().attr("href").unwrap_or_default();
+        let id = match href {
+            "?" | "?division=masters" => "masters",
+            "?division=senior" => "senior",
+            "?division=junior" => "junior",
+            _ => continue,
+        };
+        let label = match id {
+            "masters" => "Masters",
+            "senior" => "Senior",
+            "junior" => "Junior",
+            _ => continue,
+        };
+        let text = anchor.text().collect::<String>();
+        if !text.to_lowercase().contains(&label.to_lowercase()) {
+            continue;
+        }
+        let digits = text
+            .chars()
+            .filter(|character| character.is_ascii_digit())
+            .collect::<String>();
+        let Ok(players) = digits.parse::<u32>() else {
+            continue;
+        };
+        if !out.iter().any(|division| division.id == id) {
+            out.push(PokebaseDivision {
+                id: id.into(),
+                label: label.into(),
+                players,
+            });
+        }
+    }
+    out.sort_by_key(|division| match division.id.as_str() {
+        "masters" => 0,
+        "senior" => 1,
+        "junior" => 2,
+        _ => 3,
+    });
+    out
 }
 
 fn parse_tournament_list(
@@ -430,25 +679,54 @@ fn parse_placing(raw: &str) -> Option<u32> {
     digits.parse::<u32>().ok().filter(|place| *place > 0)
 }
 
-/// Decode the RSC script containing `"showcase"` and return that JSON object.
-fn extract_showcase(html: &str) -> Option<String> {
+/// Decode every Next.js RSC string literal in the page. The payload is often
+/// split across several `self.__next_f.push` scripts.
+fn rsc_payloads(html: &str) -> Vec<String> {
     let marker = "self.__next_f.push([1,";
+    let mut out = Vec::new();
     let mut search = html;
     while let Some(index) = search.find(marker) {
         let rest = &search[index + marker.len()..];
-        let end = rest.find("])</script>")?;
+        let Some(end) = rest.find("])</script>") else {
+            break;
+        };
         let literal = &rest[..end];
         // The push argument is a JS string literal; serde_json can decode the
         // JSON-compatible escaping used by Next.js.
         if let Ok(decoded) = serde_json::from_str::<String>(literal) {
-            if let Some(showcase) = decoded.find("\"showcase\":") {
-                let object_start = decoded[showcase..].find('{')? + showcase;
-                if let Some(object) = balanced_object(&decoded, object_start) {
-                    return Some(object);
+            out.push(decoded);
+        }
+        search = &search[index + marker.len()..];
+    }
+    out
+}
+
+/// Decode the RSC script containing `"showcase"` and return that JSON object.
+fn extract_showcase(html: &str) -> Option<String> {
+    for decoded in rsc_payloads(html) {
+        if let Some(showcase) = decoded.find("\"showcase\":") {
+            let object_start = decoded[showcase..].find('{')? + showcase;
+            if let Some(object) = balanced_object(&decoded, object_start) {
+                return Some(object);
+            }
+        }
+    }
+    None
+}
+
+/// The tournament page embeds a `report` object with the division, standings,
+/// usage and builds. It is the same RSC payload as the showcase, just a
+/// different root key.
+fn extract_report(html: &str) -> Option<PokebaseReport> {
+    for decoded in rsc_payloads(html) {
+        if let Some(index) = decoded.find("\"report\":{\"division\"") {
+            let object_start = decoded[index..].find('{')? + index;
+            if let Some(object) = balanced_object(&decoded, object_start) {
+                if let Ok(report) = serde_json::from_str::<PokebaseReport>(&object) {
+                    return Some(report);
                 }
             }
         }
-        search = &search[index + marker.len()..];
     }
     None
 }
@@ -503,6 +781,35 @@ mod tests {
     #[test]
     fn rejects_a_page_without_payload() {
         assert!(parse_page("<html>no rsc</html>").is_err());
+    }
+
+    #[test]
+    fn parses_report_usage_builds_and_division_counts() {
+        let report = r#"{"division":"masters","listed":1031,"recorded":980,"cut":8,"depth":981,"usage":[{"slug":"rillaboom","teams":466,"wins":1826,"losses":1748,"ties":0,"inCut":0,"best":null}],"builds":{"rillaboom":{"builds":466,"items":[["miracle-seed",251]],"abilities":[["grassy-surge",466]],"moves":[["grassy-glide",463],["fake-out",462]],"natures":[["adamant",429]]}},"standings":[{"placing":1,"player":"Ash","country":"US","record":[8,0,0],"pokemon":["rillaboom"],"items":["miracle-seed"],"megas":[]}]}"#;
+        let wrapper = format!("{{\"report\":{report}}}");
+        let literal = serde_json::to_string(&wrapper).expect("literal");
+        let html = format!(
+            "<script>self.__next_f.push([1,{literal}])</script>\
+             <a href=\"?\"><span>Masters</span><span>981</span></a>\
+             <a href=\"?division=senior\"><span>Senior</span><span>33</span></a>\
+             <a href=\"?division=junior\"><span>Junior</span><span>16</span></a>"
+        );
+        let data = parse_tournament_data(&html);
+        let report = data.report.expect("report");
+        assert_eq!(report.listed, Some(1031));
+        assert_eq!(report.recorded, Some(980));
+        assert_eq!(report.usage[0].teams, 466);
+        assert_eq!(report.usage[0].ties, 0);
+        assert_eq!(report.builds["rillaboom"].moves[0].0, "grassy-glide");
+        // No HTML top-cut list in this fixture: the report fallback still
+        // produces the team, which is what Senior/Junior pages need.
+        assert_eq!(data.teams.len(), 1);
+        assert_eq!(data.teams[0].player_name, "Ash");
+        assert_eq!(data.teams[0].pokemon[0].name, "Rillaboom");
+        assert_eq!(data.divisions.len(), 3);
+        assert_eq!(data.divisions[0].players, 981);
+        assert_eq!(data.divisions[1].id, "senior");
+        assert_eq!(data.divisions[2].players, 16);
     }
 
     #[test]

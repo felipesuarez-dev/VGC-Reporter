@@ -98,9 +98,12 @@ impl Format {
             "regulation-i" => Some("gen9vgc2026regi".into()),
             _ => {
                 let code = self.code().to_ascii_lowercase().replace('-', "");
+                // The ladder year is the season year, not the calendar year
+                // the regulation starts in: M-D starts in Dec 2026 but its
+                // ladder is `gen9championsvgc2027regmd`.
                 let year = self
                     .data_window()
-                    .map(|(start, _)| start.year())
+                    .map(|(start, end)| end.unwrap_or(start).year())
                     .unwrap_or_else(|| chrono::Utc::now().year());
                 Some(format!("gen9championsvgc{year}reg{code}"))
             }
@@ -134,6 +137,12 @@ impl Format {
             if let Some(start) = start {
                 return Some((start, end));
             }
+            if let Some((start, end)) = regulation::data_window_from_instants(
+                &snap.info.start_at,
+                snap.info.end_at.as_deref(),
+            ) {
+                return Some((start, end));
+            }
         }
         let d = |y, m, day| chrono::NaiveDate::from_ymd_opt(y, m, day).expect("valid date");
         match self.as_str() {
@@ -145,9 +154,13 @@ impl Format {
         }
     }
 
-    /// Default data window for the Dashboard: the season containing `at`, or
+    /// Default QUERY window for the Dashboard: the season containing `at`, or
     /// the latest started season for an archived regulation. Falls back to the
     /// regulation's own calendar when the catalog has no seasons yet.
+    ///
+    /// This bounds which tournaments are fetched; it is never the "analyzed
+    /// data" range shown to the user — that comes from the real dates the
+    /// sources report (see `meta_service::assemble`).
     pub fn default_data_range(
         &self,
         at: chrono::DateTime<chrono::Utc>,

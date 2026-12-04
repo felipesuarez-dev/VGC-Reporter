@@ -47,7 +47,7 @@ function TeamCard({ team }: { team: OfficialTournamentTeam }) {
  */
 export function OfficialTeamsSection({ data }: Props) {
   const { t } = useTranslation();
-  if (data.teams.length === 0) return null;
+  if (data.teams.length === 0 && data.usage.length === 0) return null;
   const sourceLabel = data.source === "pokedata" ? "PokéData" : "PokéBase";
   const sourceNote =
     data.source === "pokedata"
@@ -78,7 +78,9 @@ export function OfficialTeamsSection({ data }: Props) {
             {t("official.teams_title")}
           </span>
           <span className="block text-[10px]" style={{ color: "var(--text-dim)" }}>
-            {t("official.teams_count", { count: data.teams.length })}
+            {data.teams.length > 0
+              ? t("official.teams_count", { count: data.teams.length })
+              : t("official.no_division_teams")}
           </span>
         </span>
         <span
@@ -99,14 +101,20 @@ export function OfficialTeamsSection({ data }: Props) {
       </summary>
 
       <div className="border-t p-3" style={{ borderColor: "var(--border)" }}>
-        <div className="grid gap-2 xl:grid-cols-2">
-          {data.teams.map((team) => (
-            <TeamCard
-              key={`${team.placing ?? "x"}-${team.player_name}`}
-              team={team}
-            />
-          ))}
-        </div>
+        {data.teams.length > 0 ? (
+          <div className="grid gap-2 xl:grid-cols-2">
+            {data.teams.map((team) => (
+              <TeamCard
+                key={`${team.placing ?? "x"}-${team.player_name}`}
+                team={team}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+            {t("official.no_division_teams")}
+          </p>
+        )}
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
           <span className="text-[10px]" style={{ color: "var(--text-dim)" }}>
             {sourceNote}

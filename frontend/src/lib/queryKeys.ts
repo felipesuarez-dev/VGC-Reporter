@@ -18,6 +18,21 @@ export const queryKeys = {
       from ?? "auto",
       to ?? "auto",
     ] as const,
+  metaOverview: (
+    format: Format,
+    tournamentCount?: number,
+    source?: SourceId | null,
+    from?: string | null,
+    to?: string | null,
+  ) =>
+    [
+      "meta-overview",
+      format,
+      tournamentCount ?? 0,
+      source ?? "all",
+      from ?? "auto",
+      to ?? "auto",
+    ] as const,
   pokedex: {
     all: ["pokedex", "all"] as const,
     search: (q?: string, t?: PokemonType) => ["pokedex", "search", q ?? "", t ?? ""] as const,
@@ -61,8 +76,11 @@ export const queryKeys = {
   tournamentStandings: (id: string) => ["tournament-standings", id] as const,
   officialStandings: (url: string, start: number, size: number) =>
     ["official-standings", url, start, size] as const,
-  officialTeams: (name: string, date?: string | null) =>
-    ["official-teams", name, date ?? "auto"] as const,
+  officialTeams: (
+    name: string,
+    date?: string | null,
+    division = "masters",
+  ) => ["official-teams", name, date ?? "auto", division] as const,
   officialDetail: (name: string, date?: string | null) =>
     ["official-detail", name, date ?? "auto"] as const,
   upcomingTournaments: (country?: string) =>
@@ -70,10 +88,19 @@ export const queryKeys = {
   officialEvent: (url: string) => ["official-event", url] as const,
   regulations: ["regulations", "catalog"] as const,
   regulationStatus: ["regulations", "status"] as const,
+  regulationTransition: ["regulations", "transition"] as const,
   regulationNews: ["regulations", "news"] as const,
   officialStream: ["regulations", "official-stream"] as const,
   liveStreams: ["regulations", "live-streams"] as const,
   settings: ["settings"] as const,
+  coach: {
+    status: ["coach", "status"] as const,
+    models: ["coach", "models"] as const,
+    usageAll: ["coach", "usage"] as const,
+    usage: (provider: string) => ["coach", "usage", provider] as const,
+    conversations: ["coach", "conversations"] as const,
+    conversation: (id: string) => ["coach", "conversation", id] as const,
+  },
   translationTable: () => ["translation-table"] as const,
   entityDescriptions: () => ["entity-descriptions"] as const,
   trending: (format: Format) => ["trending", format] as const,

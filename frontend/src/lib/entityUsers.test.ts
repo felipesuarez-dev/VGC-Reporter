@@ -41,12 +41,25 @@ describe("buildEntityUsers", () => {
     expect(goggles[0].usagePercent).toBe(64);
   });
 
-  it("ignores impossible adoption percentages from mirror rows", () => {
+  it("keeps finite positive adoption above 100 (the backend clamps)", () => {
     const users = buildEntityUsers(
-      [usage("Charizard Mega Y", "Charizardite Y", 39992.87)],
+      [usage("Charizard Mega Y", "Charizardite Y", 150)],
       "top_items",
     );
-    expect(users.get("charizarditey")).toBeUndefined();
+    expect(users.get("charizarditey")?.[0]?.usagePercent).toBe(150);
+  });
+
+  it("drops non-finite and non-positive adoption values", () => {
+    const users = buildEntityUsers(
+      [
+        usage("A", "Leftovers", Number.NaN),
+        usage("B", "Leftovers", 0),
+        usage("C", "Leftovers", -4),
+        usage("D", "Leftovers", Number.POSITIVE_INFINITY),
+      ],
+      "top_items",
+    );
+    expect(users.get("leftovers")).toBeUndefined();
   });
 
   it("builds move and ability maps and respects the limit", () => {

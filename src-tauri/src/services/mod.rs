@@ -1,13 +1,18 @@
 pub mod aggregation;
 pub mod champions_report_service;
+pub mod coach_provider;
+pub mod coach_secret;
+pub mod coach_service;
 pub mod date_window;
 pub mod meta_service;
+pub mod open_code_go;
 pub mod pikalytics_service;
 pub mod pokedex_service;
 pub mod regulation_service;
 pub mod regulations;
 pub mod sets_service;
 pub mod showdown_text;
+pub mod sync_crypto;
 pub mod sync_service;
 pub mod team_service;
 pub mod top_teams_export;
@@ -19,6 +24,7 @@ pub mod updater_service;
 pub mod usage_aggregator;
 
 pub use champions_report_service::ChampionsReportService;
+pub use coach_service::CoachService;
 pub use meta_service::MetaService;
 pub use pikalytics_service::PikalyticsService;
 pub use pokedex_service::PokedexService;

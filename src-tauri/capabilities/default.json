@@ -14,11 +14,11 @@
     "core:path:default",
     "core:event:default",
     "opener:default",
-    "opener:allow-open-path",
     "barcode-scanner:default",
     "store:default",
     "dialog:allow-save",
     "updater:default",
-    "process:default"
+    "process:default",
+    "notification:default"
   ]
 }

@@ -13,6 +13,7 @@ import { useNavHistoryStore } from "../../stores/navHistoryStore";
 import { routeLabel } from "../../lib/routes";
 import { ThemeSelect } from "./ThemeSelect";
 import { LanguageCombobox } from "./LanguageCombobox";
+import { MobileNavButton } from "./MobileNavDock";
 
 /**
  * Mobile topbar kept deliberately small so every control fits at 360 px.
@@ -25,7 +26,8 @@ export function MobileTopbar() {
   const location = useLocation();
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
-  const mobileNavEnabled = useUiStore((s) => s.mobileNavEnabled);
+  const mobileNavPlacement = useUiStore((s) => s.mobileNavPlacement);
+  const navInTitlebar = mobileNavPlacement === "titlebar";
   const entries = useNavHistoryStore((s) => s.entries);
   const index = useNavHistoryStore((s) => s.index);
   const canBack = index > 0;
@@ -54,7 +56,7 @@ export function MobileTopbar() {
         >
           {collapsed ? <Menu size={21} /> : <X size={21} />}
         </button>
-        {!mobileNavEnabled && (
+        {navInTitlebar && (
           <>
             <button
               type="button"
@@ -87,7 +89,7 @@ export function MobileTopbar() {
         >
           {title}
         </span>
-        {!mobileNavEnabled && (
+        {navInTitlebar && (
           <button
             type="button"
             onClick={() => useSearchStore.getState().setOpen(true)}
@@ -99,6 +101,7 @@ export function MobileTopbar() {
             <Search size={19} />
           </button>
         )}
+        {navInTitlebar && <MobileNavButton />}
         <div className="flex h-10 shrink-0 items-center">
           <ThemeSelect variant="titlebar" compact />
         </div>

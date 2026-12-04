@@ -3,15 +3,55 @@
 `frontend/src/pages/`. Una página por ruta, named export.
 
 ## Dashboard.tsx
-Panel principal con cuatro vistas: **Novedades**, **Torneos**, **Métricas** y **Regulación**.
+Panel Principal con tres vistas: **Novedades**, **Torneos** y **Regulación**. Las métricas del meta viven en `Meta.tsx`.
 
-- **Novedades**: `RegulationFeed` con resumen de regulación, live VGC y noticias oficiales.
-- **Torneos**: `TournamentsView` con Próximos torneos (paginador independiente de 10 por grupo y grupos colapsables), Torneos recientes (mismo componente que Top Teams, con card completa, filtros y 10 + 10) y Calendario (6 por grupo del día). Los oficiales abren un modal con Top Cut con líneas, rondas, divisiones y equipos PokéBase/PokéData.
-- **Métricas**: rango de fechas con default de temporada, Top Pokémon (chart/grid/treemap/tier), top items/moves/abilities, trending y links a fuentes. Sin Próximos torneos.
+- **Novedades**: `RegulationFeed` con resumen de regulación, próximo reglamento, live VGC, noticias oficiales y últimas transmisiones.
+- **Torneos**: `TournamentsView` con Próximos torneos (paginador independiente de 10 por grupo y grupos colapsables), Torneos recientes (mismo componente que Top Teams, con card completa, filtros y 10 + 10) y Calendario (6 por grupo del día). Los oficiales abren un modal con Top Cut, rondas, divisiones y equipos PokéBase/PokéData.
 - **Regulación**: `RegulationInfoView` con roster y objetos legales, uso %, sprites, descripciones y modales.
-- Las cuatro vistas usan el mismo `PanelBoard` (Separados/Juntos, drag & drop, colapsables y persistencia).
+- Las tres vistas usan el mismo `PanelBoard` (Separados/Juntos, drag & drop, colapsables y persistencia).
 - IPC: `getMetaStats`, `listChampionsTournaments`, `getTournamentStandings`, `getTrending`, `listUpcomingTournaments`, `getOfficialTournamentStandings`, `getOfficialTournamentTeams`, `getOfficialTournamentDetail`, `getAllowedSpecies`, `getAllowedItems`.
 - Stores: `dashboardStore` (formato, vista y filas/colapsos por vista), `pokedexStore`, `uiStore` (timezone/país de próximos, widgets y tablas).
+
+## Meta.tsx
+Página `/meta` con cuatro pestañas: **Uso**, **Cores**, **Comparar fuentes** y **Procesamiento**.
+
+- **Uso**: selector de fuente, rango de fechas, Top Pokémon (barras, cuadrícula, treemap y tier list), top items/moves/abilities, trending y links a fuentes. Las cabeceras de la tabla ordenan por especie, uso, equipos, win rate o Top 8.
+- **Cores**: `MetaCores` agrupa cores 2–6 por fuente y muestra muestra, win rate y procedencia.
+- **Comparar fuentes**: `MetaSourcesCompare` pone infovgc, MetaVGC, Pokéos, Limitless, Labmaus y Smogon lado a lado sin promediar poblaciones.
+- **Procesamiento**: `DataProcessingCard` con estado, muestra, fechas reales, warnings y actualización forzada.
+- IPC: `getMetaOverview`, `getRegulationTransition`.
+- Stores: `dashboardStore` (`format`, `sourceFilter`, `topPokemonView`, `metricsPanels`, `dateRanges`), `pokedexStore` (ficha de especie).
+
+## Lab.tsx
+Laboratorio de matchup.
+
+- **Mi equipo**: borrador del Constructor o equipo guardado.
+- **Rival**: top del meta, oficiales (PokéBase), paste de Showdown o seis especies manuales.
+- **Matriz 6×6**: daño máximo propio, daño recibido y orden de turno; Viento Afín y Espacio Raro.
+- **Plan**: cuatro a llevar, dos leads y una sola Mega.
+- **Coach**: `Analizar con el Coach` envía equipo, rival, campo, plan y matriz a una conversación nueva.
+- IPC: `listTeams`, `getTopTeams`, `getOfficialTournamentTeams`, `listPokemon`, `getPokemonSets`, `importShowdownText`.
+- Stores: `teamBuilderStore` (borrador), `dashboardStore` (formato).
+
+## Coach.tsx
+Asistente sobre el proveedor OpenAI-compatible activo.
+
+- **Conexión**: selector de proveedor, estado, modelo, effort y uso; la key se gestiona en Ajustes → Proveedores.
+- **Historial**: lista, nueva conversación, renombrar y eliminar con confirmación.
+- **Streaming**: contenido, razonamiento colapsable, detener y reintentar.
+- **Herramientas**: meta, especies, sets, equipos, legalidad, daño, velocidad, auditoría y matchup.
+- **Equipo en construcción**: borrador y equipos guardados; el usuario elige cuál cargar.
+- IPC: `coachStatus`, `coachUsage`, `coachModels`, `coachListConversations`, `coachGetConversation`, `coachCreateConversation`, `coachSend`, `coachAbort`, `coachToolResult`, `coachSetPreference`, `coachDeleteConversation`, `listPokemon`.
+- Stores: `teamBuilderStore` (equipo en construcción).
+
+## Docs.tsx
+Documentación in-app.
+
+- Carga los Markdown reales de `docs/` con `import.meta.glob(..., { query: "?raw", eager: true })`.
+- Sidebar por grupos (Guía de usuario, Documentación técnica), búsqueda y TOC.
+- Render con `react-markdown` + `remark-gfm` + `rehype-slug`.
+- Los bloques `mermaid` se renderizan con `MermaidDiagram` (carga bajo demanda y tema de la app).
+- El changelog vive en `content/changelog.ts` y lista todas las versiones y tags.
 
 ## Learn.tsx
 Página **Aprender** (`/learn`): hero con progreso persistido, equipos iniciales desde Top Teams, práctica de 10 preguntas/día (`lib/learn/practice.ts`), trivia ampliada, 11 arquetipos con “Probar core” dinámico, 12 guías, glosario de 80+ términos con modal e índice, y 6 cards de insights con muestra/confianza. Usa `getMetaStats`, `getTrending`, `listPokemon`, `getTopTeams` y `useTeamBuilder`.

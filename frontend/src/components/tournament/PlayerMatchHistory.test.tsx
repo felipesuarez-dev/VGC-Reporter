@@ -1,6 +1,11 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PlayerMatchHistory } from "./PlayerMatchHistory";
+
+vi.mock("../../hooks/useTranslations", () => ({
+  useLocalize: () => (_kind: string, name: string | null | undefined) =>
+    name ?? "",
+}));
 
 describe("PlayerMatchHistory", () => {
   it("splits Swiss and Top Cut rounds and marks wins and losses", () => {

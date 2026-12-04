@@ -65,6 +65,7 @@ import { PanelLoading } from "../components/ui/PanelLoading";
 import { useDashboardStore } from "../stores/dashboardStore";
 import { useTeamBuilder } from "../stores/teamBuilderStore";
 import { useModalBack } from "../hooks/useModalBack";
+import { RegulationsModal } from "../components/learn/RegulationsModal";
 import { openExternal } from "../lib/openExternal";
 import { CheckboxField } from "../components/ui/FormControls";
 import { MiniTeam } from "../components/pokemon/MiniTeam";
@@ -124,6 +125,7 @@ export function Learn() {
   const archetypes = LEARN_CORE_ARCHETYPES[lang];
   const setPendingImport = useTeamBuilder((s) => s.setPendingImport);
   const [selectedGuide, setSelectedGuide] = useState<LearnGuide | null>(null);
+  const [regulationsOpen, setRegulationsOpen] = useState(false);
   const [glossaryQuery, setGlossaryQuery] = useState("");
   const [glossaryCategory, setGlossaryCategory] = useState<
     GlossaryCategory | "all"
@@ -411,6 +413,15 @@ export function Learn() {
               >
                 <Layers size={13} />
                 <span className="ml-1">{t("learn.see_cores")}</span>
+              </button>
+              <button
+                type="button"
+                className="btn-ghost border text-xs"
+                style={{ borderColor: "var(--border)" }}
+                onClick={() => setRegulationsOpen(true)}
+              >
+                <Shield size={13} />
+                <span className="ml-1">{t("learn.see_regulations")}</span>
               </button>
             </div>
             <div className="mt-5 flex flex-wrap gap-2 text-[10px]">
@@ -703,13 +714,17 @@ export function Learn() {
         <SectionTitle icon={<GraduationCap size={15} />} title={t("learn.tools_title")} hint={t("learn.tools_hint")} />
         <div className={cn("grid gap-2", isMobile ? "grid-cols-2" : "grid-cols-3 xl:grid-cols-6")}>
           <ToolButton icon={<Swords size={16} />} label={t("nav.team_builder")} onClick={() => navigate("/team-builder")} />
-          <ToolButton icon={<Calculator size={16} />} label={t("nav.damage_calc")} onClick={() => navigate("/damage-calc")} />
+          <ToolButton icon={<Calculator size={16} />} label={t("nav.calculator")} onClick={() => navigate("/calculator")} />
           <ToolButton icon={<Shield size={16} />} label={t("nav.dashboard")} onClick={() => navigate("/dashboard")} />
           <ToolButton icon={<Trophy size={16} />} label={t("nav.top_teams")} onClick={() => navigate("/top-teams")} />
           <ToolButton icon={<CalendarDays size={16} />} label={t("learn.calendar_hint")} onClick={() => navigate("/dashboard")} />
         </div>
       </section>
 
+      <RegulationsModal
+        open={regulationsOpen}
+        onClose={() => setRegulationsOpen(false)}
+      />
       <GuideModal guide={selectedGuide} onClose={() => setSelectedGuide(null)} />
     </div>
   );

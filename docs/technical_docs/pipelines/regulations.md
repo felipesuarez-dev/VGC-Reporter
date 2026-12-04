@@ -14,7 +14,8 @@ fuentes de torneos con decklists reales.
 | `champions-news.pokemon-home.com/en/json/list.json` | Índice de avisos. Se filtran `infoKind` 11 (temporada) y 12 (regulación). | TTL 1 h |
 | Artículo oficial de la regulación | Código (`M-C`), fechas UTC, nuevas Megas y link al roster elegible. | TTL 1 h |
 | Artículo oficial de la temporada | Nombre (`M-8`) y fechas del split. | TTL 1 h |
-| `web-view.app.pokemonchampions.jp/.../pokemon.html` | Lista oficial de especies elegibles (`const pokemons = [[id, ?, "Nombre"], ...]`). | TTL 1 h |
+| `web-view.app.pokemonchampions.jp/.../pokemon.html` | Lista oficial de especies elegibles (`const pokemons = [[id, ?, "Nombre"], ...]`). Solo especies base, **sin formas Mega**, con nombres oficiales (`Raichu (Alolan Form)`). | TTL 1 h |
+| `web-view.app.pokemonchampions.jp/.../item.html` | Objetos elegibles (`<p>・Choice Scarf</p>`), incluidas todas las Mega Piedras. Autoritativa: reemplaza la lista heredada. | TTL 1 h |
 | Labmaus `completed_tournaments` | Detección de una regulación aún no publicada por TPC. | Solo si no hay regulación activa. |
 | Labmaus `discover_teams` | Confirma que la regulación detectada tiene datos reales (≥1 decklist). | Solo en la detección por fuentes. |
 
@@ -81,6 +82,49 @@ para unir variantes como `Focus Sash` y `Focussash`, suma sus aportes ponderados
 y conserva el nombre con espacios para mostrar. La vista usa la misma ventana
 de temporada que Métricas; lo que no aparece en el top medido se muestra como
 `—`.
+
+## Nuevas especies y Megas
+
+El aviso oficial de cada regulación se parsea en `official_regulation_client.rs`:
+
+- `parse_new_species` lee la lista “newly appear … include the following” y
+  limpia viñetas, `<br>` y `<li>`; solo acepta nombres de especie.
+- `parse_new_megas` acepta `Mega <especie>` con forma X/Y/Z opcional y descarta
+  frases como “Mega Evolution only one time per battle”, “Mega Evolutions newly
+  allowed” o “Mega Stone”.
+- `dynamic_snapshot` usa esas listas para el set anunciado; si el roster oficial
+  todavía no existe, las especies anunciadas mantienen el set usable. Cuando el
+  roster se publica, reemplaza la lista provisional.
+- Si el aviso se actualiza después de la primera lectura, `apply_official`
+  vuelve a fusionar especies y Megas nuevas. Los sets futuros (M-E, M-F, …) no
+  necesitan código nuevo.
+
+### Normalización del roster oficial
+
+`official_to_showdown` (en `official_regulation_client.rs`) traduce cada nombre
+oficial al nombre Showdown que usa el resto de la app: regionales
+(`(Alolan Form)` → `-Alola`, `Galarian` → `-Galar`, `Hisuian` → `-Hisui`),
+Tauros de Paldea por raza, Rotom (`Rotom (Heat Rotom)` → `Rotom-Heat`),
+hembra/macho (`-F` o base), Gourgeist (`Jumbo` → `-Super`), Lycanroc,
+Toxtricity, Tatsugiri y Greninja (`Battle Bond` → `-Bond`). Una forma
+desconocida cae a la especie base y queda en `debug`. Sin esto no hay sprite ni
+lookup en la Pokédex, y el diff de especies nuevas marca como nuevas todas las
+formas regionales.
+
+### Megas y especies nuevas con roster oficial
+
+`official_species(roster, megas_anteriores, megas_anunciadas)` en
+`regulation_service.rs` reconstruye las Megas, porque el roster no las trae:
+conserva las Megas del set anterior cuya especie base sigue en el roster y suma
+las anunciadas (`Mega Heatran` → `Heatran-Mega`). Las Megas se agregan también a
+`species`, igual que en los sets estáticos, para que `DynamicRules` las valide.
+La detección de Mega es por segmento (`is_mega_form`): `Meganium` no es una
+Mega.
+
+`new_species_since` calcula las especies nuevas contra el set anterior por
+nombre canónico; una forma `Base-Sufijo` con sufijo de
+`OFFICIAL_FORM_SUFFIXES` cuenta como la especie base. Las Megas no entran en
+este diff (tienen su propia lista `new_megas`).
 
 ## Overrides avanzados
 

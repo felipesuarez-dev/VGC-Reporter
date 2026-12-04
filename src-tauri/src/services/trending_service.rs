@@ -431,9 +431,12 @@ fn to_domain(e: TrendingEntry) -> Option<TrendingPokemon> {
         sprite_url: primary_sprite_url(&canonical),
         sprite_fallback_url: fallback_sprite_url(&canonical),
         home_sprite_url: None,
-        change_percentage: e.score,
-        day1_percentage: e.prev_pct,
-        day2_percentage: e.curr_pct,
+        // The score is a momentum composite in percentage points; the day
+        // percentages are shares. Both are bounded so no UI ever renders a
+        // four-digit "percentage".
+        change_percentage: e.score.clamp(-100.0, 100.0),
+        day1_percentage: e.prev_pct.clamp(0.0, 100.0),
+        day2_percentage: e.curr_pct.clamp(0.0, 100.0),
     })
 }
 
@@ -630,6 +633,70 @@ mod tests {
             .find(|t| t.species == "Incineroar")
             .expect("incineroar should be in falling");
         assert!(incineroar.sprite_url.ends_with("/incineroar.png"));
+    }
+
+    #[test]
+    fn extreme_trending_values_are_clamped() {
+        let rise = to_domain(TrendingEntry {
+            display: "Sneasler".into(),
+            prev_pct: -5.0,
+            curr_pct: 150.0,
+            score: 250.0,
+            max_weight: 10.0,
+        })
+        .expect("rise");
+        assert_eq!(rise.change_percentage, 100.0);
+        assert_eq!(rise.day1_percentage, 0.0);
+        assert_eq!(rise.day2_percentage, 100.0);
+
+        let fall = to_domain(TrendingEntry {
+            display: "Incineroar".into(),
+            prev_pct: 120.0,
+            curr_pct: -10.0,
+            score: -250.0,
+            max_weight: 10.0,
+        })
+        .expect("fall");
+        assert_eq!(fall.change_percentage, -100.0);
+        assert_eq!(fall.day1_percentage, 100.0);
+        assert_eq!(fall.day2_percentage, 0.0);
+    }
+
+    #[test]
+    fn zero_to_hundred_rise_and_fall_stay_in_range() {
+        let filler: Vec<LabmausDiscoverTeam> =
+            (0..100).map(|_| team(&["999"], &["Filler"])).collect();
+        let sneasler: Vec<LabmausDiscoverTeam> =
+            (0..100).map(|_| team(&["900"], &["Sneasler"])).collect();
+        let empty = HashMap::new();
+
+        let rise = build_trending_report(&filler, &sneasler, "a", "b", &empty, 14);
+        let sne = rise
+            .rising
+            .iter()
+            .find(|t| t.species == "Sneasler")
+            .expect("sneasler rising");
+        assert!((0.0..=100.0).contains(&sne.day1_percentage));
+        assert!((0.0..=100.0).contains(&sne.day2_percentage));
+        assert!(
+            (-100.0..=100.0).contains(&sne.change_percentage),
+            "got {}",
+            sne.change_percentage
+        );
+
+        let fall = build_trending_report(&sneasler, &filler, "a", "b", &empty, 14);
+        let sne = fall
+            .falling
+            .iter()
+            .find(|t| t.species == "Sneasler")
+            .expect("sneasler falling");
+        assert!((0.0..=100.0).contains(&sne.day1_percentage));
+        assert!((0.0..=100.0).contains(&sne.day2_percentage));
+        assert!(
+            (-100.0..=100.0).contains(&sne.change_percentage),
+            "got {}",
+            sne.change_percentage
+        );
     }
 
     #[test]

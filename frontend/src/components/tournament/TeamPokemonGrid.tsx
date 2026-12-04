@@ -86,6 +86,11 @@ export function TeamPokemonGrid({ pokemon }: { pokemon: DecklistPokemon[] }) {
             content={
               <span className="block space-y-0.5">
                 <span className="block font-semibold">{entry.name}</span>
+                {entry.moves_estimated && (
+                  <span className="block text-[10px] italic" style={{ color: "var(--text-dim)" }}>
+                    {t("official.aggregate_set")}
+                  </span>
+                )}
                 {item && (
                   <span className="block">
                     {t("top_teams.item")}: {item}

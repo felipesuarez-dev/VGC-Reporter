@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { isAndroidApp } from "../../lib/platform";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { BookOpen } from "lucide-react";
+import { TabPanels } from "./TabPanels";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/cn";
 import { Titlebar } from "./Titlebar";
@@ -12,7 +14,8 @@ import { APP_VERSION, shortVersion } from "../../lib/version";
 import { useNavHistorySync } from "../../hooks/useNavHistorySync";
 import { useViewTabsSync } from "../../hooks/useViewTabsSync";
 import { useAutoUpdate } from "../../hooks/useAutoUpdate";
-import { NAV_SECTIONS } from "../../lib/navSections";
+import { useRegulationNotifications } from "../../hooks/useRegulationNotifications";
+import { NAV_GROUPS, NAV_SECTIONS } from "../../lib/navSections";
 import { PokemonDetailModal } from "../pokemon/PokemonDetailModal";
 import { UpdaterModal } from "./UpdaterModal";
 import { UpdaterErrorBanner } from "./UpdaterErrorBanner";
@@ -31,15 +34,20 @@ const SIDEBAR_COLLAPSED_WIDTH = 64;
 
 export function AppShell() {
   const { t } = useTranslation();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const docsMode = location.pathname.startsWith("/docs");
   const isMobile = useIsMobile();
   const android = isAndroidApp();
   useNavHistorySync();
   useViewTabsSync();
   useAutoUpdate(true);
+  useRegulationNotifications();
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
   const sidebarWidthPx = useUiStore((s) => s.sidebarWidthPx);
   const setSidebarWidthPx = useUiStore((s) => s.setSidebarWidthPx);
-  const mobileNavEnabled = useUiStore((s) => s.mobileNavEnabled);
+  const contentWidth = useUiStore((s) => s.contentWidth);
+  const mobileNavPlacement = useUiStore((s) => s.mobileNavPlacement);
   const [isResizing, setIsResizing] = useState(false);
   const [hoverHandle, setHoverHandle] = useState(false);
   const asideRef = useRef<HTMLElement>(null);
@@ -136,6 +144,7 @@ export function AppShell() {
           onClick={() => useUiStore.getState().setSidebarCollapsed(true)}
         />
       )}
+      {!docsMode && (
       <aside
         ref={asideRef}
         className={cn(
@@ -184,11 +193,11 @@ export function AppShell() {
           </div>
           {!collapsed && (
             <div className="min-w-0 flex-1 pr-1">
-              <div className="truncate text-[1.05rem] font-bold leading-tight tracking-tight">
+              <div className="truncate text-[14px] font-bold leading-tight tracking-tight">
                 {t("app.name")}
               </div>
               <div
-                className="mt-1 line-clamp-2 text-[10.5px] leading-snug"
+                className="mt-1 line-clamp-2 text-[10px] leading-snug"
                 style={{ color: "var(--text-muted)" }}
                 title={t("app.tagline")}
               >
@@ -199,51 +208,85 @@ export function AppShell() {
         </div>
 
         <nav className="flex-1 overflow-y-auto px-2.5 py-3">
-          <ul className="space-y-1">
-            {navItems.map((item) => (
-              <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  title={collapsed ? item.label : undefined}
-                  aria-label={collapsed ? item.label : undefined}
-                  onClick={isMobile ? () => useUiStore.getState().setSidebarCollapsed(true) : undefined}
-                  className={({ isActive }) =>
-                    cn(
-                      "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[0.82rem] font-medium transition-all duration-150",
-                      collapsed && "justify-center px-2",
-                      isActive
-                        ? "bg-[var(--accent-soft)] text-[var(--accent)] ring-1 ring-[var(--accent-soft)]"
-                        : "text-[var(--text-muted)] hover:bg-[var(--bg-elev-strong)] hover:text-[var(--text)]",
-                    )
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      <span
-                        className={cn(
-                          "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors",
-                          isActive
-                            ? "bg-[var(--accent)] text-[var(--bg)] shadow-[0_6px_16px_-8px_var(--accent)]"
-                            : "bg-[var(--bg-elev-strong)] text-[var(--text-muted)] group-hover:text-[var(--text)]",
-                        )}
+          {NAV_GROUPS.map((group, groupIndex) => {
+            const items = navItems.filter((item) => item.group === group.id);
+            if (items.length === 0) return null;
+            return (
+              <div
+                key={group.id}
+                className={cn(
+                  groupIndex > 0 && "mt-3",
+                  collapsed && groupIndex > 0 && "border-t pt-3",
+                )}
+                style={
+                  collapsed && groupIndex > 0
+                    ? { borderColor: "var(--border)" }
+                    : undefined
+                }
+              >
+                {!collapsed && (
+                  <div
+                    className="px-2 pb-1 text-[8.5px] font-bold uppercase tracking-[0.16em]"
+                    style={{ color: "var(--text-dim)" }}
+                  >
+                    {t(group.labelKey)}
+                  </div>
+                )}
+                <ul className="space-y-0.5">
+                  {items.map((item) => (
+                    <li key={item.to}>
+                      <NavLink
+                        to={item.to}
+                        title={item.label}
+                        aria-label={item.label}
+                        onClick={
+                          isMobile
+                            ? () => useUiStore.getState().setSidebarCollapsed(true)
+                            : undefined
+                        }
+                        className={({ isActive }) =>
+                          cn(
+                            "group flex h-[34px] items-center gap-2.5 rounded-lg px-2 text-[13px] font-medium leading-none transition-all duration-150",
+                            collapsed && "justify-center px-1.5",
+                            isActive
+                              ? "bg-[var(--accent-soft)] text-[var(--accent)] ring-1 ring-[var(--accent-soft)]"
+                              : "text-[var(--text-muted)] hover:bg-[var(--bg-elev-strong)] hover:text-[var(--text)]",
+                          )
+                        }
                       >
-                        <item.icon
-                          size={17}
-                          strokeWidth={1.9}
-                          aria-hidden
-                        />
-                      </span>
-                      {!collapsed && (
-                        <span className="min-w-0 whitespace-normal break-words leading-snug">
-                          {item.label}
-                        </span>
-                      )}
-                    </>
-                  )}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
+                        {({ isActive }) => (
+                          <>
+                            <span
+                              className={cn(
+                                "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors",
+                                isActive
+                                  ? "bg-[var(--accent)] text-[var(--bg)] shadow-[0_6px_16px_-8px_var(--accent)]"
+                                  : "bg-[var(--bg-elev-strong)] text-[var(--text-muted)] group-hover:text-[var(--text)]",
+                              )}
+                            >
+                              <item.icon
+                                size={15}
+                                strokeWidth={1.9}
+                                aria-hidden
+                              />
+                            </span>
+                            {!collapsed && (
+                              <span
+                                className="min-w-0 truncate leading-snug"
+                                title={item.label}
+                              >
+                                {item.label}
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </NavLink>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
         </nav>
 
         <div
@@ -255,6 +298,25 @@ export function AppShell() {
               : undefined,
           }}
         >
+          <button
+            type="button"
+            onClick={() => navigate("/docs")}
+            title={t("nav.docs")}
+            aria-label={t("nav.docs")}
+            className={cn(
+              "mb-2 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] font-medium transition-colors hover:bg-[var(--bg-elev-strong)]",
+              collapsed && "justify-center px-1",
+            )}
+            style={{ color: "var(--text-dim)" }}
+          >
+            <BookOpen size={13} />
+            {!collapsed && (
+              <>
+                <span className="truncate">{t("nav.docs")}</span>
+                <span className="ml-auto text-[10px]">↗</span>
+              </>
+            )}
+          </button>
           {collapsed ? (
             <div
               className="truncate text-center text-[10px] font-semibold"
@@ -268,16 +330,24 @@ export function AppShell() {
               className="rounded-xl px-3 py-2"
               style={{ backgroundColor: "var(--bg-elev-strong)" }}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className="text-[10px] uppercase tracking-wider"
-                  style={{ color: "var(--text-dim)" }}
-                >
-                  {t("app.version")}
-                </span>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div
+                    className="truncate text-[10px] font-semibold leading-tight"
+                    title={APP_VERSION}
+                  >
+                    v{APP_VERSION.replace("-beta", "")}
+                  </div>
+                  <div
+                    className="mt-0.5 text-[9px]"
+                    style={{ color: "var(--text-dim)" }}
+                  >
+                    PumaSoft
+                  </div>
+                </div>
                 {APP_VERSION.includes("beta") && (
                   <span
-                    className="rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide"
+                    className="shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide"
                     style={{
                       backgroundColor: "var(--accent-soft)",
                       color: "var(--accent)",
@@ -286,18 +356,6 @@ export function AppShell() {
                     beta
                   </span>
                 )}
-              </div>
-              <div
-                className="mt-0.5 break-all text-[10px] font-semibold leading-tight"
-                title={APP_VERSION}
-              >
-                {APP_VERSION}
-              </div>
-              <div
-                className="mt-0.5 text-[10px]"
-                style={{ color: "var(--text-muted)" }}
-              >
-                {t("app.by")} PumaSoft
               </div>
             </div>
           )}
@@ -332,12 +390,16 @@ export function AppShell() {
           </div>
         )}
       </aside>
+      )}
       <main
         id="app-main"
-        className="min-h-0 flex-1 overflow-y-auto"
+        className={cn(
+          "min-h-0 flex-1",
+          docsMode ? "overflow-hidden" : "overflow-y-auto",
+        )}
         style={{
-          paddingBottom: isMobile
-            ? mobileNavEnabled
+          paddingBottom: isMobile && !docsMode
+            ? mobileNavPlacement !== "titlebar"
               ? "calc(80px + env(safe-area-inset-bottom, 0px))"
               : "max(env(safe-area-inset-bottom, 0px), 0px)"
             : undefined,
@@ -349,8 +411,16 @@ export function AppShell() {
             : undefined,
         }}
       >
-        <div className="mx-auto max-w-7xl px-3 py-4 md:px-6 md:py-6">
-          <Outlet />
+        <div
+          className={
+            docsMode
+              ? "h-full min-h-0"
+              : contentWidth === "full"
+                ? "w-full px-3 py-4 md:px-4 md:py-5"
+                : "mx-auto max-w-7xl px-3 py-4 md:px-6 md:py-6"
+          }
+        >
+          <TabPanels />
         </div>
       </main>
       </div>
@@ -362,8 +432,8 @@ export function AppShell() {
       <UpdaterModal />
       <ExternalLinkDialog />
       <TypeLabModal />
-      <FloatingWidgetDock />
-      {android && <MobileNavDock />}
+      {!docsMode && <FloatingWidgetDock />}
+      {android && !docsMode && <MobileNavDock />}
     </div>
     </PlaybackProvider>
   );

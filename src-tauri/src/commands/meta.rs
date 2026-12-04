@@ -1,6 +1,6 @@
 use crate::domain::format::Format;
 use crate::domain::source_stats::SourceId;
-use crate::domain::usage_stats::MetaSnapshot;
+use crate::domain::usage_stats::{MetaOverview, MetaSnapshot};
 use crate::error::AppError;
 use crate::services::date_window::optional_range;
 use crate::state::AppState;
@@ -23,4 +23,21 @@ pub async fn get_meta_stats(
     let count = tournament_count.map(|n| n as usize);
     let range = optional_range(from, to)?;
     state.meta.get_meta(format, count, source, range).await
+}
+
+/// One call for the Meta page: merged snapshot plus one unmerged view per
+/// source (usage and cores), with the real analyzed date range.
+#[tauri::command]
+#[tracing::instrument(skip_all, err(Debug))]
+pub async fn get_meta_overview(
+    state: State<'_, AppState>,
+    format: Format,
+    tournament_count: Option<u32>,
+    source: Option<SourceId>,
+    from: Option<String>,
+    to: Option<String>,
+) -> Result<MetaOverview, AppError> {
+    let count = tournament_count.map(|n| n as usize);
+    let range = optional_range(from, to)?;
+    state.meta.overview(format, count, source, range).await
 }

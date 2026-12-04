@@ -20,30 +20,250 @@ import { NAV_SECTIONS, sectionForPath } from "../../lib/navSections";
 import { cn } from "../../lib/cn";
 
 /**
+ * Sheet with the open views and the quick sections. Shared by the floating
+ * dock and the titlebar placement, so turning the floating navigation off
+ * moves the same controls into the navbar instead of hiding them.
+ */
+export function MobileViewsSheet({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const location = useLocation();
+  const views = useViewTabsStore((s) => s.views);
+  const activeId = useViewTabsStore((s) => s.activeId);
+  const { activate, create, close, openSection } = useViewTabActions();
+  useModalBack(open, onClose);
+
+  if (!open) return null;
+
+  const selectView = (id: string) => {
+    activate(id);
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-[80]">
+      <div
+        className="nav-scrim absolute inset-0 bg-black/60"
+        onClick={onClose}
+      />
+      <div
+        className="nav-sheet absolute inset-x-2 bottom-2 flex max-h-[78vh] flex-col overflow-hidden rounded-3xl border shadow-2xl"
+        style={{
+          backgroundColor: "var(--bg-elev)",
+          borderColor: "var(--border)",
+          paddingBottom: "env(safe-area-inset-bottom, 0px)",
+        }}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("mobile_nav.open_views")}
+      >
+        <div
+          className="mx-auto mt-2 h-1 w-10 rounded-full"
+          style={{ backgroundColor: "var(--border)" }}
+        />
+        <header className="flex items-start justify-between gap-2 px-4 pb-2 pt-2">
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold">{t("mobile_nav.open_views")}</h2>
+            <p
+              className="mt-0.5 text-[10px]"
+              style={{ color: "var(--text-dim)" }}
+            >
+              {t("mobile_nav.open_views_hint")}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border"
+            style={{
+              borderColor: "var(--border)",
+              color: "var(--text-muted)",
+            }}
+            aria-label={t("common.close")}
+          >
+            <X size={15} />
+          </button>
+        </header>
+
+        <div className="modal-scroll min-h-0 flex-1 overflow-y-auto px-3 pb-4">
+          <ul className="space-y-1.5">
+            {views.map((view) => {
+              const section = sectionForPath(view.path);
+              const Icon = section?.icon ?? Layers;
+              const active = view.id === activeId;
+              return (
+                <li key={view.id}>
+                  <div
+                    className="flex items-center gap-2 rounded-xl border p-2"
+                    style={{
+                      borderColor: active ? "var(--accent)" : "var(--border)",
+                      backgroundColor: active
+                        ? "color-mix(in srgb, var(--accent) 8%, transparent)"
+                        : "var(--bg)",
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => selectView(view.id)}
+                      className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                    >
+                      <span
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+                        style={{
+                          backgroundColor: "var(--accent-soft)",
+                          color: "var(--accent)",
+                        }}
+                      >
+                        <Icon size={15} />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-[11px] font-bold">
+                          {t(view.labelKey)}
+                        </span>
+                        <span
+                          className="block truncate text-[9px]"
+                          style={{ color: "var(--text-dim)" }}
+                        >
+                          {view.path}
+                        </span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => close(view.id)}
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
+                      style={{ color: "var(--text-dim)" }}
+                      aria-label={t("mobile_nav.close_view")}
+                    >
+                      <X size={13} />
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          <button
+            type="button"
+            onClick={() => {
+              create();
+              onClose();
+            }}
+            className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed py-2 text-[11px] font-bold"
+            style={{
+              borderColor: "color-mix(in srgb, var(--accent) 45%, transparent)",
+              backgroundColor: "color-mix(in srgb, var(--accent) 6%, transparent)",
+              color: "var(--accent)",
+            }}
+          >
+            <Plus size={14} />
+            {t("mobile_nav.new_view")}
+          </button>
+
+          <p
+            className="mb-1.5 mt-4 text-[9px] font-bold uppercase tracking-[0.14em]"
+            style={{ color: "var(--text-dim)" }}
+          >
+            {t("mobile_nav.open_section")}
+          </p>
+          <div className="grid grid-cols-3 gap-1.5">
+            {NAV_SECTIONS.map((section) => {
+              const Icon = section.icon;
+              const active =
+                sectionForPath(location.pathname)?.to === section.to;
+              return (
+                <button
+                  key={section.to}
+                  type="button"
+                  onClick={() => {
+                    openSection(section.to, section.labelKey);
+                    onClose();
+                  }}
+                  className="flex flex-col items-center gap-1 rounded-xl border px-1 py-2.5 text-[9px] font-bold transition-colors"
+                  style={{
+                    borderColor: active ? "var(--accent)" : "var(--border)",
+                    backgroundColor: active
+                      ? "color-mix(in srgb, var(--accent) 8%, transparent)"
+                      : "var(--bg)",
+                    color: active ? "var(--text)" : "var(--text-muted)",
+                  }}
+                >
+                  <Icon size={17} style={{ color: "var(--accent)" }} />
+                  <span className="truncate">{t(section.labelKey)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Trigger for the titlebar placement: opens the same sheet as the dock. */
+export function MobileNavButton() {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const views = useViewTabsStore((s) => s.views);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label={t("mobile_nav.open_views")}
+        title={t("mobile_nav.open_views")}
+        className="relative flex h-10 w-8 shrink-0 items-center justify-center rounded-lg hover:bg-[var(--bg-elev-strong)]"
+        style={{ color: "var(--text)" }}
+      >
+        <Layers size={19} />
+        <span
+          className="absolute right-0 top-1 flex h-[13px] min-w-[13px] items-center justify-center rounded-full px-[3px] text-[8px] font-bold"
+          style={{
+            backgroundColor: "var(--accent)",
+            color: "var(--accent-contrast, #171102)",
+          }}
+        >
+          {views.length}
+        </span>
+      </button>
+      <MobileViewsSheet open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+/**
  * Floating navigation for mobile: history arrows, search and the list of open
  * views — the hybrid "open views + quick accesses" model approved in the
- * mockup. It can sit fixed at the bottom or be dragged anywhere; there is
- * deliberately no corner variant. When enabled, the topbar drops its own
- * back/forward/search controls to avoid duplication.
+ * mockup. It can sit fixed at the bottom or be dragged anywhere. In
+ * `titlebar` placement it renders nothing: the same controls live in the
+ * navbar (`MobileNavButton`).
+ *
+ * Its size follows `mobileNavScale` and never the font size setting, so the
+ * touch targets stay predictable.
  */
 export function MobileNavDock() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const location = useLocation();
-  const enabled = useUiStore((s) => s.mobileNavEnabled);
   const placement = useUiStore((s) => s.mobileNavPlacement);
+  const scalePercent = useUiStore((s) => s.mobileNavScale);
   const position = useUiStore((s) => s.mobileNavPosition);
   const setPosition = useUiStore((s) => s.setMobileNavPosition);
   const entries = useNavHistoryStore((s) => s.entries);
   const index = useNavHistoryStore((s) => s.index);
   const views = useViewTabsStore((s) => s.views);
-  const activeId = useViewTabsStore((s) => s.activeId);
-  const { activate, create, close, openSection } = useViewTabActions();
+  const { create } = useViewTabActions();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [dragPosition, setDragPosition] = useState<{ x: number; y: number } | null>(
-    null,
-  );
+  const [dragPosition, setDragPosition] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
   const dockRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{
     dx: number;
@@ -51,9 +271,12 @@ export function MobileNavDock() {
     width: number;
     height: number;
   } | null>(null);
-  useModalBack(sheetOpen, () => setSheetOpen(false));
 
-  if (!enabled) return null;
+  if (placement === "titlebar") return null;
+
+  const scale = Math.min(1.2, Math.max(0.9, scalePercent / 100));
+  const control = Math.round(36 * scale);
+  const iconSize = Math.round(17 * scale);
 
   const canBack = index > 0;
   const canForward = index >= 0 && index < entries.length - 1;
@@ -99,15 +322,6 @@ export function MobileNavDock() {
     event.currentTarget.releasePointerCapture(event.pointerId);
   };
 
-  const selectView = (id: string) => {
-    activate(id);
-    setSheetOpen(false);
-  };
-
-  const handleCloseView = (id: string) => {
-    close(id);
-  };
-
   const dockStyle: React.CSSProperties =
     effectivePosition != null
       ? {
@@ -144,43 +358,57 @@ export function MobileNavDock() {
           type="button"
           onClick={() => navigate(-1)}
           disabled={!canBack}
-          className="flex h-[36px] w-[36px] items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-elev-strong)] disabled:opacity-30"
-          style={{ color: "var(--text-muted)" }}
+          className="flex items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-elev-strong)] disabled:opacity-30"
+          style={{
+            color: "var(--text-muted)",
+            width: control,
+            height: control,
+          }}
           aria-label={t("titlebar.back")}
         >
-          <ChevronLeft size={17} />
+          <ChevronLeft size={iconSize} />
         </button>
         <button
           type="button"
           onClick={() => navigate(1)}
           disabled={!canForward}
-          className="flex h-[36px] w-[36px] items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-elev-strong)] disabled:opacity-30"
-          style={{ color: "var(--text-muted)" }}
+          className="flex items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-elev-strong)] disabled:opacity-30"
+          style={{
+            color: "var(--text-muted)",
+            width: control,
+            height: control,
+          }}
           aria-label={t("titlebar.forward")}
         >
-          <ChevronRight size={17} />
+          <ChevronRight size={iconSize} />
         </button>
         <button
           type="button"
           onClick={() => useSearchStore.getState().setOpen(true)}
-          className="flex h-[36px] w-[36px] items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-elev-strong)]"
-          style={{ color: "var(--text-muted)" }}
+          className="flex items-center justify-center rounded-full transition-colors hover:bg-[var(--bg-elev-strong)]"
+          style={{
+            color: "var(--text-muted)",
+            width: control,
+            height: control,
+          }}
           aria-label={t("titlebar.search")}
         >
-          <Search size={16} />
+          <Search size={iconSize - 1} />
         </button>
         <button
           type="button"
           onClick={create}
-          className="flex h-[36px] w-[36px] items-center justify-center rounded-full border border-dashed transition-colors hover:bg-[var(--accent-soft)]"
+          className="flex items-center justify-center rounded-full border border-dashed transition-colors hover:bg-[var(--accent-soft)]"
           style={{
             borderColor: "color-mix(in srgb, var(--accent) 45%, transparent)",
             color: "var(--accent)",
+            width: control,
+            height: control,
           }}
           aria-label={t("tabs.new")}
           title={t("tabs.new_hint")}
         >
-          <Plus size={16} />
+          <Plus size={iconSize - 1} />
         </button>
         <span
           className="mx-[2px] h-[16px] w-px shrink-0"
@@ -189,14 +417,15 @@ export function MobileNavDock() {
         <button
           type="button"
           onClick={() => setSheetOpen(true)}
-          className="relative flex h-[36px] items-center gap-[3px] rounded-full px-[8px] transition-colors"
+          className="relative flex items-center gap-[3px] rounded-full px-[8px] transition-colors"
           style={{
             backgroundColor: "var(--accent-soft)",
             color: "var(--accent)",
+            height: control,
           }}
           aria-label={t("mobile_nav.open_views")}
         >
-          <Layers size={16} className="shrink-0" />
+          <Layers size={iconSize - 1} className="shrink-0" />
           <span
             className="flex h-[14px] min-w-[14px] shrink-0 items-center justify-center rounded-full px-[3px] text-[8px] font-bold"
             style={{
@@ -224,151 +453,10 @@ export function MobileNavDock() {
         )}
       </div>
 
-      {sheetOpen && (
-        <div className="fixed inset-0 z-[80]">
-          <div
-            className="nav-scrim absolute inset-0 bg-black/60"
-            onClick={() => setSheetOpen(false)}
-          />
-          <div
-            className="nav-sheet absolute inset-x-2 bottom-2 flex max-h-[78vh] flex-col overflow-hidden rounded-3xl border shadow-2xl"
-            style={{
-              backgroundColor: "var(--bg-elev)",
-              borderColor: "var(--border)",
-              paddingBottom: "env(safe-area-inset-bottom, 0px)",
-            }}
-            role="dialog"
-            aria-modal="true"
-            aria-label={t("mobile_nav.open_views")}
-          >
-            <div className="mx-auto mt-2 h-1 w-10 rounded-full" style={{ backgroundColor: "var(--border)" }} />
-            <header className="flex items-start justify-between gap-2 px-4 pb-2 pt-2">
-              <div className="min-w-0">
-                <h2 className="text-sm font-bold">{t("mobile_nav.open_views")}</h2>
-                <p className="mt-0.5 text-[10px]" style={{ color: "var(--text-dim)" }}>
-                  {t("mobile_nav.open_views_hint")}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSheetOpen(false)}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border"
-                style={{
-                  borderColor: "var(--border)",
-                  color: "var(--text-muted)",
-                }}
-                aria-label={t("common.close")}
-              >
-                <X size={15} />
-              </button>
-            </header>
-
-            <div className="modal-scroll min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-              <ul className="space-y-1.5">
-                {views.map((view) => {
-                  const section = sectionForPath(view.path);
-                  const Icon = section?.icon ?? Layers;
-                  const active = view.id === activeId;
-                  return (
-                    <li key={view.id}>
-                      <div
-                        className="flex items-center gap-2 rounded-xl border p-2"
-                        style={{
-                          borderColor: active ? "var(--accent)" : "var(--border)",
-                          backgroundColor: active
-                            ? "color-mix(in srgb, var(--accent) 8%, transparent)"
-                            : "var(--bg)",
-                        }}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => selectView(view.id)}
-                          className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                        >
-                          <span
-                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
-                            style={{
-                              backgroundColor: "var(--accent-soft)",
-                              color: "var(--accent)",
-                            }}
-                          >
-                            <Icon size={15} />
-                          </span>
-                          <span className="min-w-0">
-                            <span className="block truncate text-[11px] font-bold">
-                              {t(view.labelKey)}
-                            </span>
-                            <span
-                              className="block truncate text-[9px]"
-                              style={{ color: "var(--text-dim)" }}
-                            >
-                              {view.path}
-                            </span>
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleCloseView(view.id)}
-                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
-                          style={{ color: "var(--text-dim)" }}
-                          aria-label={t("mobile_nav.close_view")}
-                        >
-                          <X size={13} />
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-
-              <button
-                type="button"
-                onClick={create}
-                className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed py-2 text-[11px] font-bold"
-                style={{
-                  borderColor: "color-mix(in srgb, var(--accent) 45%, transparent)",
-                  backgroundColor: "color-mix(in srgb, var(--accent) 6%, transparent)",
-                  color: "var(--accent)",
-                }}
-              >
-                <Plus size={14} />
-                {t("mobile_nav.new_view")}
-              </button>
-
-              <p
-                className="mb-1.5 mt-4 text-[9px] font-bold uppercase tracking-[0.14em]"
-                style={{ color: "var(--text-dim)" }}
-              >
-                {t("mobile_nav.open_section")}
-              </p>
-              <div className="grid grid-cols-3 gap-1.5">
-                {NAV_SECTIONS.map((section) => {
-                  const Icon = section.icon;
-                  const active = sectionForPath(location.pathname)?.to === section.to;
-                  return (
-                    <button
-                      key={section.to}
-                      type="button"
-                      onClick={() => openSection(section.to, section.labelKey)}
-                      className="flex flex-col items-center gap-1 rounded-xl border px-1 py-2.5 text-[9px] font-bold transition-colors"
-                      style={{
-                        borderColor: active ? "var(--accent)" : "var(--border)",
-                        backgroundColor: active
-                          ? "color-mix(in srgb, var(--accent) 8%, transparent)"
-                          : "var(--bg)",
-                        color: active ? "var(--text)" : "var(--text-muted)",
-                      }}
-                    >
-                      <Icon size={17} style={{ color: "var(--accent)" }} />
-                      <span className="truncate">{t(section.labelKey)}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <MobileViewsSheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+      />
     </>
   );
 }

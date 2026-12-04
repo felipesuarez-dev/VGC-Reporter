@@ -30,9 +30,11 @@ import { ItemSprite } from "../items/ItemSprite";
 import { EntityUsers } from "../info/EntityUsers";
 import { buildEntityUsers, type EntityUser } from "../../lib/entityUsers";
 import { prettifyItemName } from "../../lib/labels";
-import { formatDate, formatDateTime } from "../../lib/formatDate";
-import { dataDay, regulationStatusAt } from "../../lib/regulations";
+import { isMegaForm, regulationStatusAt } from "../../lib/regulations";
+import { DateModelCard } from "./DateModelCard";
+import { UpcomingRegulationCard } from "./UpcomingRegulationCard";
 import { PanelBoard, type PanelBoardItem } from "../layout/PanelBoard";
+import { ToggleSwitch } from "../ui/FormControls";
 import {
   REGULATION_PANEL_IDS,
   useDashboardStore,
@@ -62,15 +64,17 @@ export function RegulationInfoView({ format, info }: Props) {
   const resetRegulationLayout = useDashboardStore(
     (s) => s.resetRegulationLayout,
   );
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [speciesQuery, setSpeciesQuery] = useState("");
   const [itemQuery, setItemQuery] = useState("");
   const [visibleSpecies, setVisibleSpecies] = useState(INITIAL_SPECIES);
   const [showAllItems, setShowAllItems] = useState(false);
   const [speciesSort, setSpeciesSort] = useState<UsageSort>("usage");
   const [itemSort, setItemSort] = useState<UsageSort>("usage");
+  const [onlyNew, setOnlyNew] = useState(true);
 
   useEffect(() => {
+    setOnlyNew(true);
     setSpeciesQuery("");
     setItemQuery("");
     setVisibleSpecies(INITIAL_SPECIES);
@@ -125,9 +129,17 @@ export function RegulationInfoView({ format, info }: Props) {
   }, [allowedSpecies.data, byId]);
 
   const megas = useMemo(
-    () => entries.filter((entry) => /mega/i.test(entry.name)),
+    () => entries.filter((entry) => isMegaForm(entry.name)),
     [entries],
   );
+
+  const newSpecies = useMemo(
+    () => new Set((info?.new_species ?? []).map(canonicalSpeciesId)),
+    [info?.new_species],
+  );
+  // Only offer the filter when the set really adds species; otherwise it
+  // would hide the whole roster.
+  const showOnlyNew = onlyNew && newSpecies.size > 0;
 
   const query = speciesQuery.trim().toLowerCase();
   const usageBySpecies = useMemo(() => {
@@ -157,7 +169,9 @@ export function RegulationInfoView({ format, info }: Props) {
     [meta.data],
   );
   const filtered = entries.filter(
-    (entry) => !query || entry.name.toLowerCase().includes(query),
+    (entry) =>
+      (!query || entry.name.toLowerCase().includes(query)) &&
+      (!showOnlyNew || newSpecies.has(canonicalSpeciesId(entry.name))),
   );
   const sortedSpecies = [...filtered].sort((a, b) => {
     if (speciesSort === "alphabetical") return a.name.localeCompare(b.name);
@@ -200,23 +214,6 @@ export function RegulationInfoView({ format, info }: Props) {
   }
 
   const status = regulationStatusAt(info);
-  const season =
-    info.active_season ?? info.seasons[info.seasons.length - 1] ?? null;
-  const seasonStart = season?.start_at ?? info.start_at;
-  const seasonEnd = season?.end_at ?? info.end_at;
-  const seasonRange = season
-    ? `${formatDateTime(seasonStart, i18n.language)} → ${formatDateTime(
-        seasonEnd,
-        i18n.language,
-      )}`
-    : null;
-  const regulationRange = `${formatDateTime(info.start_at, i18n.language)} → ${
-    info.end_at
-      ? formatDateTime(info.end_at, i18n.language)
-      : t("feed.ongoing")
-  }`;
-  const dataFrom = dataDay(seasonStart, "start");
-  const dataTo = dataDay(seasonEnd, "end");
   const sourceValidated = info.warnings.find(
     (warning) => warning.kind === "source_validated",
   );
@@ -282,33 +279,17 @@ export function RegulationInfoView({ format, info }: Props) {
             <h2 className="mt-2 text-2xl font-bold" style={{ color: "var(--text)" }}>
               {t("regulations.set_label", { code: info.code })}
             </h2>
-            <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
-              {season
-                ? `${t("feed.season")} ${season.name}${seasonRange ? ` · ${seasonRange}` : ""}`
-                : t("feed.no_season")}
-            </p>
-            {dataFrom && (
-              <p
-                className="mt-1 flex flex-wrap items-center gap-1 text-[11px]"
-                style={{ color: "var(--text-dim)" }}
-                title={t("feed.data_days_hint")}
-              >
-                <CalendarDays size={12} />
-                {t("feed.data_days", {
-                  from: formatDate(dataFrom, i18n.language),
-                  to: dataTo
-                    ? formatDate(dataTo, i18n.language)
-                    : t("feed.ongoing"),
-                })}
-              </p>
-            )}
-            <p
-              className="mt-2 flex flex-wrap items-center gap-2 text-xs"
-              style={{ color: "var(--text-muted)" }}
-            >
-              <CalendarDays size={14} />
-              <span>{t("feed.regulation_dates")}: {regulationRange}</span>
-            </p>
+            <div className="mt-1.5">
+              <DateModelCard
+                info={info}
+                dataRange={
+                  meta.data
+                    ? { from: meta.data.from_date, to: meta.data.to_date }
+                    : null
+                }
+                variant="full"
+              />
+            </div>
           </div>
 
           <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:grid-cols-4">
@@ -374,6 +355,8 @@ export function RegulationInfoView({ format, info }: Props) {
         </div>
       </header>
 
+      <UpcomingRegulationCard current={info} />
+
       <PanelBoard
         rows={regulationRows}
         panelIds={REGULATION_PANEL_IDS}
@@ -399,6 +382,18 @@ export function RegulationInfoView({ format, info }: Props) {
             </div>
             <SortTabs value={speciesSort} onChange={setSpeciesSort} />
           </div>
+          {newSpecies.size > 0 && (
+            <ToggleSwitch
+              checked={onlyNew}
+              onChange={(value) => {
+                setOnlyNew(value);
+                setVisibleSpecies(INITIAL_SPECIES);
+              }}
+              label={t("feed.only_new_species", { count: newSpecies.size })}
+              hint={t("feed.only_new_species_hint")}
+              className="mb-3"
+            />
+          )}
           <div className="relative mb-3 w-full">
             <Search
               size={13}

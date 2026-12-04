@@ -1,7 +1,8 @@
 use crate::adapters::official_stream_client::{DEFAULT_LIVE_SCREENS, LEGACY_INDER_LIVE};
 use crate::domain::format::Format;
 use crate::domain::regulation::{
-    LiveStreamScreen, OfficialLiveStream, RegulationInfo, RegulationNewsItem, RegulationSyncStatus,
+    LiveStreamScreen, OfficialLiveStream, RegulationChange, RegulationInfo, RegulationNewsItem,
+    RegulationSyncStatus,
 };
 use crate::error::AppError;
 use crate::services::regulations::rules_for_code;
@@ -30,6 +31,21 @@ pub async fn get_regulation_status(
 ) -> Result<RegulationSyncStatus, AppError> {
     state.regulations.ensure_fresh(false).await?;
     Ok(state.regulations.status())
+}
+
+/// Exact next catalog change (a regulation starts). The frontend schedules a
+/// refetch a few seconds after it so the switch never waits for the hourly
+/// poll.
+#[tauri::command]
+#[tracing::instrument(skip_all, err(Debug))]
+pub async fn get_regulation_transition(
+    state: State<'_, AppState>,
+) -> Result<Option<RegulationChange>, AppError> {
+    state.regulations.ensure_fresh(false).await?;
+    Ok(crate::domain::regulation::next_transition(
+        &state.regulations.infos(),
+        chrono::Utc::now(),
+    ))
 }
 
 #[tauri::command]

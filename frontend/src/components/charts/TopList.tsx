@@ -6,6 +6,7 @@ import type { EntityUser } from "../../lib/entityUsers";
 interface TopListItem {
   name: string;
   usage_percent: number;
+  win_rate?: number | null;
 }
 
 interface Props {
@@ -55,10 +56,25 @@ export function TopList({
                 </span>
               )}
               <span
-                className="shrink-0 tabular-nums"
+                className="shrink-0 text-right tabular-nums"
                 style={{ color: "var(--accent)" }}
               >
                 {(item.usage_percent ?? 0).toFixed(1)}%
+                {item.win_rate != null && (
+                  <span
+                    className="ml-1 text-[9px]"
+                    style={{
+                      color:
+                        item.win_rate >= 51
+                          ? "var(--success, #22c55e)"
+                          : item.win_rate <= 49
+                            ? "var(--danger, #ef4444)"
+                            : "var(--text-dim)",
+                    }}
+                  >
+                    WR {item.win_rate.toFixed(1)}
+                  </span>
+                )}
               </span>
             </div>
             <div

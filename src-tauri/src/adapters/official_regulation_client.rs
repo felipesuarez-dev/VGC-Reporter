@@ -68,7 +68,12 @@ pub struct OfficialRegulation {
     pub start_at: DateTime<Utc>,
     pub end_at: DateTime<Utc>,
     pub new_megas: Vec<String>,
-    pub roster_url: String,
+    /// Species the notice says will newly appear, in publication order.
+    pub new_species: Vec<String>,
+    pub roster_url: Option<String>,
+    /// Official "Eligible Held Items" page. It lists every legal item,
+    /// including each Mega Stone, so it is authoritative once published.
+    pub items_url: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -95,7 +100,7 @@ impl OfficialRegulationClient {
     pub async fn discover(
         &self,
         force: bool,
-    ) -> Result<(Option<OfficialRegulation>, Option<OfficialSeason>), AppError> {
+    ) -> Result<(Vec<OfficialRegulation>, Option<OfficialSeason>), AppError> {
         let ttl = if force {
             0
         } else {
@@ -105,13 +110,17 @@ impl OfficialRegulationClient {
         let list: NewsList = serde_json::from_slice(&bytes)?;
         let host = NEWS_HOST;
 
-        let latest_reg = list
+        let mut regulation_candidates: Vec<_> = list
             .data
             .iter()
             .filter(|n| n.kind() == 12)
             .filter(|n| regex_code(&n.title).is_some())
-            .max_by_key(|n| n.published())
-            .cloned();
+            .cloned()
+            .collect();
+        // Newest first: a freshly announced set may be a preview whose full
+        // details are not published yet, so the one in force has to win.
+        regulation_candidates.sort_by_key(|n| std::cmp::Reverse(n.published()));
+        regulation_candidates.truncate(3);
         let latest_season = list
             .data
             .iter()
@@ -120,15 +129,35 @@ impl OfficialRegulationClient {
             .max_by_key(|n| n.published())
             .cloned();
 
-        let regulation = match latest_reg {
-            Some(item) => {
-                let url = absolute(host, &item.link);
-                let html = self.http.get_cached(&url, ttl).await?;
-                let text = String::from_utf8_lossy(&html);
-                Some(parse_regulation(&text)?)
+        let now = Utc::now();
+        let mut regulations: Vec<OfficialRegulation> = Vec::new();
+        for item in regulation_candidates {
+            let url = absolute(host, &item.link);
+            let html = match self.http.get_cached(&url, ttl).await {
+                Ok(html) => html,
+                Err(error) => {
+                    tracing::warn!(url = %url, error = ?error, "official regulation article unavailable");
+                    continue;
+                }
+            };
+            let text = String::from_utf8_lossy(&html);
+            match parse_regulation(&text) {
+                Ok(parsed) => {
+                    let in_force = parsed.start_at <= now && now < parsed.end_at;
+                    regulations.push(parsed);
+                    if in_force {
+                        break;
+                    }
+                }
+                Err(error) => {
+                    tracing::warn!(url = %url, error = ?error, "official regulation article could not be parsed");
+                }
             }
-            None => None,
-        };
+        }
+        // Every recent regulation stays in the catalog: the one in force and
+        // the announced one, which the UI can show as upcoming before it
+        // starts. Newest first.
+        regulations.sort_by_key(|reg| std::cmp::Reverse(reg.start_at));
         let season = match latest_season {
             Some(item) => {
                 let url = absolute(host, &item.link);
@@ -138,7 +167,7 @@ impl OfficialRegulationClient {
             }
             None => None,
         };
-        Ok((regulation, season))
+        Ok((regulations, season))
     }
 
     /// Official news feed used by the Dashboard regulation view. The list is
@@ -171,6 +200,17 @@ impl OfficialRegulationClient {
         let bytes = self.http.get_cached(url, ttl).await?;
         let text = String::from_utf8_lossy(&bytes);
         parse_roster(&text)
+    }
+
+    pub async fn items(&self, url: &str, force: bool) -> Result<Vec<String>, AppError> {
+        let ttl = if force {
+            0
+        } else {
+            config::TTL_REGULATION_OFFICIAL
+        };
+        let bytes = self.http.get_cached(url, ttl).await?;
+        let text = String::from_utf8_lossy(&bytes);
+        parse_items(&text)
     }
 }
 
@@ -223,15 +263,20 @@ fn parse_regulation(html: &str) -> Result<OfficialRegulation, AppError> {
     let label = format!("Regulation {code}");
     let (start_at, end_at) = parse_dates(html)?;
     let new_megas = parse_new_megas(html);
-    let roster_url = parse_roster_url(html)
-        .ok_or_else(|| AppError::Validation("official roster link missing".into()))?;
+    let new_species = parse_new_species(html);
+    // A freshly announced set may be a preview without the eligible roster
+    // link yet; that must not be an error.
+    let roster_url = parse_roster_url(html);
+    let items_url = parse_items_url(html);
     Ok(OfficialRegulation {
         code,
         label,
         start_at,
         end_at,
         new_megas,
+        new_species,
         roster_url,
+        items_url,
     })
 }
 
@@ -299,23 +344,152 @@ fn parse_dates(html: &str) -> Result<(DateTime<Utc>, DateTime<Utc>), AppError> {
     Ok((dates[0], dates[1]))
 }
 
+/// Extracts the Mega Evolutions named in an official regulation notice.
+///
+/// The notice mixes real names (`Mega Heatran`) with prose such as “Mega
+/// Evolution only one time per battle” or “Mega Evolutions newly allowed…”. A
+/// greedy `*` around the species token used to swallow those sentences and the
+/// UI listed them as if they were new Megas. The species pattern is now one
+/// token plus an optional X/Y/Z form, and common prose phrases are rejected.
 fn parse_new_megas(html: &str) -> Vec<String> {
-    let re = Regex::new(r"(?i)Mega\s+[A-Z][A-Za-z' -]*(?:\s+Z)?")
+    let re = Regex::new(r"(?i)Mega\s+[A-Z][A-Za-z'’.\-]*(?:\s+(?-i:[XYZ])\b)?")
         .ok()
         .unwrap();
     let mut out: Vec<String> = re
         .find_iter(html)
-        .map(|m| m.as_str().trim().to_string())
-        .filter(|m| {
-            !matches!(
-                m.to_ascii_lowercase().as_str(),
-                "mega evolution" | "mega evolutions" | "mega stone" | "mega stones"
-            )
-        })
+        .map(|m| m.as_str().split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|m| !is_mega_prose(m))
         .collect();
     out.sort();
     out.dedup();
     out
+}
+
+fn is_mega_prose(value: &str) -> bool {
+    let normalized = value
+        .trim()
+        .trim_end_matches(['.', ',', ';', ':'])
+        .to_ascii_lowercase();
+    matches!(
+        normalized.as_str(),
+        "mega evolution"
+            | "mega evolutions"
+            | "mega evolve"
+            | "mega evolves"
+            | "mega evolving"
+            | "mega stone"
+            | "mega stones"
+            | "mega energy"
+            | "mega ring"
+            | "mega bracelet"
+            | "mega keystone"
+            | "mega kick"
+            | "mega punch"
+            | "mega drain"
+            | "mega horn"
+    )
+}
+
+/// Species announced for a set whose official roster is not published yet.
+/// The notice lists them after “newly appear … include the following”; this
+/// parser keeps the catalog dynamic instead of hardcoding each new set.
+fn parse_new_species(html: &str) -> Vec<String> {
+    let lower = html.to_ascii_lowercase();
+    let Some(intro) = lower.find("newly appear") else {
+        return Vec::new();
+    };
+    let rest = &html[intro..];
+    let lower_rest = &lower[intro..];
+    let start = lower_rest
+        .find("include the following")
+        .map(|at| at + "include the following".len())
+        .unwrap_or(0);
+    let section = &rest[start..];
+    let lower_section = section.to_ascii_lowercase();
+    let end = ["<h1", "<h2", "<h3", "<h4", "</article"]
+        .iter()
+        .filter_map(|tag| lower_section.find(tag))
+        .min()
+        .unwrap_or(section.len().min(4000));
+    let tag = Regex::new(r"(?i)<[^>]+>").unwrap();
+    let text = tag.replace_all(&section[..end], "\n");
+    let mut out: Vec<String> = Vec::new();
+    for line in text.lines() {
+        for candidate in line.split([',', ';']) {
+            if let Some(name) = clean_new_species(candidate) {
+                if !out
+                    .iter()
+                    .any(|existing| existing.eq_ignore_ascii_case(&name))
+                {
+                    out.push(name);
+                }
+            }
+        }
+    }
+    out
+}
+
+fn clean_new_species(value: &str) -> Option<String> {
+    let mut value = value.trim();
+    value = value.trim_start_matches(['•', '*', '·']).trim();
+    if let Some(rest) = value.strip_prefix("- ") {
+        value = rest.trim();
+    }
+    value = value
+        .split(['—', '–'])
+        .next()
+        .unwrap_or(value)
+        .split(" (")
+        .next()
+        .unwrap_or(value)
+        .trim();
+    let value = value
+        .trim_matches(|c| matches!(c, '.' | ',' | ';' | ':'))
+        .trim();
+    if value.is_empty() || value.len() > 40 {
+        return None;
+    }
+    let words = value.split_whitespace().count();
+    if words == 0 || words > 3 {
+        return None;
+    }
+    let lower = value.to_ascii_lowercase();
+    if lower.starts_with("mega ")
+        || [
+            "include",
+            "following",
+            "regulation",
+            "pokemon",
+            "pokémon",
+            "ranked",
+            "battle",
+            "details",
+            "note",
+            "date",
+            "mechanic",
+            "eligible",
+        ]
+        .iter()
+        .any(|word| lower.contains(word))
+    {
+        return None;
+    }
+    if !value
+        .chars()
+        .next()
+        .map(|first| first.is_alphabetic())
+        .unwrap_or(false)
+    {
+        return None;
+    }
+    if !value.chars().all(|c| {
+        c.is_alphabetic()
+            || c.is_ascii_digit()
+            || matches!(c, ' ' | '-' | '\'' | '’' | '.' | ':' | '♀' | '♂')
+    }) {
+        return None;
+    }
+    Some(value.to_string())
 }
 
 fn parse_roster_url(html: &str) -> Option<String> {
@@ -325,10 +499,117 @@ fn parse_roster_url(html: &str) -> Option<String> {
     re.captures(html).map(|c| c[1].to_string())
 }
 
+fn parse_items_url(html: &str) -> Option<String> {
+    let re = Regex::new(r#"href="(https://web-view\.app\.pokemonchampions\.jp/[^"]*item\.html)""#)
+        .ok()?;
+    re.captures(html).map(|c| c[1].to_string())
+}
+
+/// Reads the official "Eligible Held Items" page (`<p>・Choice Scarf</p>`).
+fn parse_items(html: &str) -> Result<Vec<String>, AppError> {
+    let re =
+        Regex::new(r"<p>\s*・\s*([^<]+?)\s*</p>").map_err(|e| AppError::Internal(e.to_string()))?;
+    let mut names: Vec<String> = re
+        .captures_iter(html)
+        .map(|c| c[1].replace('’', "'"))
+        .filter(|name| !name.is_empty())
+        .collect();
+    names.sort();
+    names.dedup();
+    if names.is_empty() {
+        return Err(AppError::Validation(
+            "official eligible items page is empty or malformed".into(),
+        ));
+    }
+    Ok(names)
+}
+
+/// Form suffixes produced by [`official_to_showdown`]. A roster entry
+/// `Base-Suffix` with one of these is the same species as `Base` for the
+/// "what is new in this set" diff.
+const OFFICIAL_FORM_SUFFIXES: &[&str] = &[
+    "Alola",
+    "Galar",
+    "Hisui",
+    "Paldea-Combat",
+    "Paldea-Blaze",
+    "Paldea-Aqua",
+    "Heat",
+    "Wash",
+    "Frost",
+    "Fan",
+    "Mow",
+    "F",
+    "Small",
+    "Large",
+    "Super",
+    "Midnight",
+    "Dusk",
+    "Low-Key",
+    "Droopy",
+    "Stretchy",
+    "Bond",
+];
+
+pub fn is_official_form_suffix(form: &str) -> bool {
+    OFFICIAL_FORM_SUFFIXES
+        .iter()
+        .any(|suffix| suffix.eq_ignore_ascii_case(form))
+}
+
+/// Translates an official roster name (`Raichu (Alolan Form)`, `Rotom (Heat
+/// Rotom)`) to the Showdown display name the rest of the app uses
+/// (`Raichu-Alola`, `Rotom-Heat`). Without this the sprites, the pokédex
+/// lookup and the new-species diff all miss every regional or alternate form.
+pub fn official_to_showdown(name: &str) -> String {
+    let name = name.trim();
+    let Some(open) = name.find(" (") else {
+        return name.to_string();
+    };
+    let base = name[..open].trim();
+    let inner = name[open + 2..].trim_end_matches(')').trim();
+    let paldea = |breed: &str| format!("{base}-Paldea-{breed}");
+    let form = match inner {
+        i if i.starts_with("Paldean Form (Combat") => return paldea("Combat"),
+        i if i.starts_with("Paldean Form (Blaze") => return paldea("Blaze"),
+        i if i.starts_with("Paldean Form (Aqua") => return paldea("Aqua"),
+        "Alolan Form" => "Alola",
+        "Galarian Form" => "Galar",
+        "Hisuian Form" => "Hisui",
+        "Female" => "F",
+        "Small Variety" => "Small",
+        "Large Variety" => "Large",
+        "Jumbo Variety" => "Super",
+        "Midnight Form" => "Midnight",
+        "Dusk Form" => "Dusk",
+        "Low Key Form" => "Low-Key",
+        "Droopy Form" => "Droopy",
+        "Stretchy Form" => "Stretchy",
+        "Battle Bond" => "Bond",
+        "Male" | "Medium Variety" | "Midday Form" | "Amped Form" | "Curly Form" => {
+            return base.to_string()
+        }
+        i if i == base => return base.to_string(),
+        i if i.ends_with(base) => {
+            // `Rotom (Heat Rotom)` → `Rotom-Heat`.
+            let form = i[..i.len() - base.len()].trim();
+            return format!("{base}-{form}");
+        }
+        _ => {
+            tracing::debug!(name, "unknown official form; using the base species");
+            return base.to_string();
+        }
+    };
+    format!("{base}-{form}")
+}
+
 fn parse_roster(html: &str) -> Result<Vec<String>, AppError> {
     let re = Regex::new(r#"\["\d{4}-\d{3}",\s*\d+,\s*"([^"]+)"\]"#)
         .map_err(|e| AppError::Internal(e.to_string()))?;
-    let mut names: Vec<String> = re.captures_iter(html).map(|c| c[1].to_string()).collect();
+    let mut names: Vec<String> = re
+        .captures_iter(html)
+        .map(|c| official_to_showdown(&c[1]))
+        .collect();
     names.sort();
     names.dedup();
     if names.is_empty() {
@@ -357,7 +638,71 @@ mod tests {
         assert_eq!(r.start_at.to_rfc3339(), "2026-09-09T02:00:00+00:00");
         assert_eq!(r.end_at.to_rfc3339(), "2026-12-02T01:59:00+00:00");
         assert!(r.new_megas.iter().any(|m| m == "Mega Salamence"));
-        assert!(r.roster_url.ends_with("/pokemon.html"));
+        assert_eq!(
+            r.roster_url.as_deref(),
+            Some(
+                "https://web-view.app.pokemonchampions.jp/battle/pages/events/rs1/en/pokemon.html"
+            )
+        );
+    }
+
+    #[test]
+    fn parses_a_preview_without_the_roster_link() {
+        // M-D was announced as a preview: duration published, roster and full
+        // details promised "at a later date". That must parse, not fail.
+        let html = r#"
+          <div class="article-title">Regulation Set M-D</div>
+          <h1>Regulation Set M-D Duration</h1>
+          Wednesday, December 2, 2026, at 02:00 UTC to Wednesday, March 3, 2027, at 01:59 UTC
+          <h4>Note: Full details of this regulation set will be announced at a later date.</h4>
+        "#;
+        let regulation = parse_regulation(html).expect("preview article parses");
+        assert_eq!(regulation.code, "M-D");
+        assert_eq!(regulation.roster_url, None);
+        assert_eq!(
+            regulation.start_at.to_rfc3339(),
+            "2026-12-02T02:00:00+00:00"
+        );
+        assert_eq!(regulation.end_at.to_rfc3339(), "2027-03-03T01:59:00+00:00");
+    }
+
+    #[test]
+    fn parses_m_d_megas_without_mixing_in_prose() {
+        let html = r#"
+          <div class="article-title">Regulation Set M-D</div>
+          <h1>Regulation Set M-D Duration</h1>
+          Wednesday, December 2, 2026, at 02:00 UTC to Wednesday, March 3, 2027, at 01:59 UTC
+          <h2>Eligible Pokémon</h2>
+          Pokémon that will newly appear in Regulation Set M-D include the following.
+          • Heatran
+          • Dondozo
+          • Tatsugiri
+          <h2>Mechanics</h2>
+          Certain Pokémon can Mega Evolve if they’re holding a Mega Stone.
+          You can use Mega Evolution only one time per battle.
+          Mega Evolutions newly allowed under Regulation Set M-D include the following.
+          • Mega Heatran
+          • Mega Tatsugiri
+        "#;
+        let regulation = parse_regulation(html).unwrap();
+        assert_eq!(regulation.new_megas, vec!["Mega Heatran", "Mega Tatsugiri"]);
+        assert_eq!(
+            regulation.new_species,
+            vec!["Heatran", "Dondozo", "Tatsugiri"]
+        );
+    }
+
+    #[test]
+    fn parses_mega_forms_and_ignores_prose_anywhere() {
+        let html = r#"
+          <p>You can use Mega Evolution only one time per battle.</p>
+          <p>Mega Evolutions newly allowed include the following.</p>
+          <ul><li>Mega Charizard X</li><li>Mega Mewtwo Y</li></ul>
+        "#;
+        assert_eq!(
+            parse_new_megas(html),
+            vec!["Mega Charizard X", "Mega Mewtwo Y"]
+        );
     }
 
     #[test]
@@ -370,6 +715,62 @@ mod tests {
     #[test]
     fn rejects_an_empty_roster() {
         assert!(parse_roster("<html></html>").is_err());
+    }
+
+    #[test]
+    fn roster_names_are_translated_to_showdown_forms() {
+        let html = r#"[["0026-001",1,"Raichu (Alolan Form)"],["0128-001",1,"Tauros (Paldean Form (Combat Breed))"],["0479-001",1,"Rotom (Heat Rotom)"],["0479-000",1,"Rotom (Rotom)"],["0678-000",1,"Meowstic (Male)"],["0678-001",1,"Meowstic (Female)"],["0711-003",1,"Gourgeist (Jumbo Variety)"],["0849-001",1,"Toxtricity (Low Key Form)"],["0978-001",1,"Tatsugiri (Droopy Form)"],["0978-000",1,"Tatsugiri (Curly Form)"],["0658-001",1,"Greninja (Battle Bond)"],["0485-000",1,"Heatran"]]"#;
+        let names = parse_roster(html).unwrap();
+        for expected in [
+            "Raichu-Alola",
+            "Tauros-Paldea-Combat",
+            "Rotom-Heat",
+            "Rotom",
+            "Meowstic",
+            "Meowstic-F",
+            "Gourgeist-Super",
+            "Toxtricity-Low-Key",
+            "Tatsugiri-Droopy",
+            "Tatsugiri",
+            "Greninja-Bond",
+            "Heatran",
+        ] {
+            assert!(
+                names.iter().any(|n| n == expected),
+                "missing {expected}: {names:?}"
+            );
+        }
+        assert!(!names.iter().any(|n| n.contains('(')));
+    }
+
+    #[test]
+    fn unknown_official_forms_fall_back_to_the_base_species() {
+        assert_eq!(official_to_showdown("Floette (Eternal Flower)"), "Floette");
+        assert_eq!(official_to_showdown("Porygon-Z"), "Porygon-Z");
+    }
+
+    #[test]
+    fn parses_the_official_items_page() {
+        let html = "<div class=\"grid\"><p>・Choice Scarf</p><p>・King’s Rock</p><p>・Heatranite</p><p>・Charizardite X</p></div>";
+        assert_eq!(
+            parse_items(html).unwrap(),
+            vec![
+                "Charizardite X",
+                "Choice Scarf",
+                "Heatranite",
+                "King's Rock"
+            ]
+        );
+        assert!(parse_items("<html></html>").is_err());
+    }
+
+    #[test]
+    fn finds_the_items_link_in_the_notice() {
+        let html = r#"<a href="https://web-view.app.pokemonchampions.jp/battle/pages/events/rs2/en/item.html">Eligible Held Items</a>"#;
+        assert_eq!(
+            parse_items_url(html).as_deref(),
+            Some("https://web-view.app.pokemonchampions.jp/battle/pages/events/rs2/en/item.html")
+        );
     }
 
     const NEWS_JSON: &str = r#"{

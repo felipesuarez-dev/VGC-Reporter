@@ -4,20 +4,21 @@ export type PokedexSort = "generation" | "alphabetical" | "usage";
 
 interface PokedexState {
   sort: PokedexSort;
+  /** List the active regulation's eligible Pokémon before the rest. */
+  regulationFirst: boolean;
   selectedPokemonId: string | null;
-  scrollY: number;
   setSort: (sort: PokedexSort) => void;
+  setRegulationFirst: (enabled: boolean) => void;
   openDetail: (id: string) => void;
   closeDetail: () => void;
-  setScrollY: (y: number) => void;
 }
 
 export const usePokedexStore = create<PokedexState>((set) => ({
   sort: "usage",
+  regulationFirst: false,
   selectedPokemonId: null,
-  scrollY: 0,
   setSort: (sort) => set({ sort }),
+  setRegulationFirst: (regulationFirst) => set({ regulationFirst }),
   openDetail: (selectedPokemonId) => set({ selectedPokemonId }),
   closeDetail: () => set({ selectedPokemonId: null }),
-  setScrollY: (scrollY) => set({ scrollY }),
 }));

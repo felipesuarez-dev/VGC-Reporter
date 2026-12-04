@@ -2,6 +2,21 @@
 
 React 19 + TypeScript + Vite + TailwindCSS sobre Tauri 2.10. El mismo codebase compila para desktop (Windows) y Android (API 24+).
 
+## Flujo
+
+```mermaid
+flowchart LR
+  R["Hash router"] --> S["AppShell"]
+  S --> T["TabPanels"]
+  T --> P["Página activa"]
+  P --> Q["TanStack Query"]
+  Q --> I["lib/ipc.ts"]
+  I --> C["Commands Rust"]
+  P --> Z["Zustand stores"]
+  Z --> L[("localStorage")]
+  P --> PB["PlaybackProvider"]
+```
+
 ## Reglas duras
 
 - **Sin HTTP directo**. Todo I/O vive en Rust. El frontend sólo llama `invoke` vía el wrapper tipado en `lib/ipc.ts`.

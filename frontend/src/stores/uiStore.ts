@@ -31,7 +31,7 @@ export const FONT_SIZE_MIN = 12;
 export const FONT_SIZE_MAX = 22;
 export const FONT_SIZE_DEFAULT = 16;
 
-export const SIDEBAR_WIDTH_MIN = 280;
+export const SIDEBAR_WIDTH_MIN = 260;
 export const SIDEBAR_WIDTH_MAX = 440;
 export const SIDEBAR_WIDTH_DEFAULT = 300;
 
@@ -50,6 +50,15 @@ interface UiState {
   theme: Theme;
   timeZone: string;
   homeCountry: string;
+  /**
+   * Preselect `homeCountry` in the country filters (Top Teams, tournaments).
+   * Off by default: a first look at the data should show every country.
+   */
+  autoCountryFilter: boolean;
+  /** System notification when a regulation the app never saw appears. */
+  regulationNotifications: boolean;
+  /** Regulation ids already seen, so each one is announced only once. */
+  knownRegulationIds: string[];
   /** Upcoming tournament filter; empty array means every country. */
   upcomingCountries: string[];
   /** Starred country shown first in the upcoming country picker. */
@@ -59,6 +68,10 @@ interface UiState {
   sidebarCollapsed: boolean;
   sidebarWidthPx: number;
   fontSizePx: number;
+  /** `contained` keeps the centered max-width gutters; `full` uses the whole window. */
+  contentWidth: "contained" | "full";
+  /** Coach behavior: analyze only, or edit the team in construction. */
+  coachMode: "plan" | "build";
   settingsCollapsed: Record<string, boolean>;
   confirmAllTopTeams: boolean;
   confirmLargeMdExport: boolean;
@@ -76,12 +89,16 @@ interface UiState {
   quickTablesCorner: "bottom-right" | "bottom-left";
   quickTablesPosition: { x: number; y: number } | null;
   quickTablesShortcut: string;
-  mobileNavEnabled: boolean;
-  mobileNavPlacement: "fixed" | "free";
+  mobileNavPlacement: "bottom" | "free" | "titlebar";
   mobileNavPosition: { x: number; y: number } | null;
+  /** Dock size in percent (90–120). Independent of `fontSizePx`. */
+  mobileNavScale: number;
   setTheme: (theme: Theme) => void;
   setTimeZone: (timeZone: string) => void;
   setHomeCountry: (country: string) => void;
+  setAutoCountryFilter: (enabled: boolean) => void;
+  setRegulationNotifications: (enabled: boolean) => void;
+  setKnownRegulationIds: (ids: string[]) => void;
   setUpcomingCountries: (countries: string[]) => void;
   setFavoriteUpcomingCountry: (country: string | null) => void;
   setUpcomingCities: (cities: string[]) => void;
@@ -90,6 +107,8 @@ interface UiState {
   setSidebarCollapsed: (collapsed: boolean) => void;
   setSidebarWidthPx: (px: number) => void;
   setFontSizePx: (px: number) => void;
+  setContentWidth: (width: "contained" | "full") => void;
+  setCoachMode: (mode: "plan" | "build") => void;
   setSettingsCollapsed: (id: string, collapsed: boolean) => void;
   setAllSettingsCollapsed: (ids: string[], collapsed: boolean) => void;
   setConfirmAllTopTeams: (v: boolean) => void;
@@ -107,9 +126,9 @@ interface UiState {
   setQuickTablesCorner: (corner: "bottom-right" | "bottom-left") => void;
   setQuickTablesPosition: (position: { x: number; y: number } | null) => void;
   setQuickTablesShortcut: (shortcut: string) => void;
-  setMobileNavEnabled: (enabled: boolean) => void;
-  setMobileNavPlacement: (placement: "fixed" | "free") => void;
+  setMobileNavPlacement: (placement: "bottom" | "free" | "titlebar") => void;
   setMobileNavPosition: (position: { x: number; y: number } | null) => void;
+  setMobileNavScale: (scale: number) => void;
 }
 
 export const useUiStore = create<UiState>()(
@@ -118,12 +137,17 @@ export const useUiStore = create<UiState>()(
       theme: "system",
       timeZone: "system",
       homeCountry: systemCountry(),
-      upcomingCountries: [systemCountry()],
+      autoCountryFilter: false,
+      regulationNotifications: true,
+      knownRegulationIds: [],
+      upcomingCountries: [],
       favoriteUpcomingCountry: null,
       upcomingCities: [],
       sidebarCollapsed: false,
       sidebarWidthPx: SIDEBAR_WIDTH_DEFAULT,
       fontSizePx: FONT_SIZE_DEFAULT,
+      contentWidth: "full",
+      coachMode: "plan",
       settingsCollapsed: {},
       confirmAllTopTeams: true,
       confirmLargeMdExport: true,
@@ -140,17 +164,18 @@ export const useUiStore = create<UiState>()(
       quickTablesCorner: "bottom-right",
       quickTablesPosition: null,
       quickTablesShortcut: "Ctrl+T",
-      mobileNavEnabled: true,
-      mobileNavPlacement: "fixed",
+      mobileNavPlacement: "bottom",
       mobileNavPosition: null,
+      mobileNavScale: 100,
       setTheme: (theme) => set({ theme }),
       setTimeZone: (timeZone) => set({ timeZone }),
       setHomeCountry: (homeCountry) =>
         set((state) => {
           const followedHome =
-            state.upcomingCountries.length === 0 ||
-            (state.upcomingCountries.length === 1 &&
-              state.upcomingCountries[0] === state.homeCountry);
+            state.autoCountryFilter &&
+            (state.upcomingCountries.length === 0 ||
+              (state.upcomingCountries.length === 1 &&
+                state.upcomingCountries[0] === state.homeCountry));
           return {
             homeCountry,
             upcomingCountries: followedHome
@@ -159,6 +184,24 @@ export const useUiStore = create<UiState>()(
             upcomingCities: followedHome ? [] : state.upcomingCities,
           };
         }),
+      setAutoCountryFilter: (autoCountryFilter) =>
+        set((state) => {
+          const followsHome =
+            state.upcomingCountries.length === 1 &&
+            state.upcomingCountries[0] === state.homeCountry;
+          return {
+            autoCountryFilter,
+            upcomingCountries:
+              autoCountryFilter && state.upcomingCountries.length === 0
+                ? [state.homeCountry]
+                : !autoCountryFilter && followsHome
+                  ? []
+                  : state.upcomingCountries,
+          };
+        }),
+      setRegulationNotifications: (regulationNotifications) =>
+        set({ regulationNotifications }),
+      setKnownRegulationIds: (knownRegulationIds) => set({ knownRegulationIds }),
       setUpcomingCountries: (countries) =>
         set((state) => {
           const next = [
@@ -219,6 +262,8 @@ export const useUiStore = create<UiState>()(
       setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
       setSidebarWidthPx: (px) => set({ sidebarWidthPx: clampSidebarWidth(px) }),
       setFontSizePx: (px) => set({ fontSizePx: clampFontSize(px) }),
+      setContentWidth: (contentWidth) => set({ contentWidth }),
+      setCoachMode: (coachMode) => set({ coachMode }),
       setSettingsCollapsed: (id, collapsed) =>
         set((state) => ({
           settingsCollapsed: { ...state.settingsCollapsed, [id]: collapsed },
@@ -256,17 +301,19 @@ export const useUiStore = create<UiState>()(
         set({ quickTablesPosition }),
       setQuickTablesShortcut: (quickTablesShortcut) =>
         set({ quickTablesShortcut }),
-      setMobileNavEnabled: (mobileNavEnabled) => set({ mobileNavEnabled }),
       setMobileNavPlacement: (mobileNavPlacement) =>
         set({ mobileNavPlacement }),
       setMobileNavPosition: (mobileNavPosition) => set({ mobileNavPosition }),
+      setMobileNavScale: (scale) =>
+        set({ mobileNavScale: Math.min(120, Math.max(90, Math.round(scale))) }),
     }),
     {
       name: "vgc-ui",
-      version: 21,
+      version: 25,
       migrate: (persisted: unknown, version: number) => {
         const prior = (persisted ?? {}) as Partial<UiState> & {
           theme?: string;
+          mobileNavEnabled?: boolean;
           pokedexQuickTables?: boolean;
           quickTablesFloating?: boolean;
           quickTablesPinnedPage?: string | null;
@@ -322,6 +369,20 @@ export const useUiStore = create<UiState>()(
                 prior.upcomingCity.includes("|")
               ? [prior.upcomingCity]
               : [];
+        // v25: the automatic country filter became opt-in. Until then the
+        // upcoming filter silently followed the home country; drop that
+        // implicit selection unless the user already had the option.
+        const autoCountryFilter =
+          typeof prior.autoCountryFilter === "boolean"
+            ? prior.autoCountryFilter
+            : false;
+        const upcomingCountries =
+          !autoCountryFilter &&
+          version < 25 &&
+          migratedCountries.length === 1 &&
+          migratedCountries[0] === migratedHomeCountry
+            ? []
+            : migratedCountries;
         return {
           theme,
           timeZone:
@@ -329,7 +390,17 @@ export const useUiStore = create<UiState>()(
               ? prior.timeZone
               : "system",
           homeCountry: migratedHomeCountry,
-          upcomingCountries: migratedCountries,
+          autoCountryFilter,
+          regulationNotifications:
+            typeof prior.regulationNotifications === "boolean"
+              ? prior.regulationNotifications
+              : true,
+          knownRegulationIds: Array.isArray(prior.knownRegulationIds)
+            ? prior.knownRegulationIds.filter(
+                (id): id is string => typeof id === "string",
+              )
+            : [],
+          upcomingCountries,
           favoriteUpcomingCountry:
             version >= 11 &&
             (prior.favoriteUpcomingCountry === null ||
@@ -348,6 +419,8 @@ export const useUiStore = create<UiState>()(
             typeof prior.fontSizePx === "number"
               ? clampFontSize(prior.fontSizePx)
               : FONT_SIZE_DEFAULT,
+          contentWidth: prior.contentWidth === "contained" ? "contained" : "full",
+          coachMode: prior.coachMode === "build" ? "build" : "plan",
           settingsCollapsed:
             version >= 17 &&
             prior.settingsCollapsed &&
@@ -427,12 +500,16 @@ export const useUiStore = create<UiState>()(
             prior.quickTablesShortcut.trim().length > 0
               ? prior.quickTablesShortcut
               : "Ctrl+T",
-          mobileNavEnabled:
-            typeof prior.mobileNavEnabled === "boolean"
-              ? prior.mobileNavEnabled
-              : true,
           mobileNavPlacement:
-            prior.mobileNavPlacement === "free" ? "free" : "fixed",
+            prior.mobileNavPlacement === "free"
+              ? "free"
+              : prior.mobileNavEnabled === false
+                ? "titlebar"
+                : "bottom",
+          mobileNavScale:
+            typeof prior.mobileNavScale === "number" && version >= 22
+              ? Math.min(120, Math.max(90, Math.round(prior.mobileNavScale)))
+              : 100,
           mobileNavPosition:
             prior.mobileNavPosition &&
             typeof prior.mobileNavPosition === "object"

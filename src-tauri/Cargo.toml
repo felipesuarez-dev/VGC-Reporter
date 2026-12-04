@@ -1,6 +1,6 @@
 [package]
 name = "vgc-reporter"
-version = "0.7.0"
+version = "0.8.0"
 description = "VGC-Reporter - Pokemon Champions stats & team builder"
 authors = ["PumaSoft"]
 edition = "2021"
@@ -21,6 +21,7 @@ tauri-plugin-dialog = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 tauri-plugin-barcode-scanner = "2"
+tauri-plugin-notification = "2"
 
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -30,7 +31,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tracing-appender = "0.2"
 
 tokio = { version = "1", features = ["full"] }
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "gzip"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "gzip", "stream"] }
 
 rusqlite = { version = "0.31", features = ["bundled"] }
 r2d2 = "0.8"
@@ -38,6 +39,9 @@ r2d2_sqlite = "0.24"
 
 chrono = { version = "0.4", features = ["serde"] }
 sha2 = "0.10"
+aes-gcm = "0.10"
+hkdf = "0.12"
+subtle = "2"
 once_cell = "1"
 regex = "1"
 csv = "1"
@@ -49,6 +53,10 @@ local-ip-address = "0.6"
 rand = "0.8"
 
 ts-rs = { version = "10", features = ["serde-compat", "chrono-impl"] }
+
+# Coach API key: OS keychain on desktop, app-private file on Android.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+keyring = "3"
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]

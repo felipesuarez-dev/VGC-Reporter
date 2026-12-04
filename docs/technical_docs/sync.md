@@ -4,11 +4,52 @@
 
 Transferir equipos, ajustes y preferencias de UI entre desktop y Android en la misma Wi-Fi sin nube. El QR es un **ticket de emparejamiento**, no el payload: los datos viajan por HTTP temporal entre los dos dispositivos.
 
+```mermaid
+sequenceDiagram
+  autonumber
+  participant E as Emisor
+  participant R as Receptor
+
+  E->>R: QR con ticket (code, token, host, port)
+  R->>E: POST /sync + Authorization: Bearer
+  E-->>R: bundle cifrado AES-256-GCM
+  R->>R: valida Content-Length y tag
+  R-->>E: 200 imported
+```
+
 ## Ticket
 
 ```
-vgcreporter://sync?v=1&code=AB23CD45&token=<32 hex>&host=192.168.1.20&port=51234
+vgcreporter://sync?v=3&code=AB23CD45&token=<32 hex>&host=192.168.1.20&port=51234
 ```
+
+El ticket es la **capacidad** de la sesión: quien lo tenga puede pedir el bundle
+mientras la sesión viva (5 minutos). El token **no viaja en la URL**; el receptor
+lo manda en `Authorization: Bearer <token>`.
+
+## Cifrado y modelo de amenaza
+
+El cuerpo viaja con **AES-256-GCM**. La clave se deriva del token con
+**HKDF-SHA256** y un salt aleatorio por sesión:
+
+```
+wire = "VGC3" | salt(16) | nonce(12) | ciphertext | tag(16)
+key  = HKDF-SHA256(ikm = token, salt = salt, info = "VGC-Reporter sync v3 aes-256-gcm", 32 B)
+AAD  = "VGC3" | version
+```
+
+- **QR (recomendado)**: el token viaja fuera de banda. Un observador pasivo de la
+  LAN no puede descifrar el bundle.
+- **Código de 8 caracteres**: el pedido se difunde en claro por UDP y la respuesta
+  lleva el ticket completo. Un sniffer que capture ese intercambio obtiene la
+  capacidad. El cifrado protege el cuerpo HTTP, no el descubrimiento. El código
+  no es un secreto criptográfico.
+- **El cifrado no autentica al emisor**: un atacante activo en la LAN puede ofrecer
+  otro bundle. La autenticidad no está en alcance de 0.8.0.
+- **Límites**: el receptor valida `Content-Length`, lee por chunks y aborta al
+  pasar `SYNC_MAX_WIRE_BYTES` (8 MiB + cabecera).
+- **Versión**: el protocolo sube a v3. La app anterior no se empareja con esta.
+
 
 - `code`: 8 caracteres del alfabeto `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (sin `I`, `O`, `0`, `1`).
 - `token`: 128 bits aleatorios de `OsRng`, 32 caracteres hex.

@@ -5,7 +5,9 @@ import {
   activeRegulation,
   dataDay,
   defaultRangeFor,
+  eligibleFirst,
   formatOptionFromInfo,
+  isMegaForm,
   regulationStatusAt,
 } from "./regulations";
 
@@ -38,6 +40,7 @@ function info(over: Partial<RegulationInfo> = {}): RegulationInfo {
     new_moves: [],
     sources: [],
     warnings: [],
+    roster_status: "official",
     ...over,
   };
 }
@@ -135,5 +138,27 @@ describe("regulation dates", () => {
     );
     expect(option.disabled).toBe(true);
     expect(option.badgeKey).toBe("regulations.coming_soon");
+  });
+});
+
+describe("isMegaForm", () => {
+  it("detects Mega formes by segment, not substring", () => {
+    expect(isMegaForm("Absol-Mega-Z")).toBe(true);
+    expect(isMegaForm("Charizard-Mega-X")).toBe(true);
+    expect(isMegaForm("Tatsugiri-Mega")).toBe(true);
+    expect(isMegaForm("Meganium")).toBe(false);
+    expect(isMegaForm("Porygon-Z")).toBe(false);
+  });
+});
+
+describe("eligibleFirst", () => {
+  it("moves eligible entries first and keeps each group's order", () => {
+    const legal = new Set(["b", "d"]);
+    expect(eligibleFirst(["a", "b", "c", "d"], (x) => legal.has(x))).toEqual([
+      "b",
+      "d",
+      "a",
+      "c",
+    ]);
   });
 });

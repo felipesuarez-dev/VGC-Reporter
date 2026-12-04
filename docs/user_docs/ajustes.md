@@ -6,13 +6,21 @@ todo** y el estado se recuerda entre sesiones.
 
 ## Grupos
 
-- **General**: idioma, tamaño de fuente, zona horaria y país local. El país local preselecciona los filtros de país de próximos torneos, calendario, torneos recientes, Top Equipos y detalles.
+- **General**: idioma, tamaño de fuente, zona horaria y país local. Por defecto
+  los filtros de país muestran **todos los países**. Activa **Filtrar por mi
+  país automáticamente** para que próximos torneos, calendario, torneos
+  recientes, Top Equipos y clasificaciones abran filtrados por tu país local
+  (solo si hay datos de tu país; si no, muestran todos). Elegir un país a mano
+  en cualquier filtro siempre se respeta.
 - **Widgets y navegación**: widgets flotantes, calendario, tablas rápidas y
   navegación mobile.
 - **Directos y pantallas**: reproducción al cambiar de página y lista editable de
   pantallas de YouTube (máximo 12).
 - **Datos y fuentes**: formato/regulación preferida, sincronización del catálogo,
-  auto-seguir la regulación activa y overrides avanzados por fuente.
+  auto-seguir la regulación activa, aviso de regulación nueva y overrides
+  avanzados por fuente.
+- **Proveedores**: API key del Coach por proveedor, modelo, esfuerzo y uso.
+  Es el único lugar para colocar, reemplazar o quitar una key.
 - **Sincronización**: QR/código, envío y recepción selectiva.
 - **Avanzado**: enlaces externos, diagnóstico, logs y disclaimer.
 
@@ -92,6 +100,35 @@ Los ajustes que se comparten por sincronización muestran nombres humanos
 fuente tiene pista de progreso y anillo de contraste en todos los temas. Dentro
 de cada card, una línea fina separa las opciones; no se dibuja sobre acciones
 como “Abrir tablas rápidas”.
+
+## Proveedores
+
+- **Ancho del contenido**: **Con márgenes** mantiene la columna centrada; **Todo el ancho** elimina los bordes laterales y usa la ventana completa. La vista previa muestra ambos casos. Docs conserva su propio diseño.
+- **Proveedor**: catálogo con OpenCode Go, OpenAI, Anthropic, Google Gemini,
+  OpenRouter, OpenCode Zen, DeepSeek, xAI, Mistral, Groq, Together, Fireworks,
+  NVIDIA NIM, Cerebras, SambaNova, Hyperbolic, Nebius, DeepInfra, SiliconFlow,
+  Moonshot/Kimi, Qwen, MiniMax, Novita, Z.AI (GLM) y Hugging Face. Para cualquier otro
+  servicio OpenAI-compatible se elige **Otro** y se pega su URL base.
+- **API key por proveedor**: cada proveedor guarda su propia key; cambiar de
+  proveedor no borra las demás. OpenCode Go se valida contra `/usage`; el resto
+  contra `/models`. Si el proveedor rechaza la key, el mensaje lo dice tal cual.
+- **Almacenamiento**: Keychain del sistema en escritorio; almacenamiento privado
+  de la app en Android.
+- **Modelo y esfuerzo**: solo se ofrecen modelos de chat con tool calling; los
+  de código, embeddings, guardrails o detección (por ejemplo los que NVIDIA NIM
+  lista junto a los de chat) se descartan. El esfuerzo se oculta si el modelo
+  no declara niveles de razonamiento.
+- **Uso**: tres barras (diario, semanal y mensual) con el porcentaje una sola vez
+  y la fecha de reinicio. Solo OpenCode Go publica las tres ventanas.
+- **Eliminar clave**: pide confirmación, borra la credencial y deja el proveedor
+  desconectado; también desactiva una variable de entorno de desarrollo para ese
+  proveedor.
+- Las variables de entorno son solo un fallback de desarrollo; no sustituyen la
+  configuración del usuario. Se lee el nombre documentado de cada proveedor
+  (`OPENCODE_GO`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`…) y
+  algunos alias comunes: `OPEN_ROUTER` para OpenRouter, `NVIDIA_NIM_API_KEY` o
+  `NGC_API_KEY` para NVIDIA, `GOOGLE_API_KEY` para Gemini y `CLAUDE_API_KEY`
+  para Anthropic.
 
 ## Sincronización
 

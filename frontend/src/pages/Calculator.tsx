@@ -25,6 +25,8 @@ import { PokemonSprite } from "../components/pokemon/PokemonSprite";
 import { TypeBadge } from "../components/pokemon/TypeBadge";
 import { natureLabel, terrainLabel, weatherLabel } from "../lib/labels";
 import { useLocalize } from "../hooks/useTranslations";
+import { SpeedCalculator } from "../components/calc/SpeedCalculator";
+import { SegmentedControl } from "../components/ui/FormControls";
 
 const GEN = Generations.get(9);
 
@@ -64,7 +66,34 @@ function buildCalcPokemon(side: SideState): CalcPokemon | null {
   });
 }
 
-export function DamageCalc() {
+type CalcTab = "damage" | "speed";
+
+export function Calculator() {
+  const { t } = useTranslation();
+  const [tab, setTab] = useState<CalcTab>("damage");
+  return (
+    <div className="space-y-4">
+      <header>
+        <h1 className="text-2xl font-bold">{t("calculator.title")}</h1>
+        <p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>
+          {t("calculator.subtitle")}
+        </p>
+      </header>
+      <SegmentedControl
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: "damage", label: t("calculator.tab_damage") },
+          { value: "speed", label: t("calculator.tab_speed") },
+        ]}
+        label={t("calculator.tabs")}
+      />
+      {tab === "damage" ? <DamageTab /> : <SpeedCalculator />}
+    </div>
+  );
+}
+
+function DamageTab() {
   const { t } = useTranslation();
   const localize = useLocalize();
 
@@ -138,13 +167,6 @@ export function DamageCalc() {
 
   return (
     <div className="space-y-4">
-      <header>
-        <h1 className="text-2xl font-bold">{t("damage_calc.title")}</h1>
-        <p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>
-          {t("damage_calc.subtitle")}
-        </p>
-      </header>
-
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <SidePanel
           title={t("damage_calc.attacker")}

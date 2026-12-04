@@ -6,7 +6,21 @@ Delegado a `MetaService::get_meta` — `services/meta_service.rs`.
 
 ## Cadena de fuentes
 
-### 1. Primario — Labmaus (regulación activa)
+```mermaid
+flowchart LR
+  CMD["get_meta_stats"] --> SVC["MetaService"]
+  SVC --> LAB["Labmaus 14d"]
+  LAB --> PASTE["Pokepaste"]
+  PASTE --> AGG["usage_aggregator"]
+  SVC -.-> LIM["Limitless"]
+  LIM --> AGG
+  SVC -.-> SMO["Smogon chaos"]
+  SMO --> AGG
+  AGG --> CACHE[("Caché SQLite")]
+  AGG --> SNAP["MetaSnapshot"]
+```
+
+### 1. Primario - Labmaus (regulación activa)
 `MetaService::build_from_labmaus`:
 
 - `LabmausClient::get_discover_teams(from, to, regulation)` con ventana de **14 días rolling** (`config::LABMAUS_WINDOW_DAYS=14`, `services/date_window.rs::default_window`).

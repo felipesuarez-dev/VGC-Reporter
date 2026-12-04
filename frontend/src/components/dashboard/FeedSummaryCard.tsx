@@ -1,30 +1,29 @@
-import { BadgeCheck, CalendarDays, Info } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { RegulationInfo } from "../../lib/types";
-import { formatDate, formatDateTime } from "../../lib/formatDate";
-import { dataDay } from "../../lib/regulations";
+import { DateModelCard } from "./DateModelCard";
+import { UpcomingRegulationCard } from "./UpcomingRegulationCard";
 
 interface Props {
   info: RegulationInfo;
+  /**
+   * Real analyzed-data range. When omitted, the DateModelCard reads it from
+   * the meta snapshot itself, so existing callers keep working unchanged.
+   */
+  dataRange?: { from: string | null; to: string | null } | null;
 }
 
 /**
  * Regulation summary that opens the Feed. It is a normal draggable panel so
  * the user can move or collapse it like the broadcast, events and news.
  *
- * Official instants are shown in the user's timezone. The second line shows
- * the UTC calendar days actually used by the metrics pipeline: the season
- * switches at 02:00 UTC (23:00 in Chile), so the first full tournament day is
- * the next date.
+ * Official instants are shown in the user's timezone. The date model below
+ * separates the three ranges: regulation (local), season (local) and the
+ * real analyzed data (UTC days, never future). The season end is never
+ * presented as a data date.
  */
-export function FeedSummaryCard({ info }: Props) {
-  const { t, i18n } = useTranslation();
-  const season =
-    info.active_season ?? info.seasons[info.seasons.length - 1] ?? null;
-  const seasonStart = season?.start_at ?? info.start_at;
-  const seasonEnd = season?.end_at ?? info.end_at;
-  const dataFrom = dataDay(seasonStart, "start");
-  const dataTo = dataDay(seasonEnd, "end");
+export function FeedSummaryCard({ info, dataRange }: Props) {
+  const { t } = useTranslation();
   const sourceValidated = info.warnings.find(
     (warning) => warning.kind === "source_validated",
   );
@@ -47,41 +46,15 @@ export function FeedSummaryCard({ info }: Props) {
                 : t("regulations.source_validated")}
             </span>
           </div>
-          <p className="mt-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
-            {season ? `${t("feed.season")} ${season.name} · ` : ""}
-            {formatDateTime(seasonStart, i18n.language)} →{" "}
-            {seasonEnd
-              ? formatDateTime(seasonEnd, i18n.language)
-              : t("feed.ongoing")}
-          </p>
         </div>
-
-        {dataFrom && (
-          <p
-            className="flex shrink-0 items-start gap-1 text-[10px] sm:max-w-[18rem] sm:text-right"
-            style={{ color: "var(--text-dim)" }}
-            title={t("feed.data_days_hint")}
-          >
-            <CalendarDays size={11} className="mt-0.5 shrink-0" />
-            <span>
-              {t("feed.data_days", {
-                from: formatDate(dataFrom, i18n.language),
-                to: dataTo
-                  ? formatDate(dataTo, i18n.language)
-                  : t("feed.ongoing"),
-              })}
-            </span>
-          </p>
-        )}
       </div>
 
-      <p
-        className="mt-1.5 flex items-start gap-1 text-[10px]"
-        style={{ color: "var(--text-dim)" }}
-      >
-        <Info size={11} className="mt-0.5 shrink-0" />
-        {t("feed.season_time_hint")}
-      </p>
+      <div className="mt-2">
+        <DateModelCard info={info} dataRange={dataRange} variant="full" />
+      </div>
+      <div className="mt-2">
+        <UpcomingRegulationCard current={info} />
+      </div>
 
       {sourceValidated && sourceValidated.kind === "source_validated" && (
         <p

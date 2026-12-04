@@ -112,6 +112,58 @@ pub struct OfficialTournamentTeam {
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
+pub struct OfficialUsageCount {
+    pub name: String,
+    pub count: u32,
+    /// Share of the species' recorded builds that ran this option, 0..100.
+    pub percent: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
+pub struct OfficialTournamentBuild {
+    pub slug: String,
+    pub species: String,
+    pub builds: u32,
+    #[serde(default)]
+    pub items: Vec<OfficialUsageCount>,
+    #[serde(default)]
+    pub abilities: Vec<OfficialUsageCount>,
+    #[serde(default)]
+    pub moves: Vec<OfficialUsageCount>,
+    #[serde(default)]
+    pub natures: Vec<OfficialUsageCount>,
+}
+
+/// Per-species record inside one tournament. The Meta Map uses `teams` for the
+/// log share and `wins/losses/ties` for the win rate (ties count half).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
+pub struct OfficialTournamentUsage {
+    pub slug: String,
+    pub species: String,
+    pub teams: u32,
+    pub wins: u32,
+    pub losses: u32,
+    pub ties: u32,
+    #[serde(default)]
+    pub in_cut: u32,
+    #[serde(default)]
+    pub best: Option<u32>,
+    pub sprite_url: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
+pub struct OfficialTournamentDivision {
+    /// `masters`, `senior` or `junior`.
+    pub id: String,
+    pub label: String,
+    pub players: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
 pub struct OfficialTournamentTeams {
     /// Community source that published the teams (`pokebase`).
     pub source: String,
@@ -121,6 +173,25 @@ pub struct OfficialTournamentTeams {
     pub tournament_date: Option<String>,
     #[serde(default)]
     pub teams: Vec<OfficialTournamentTeam>,
+    /// Division of the payload. Defaults to Masters for older cached payloads.
+    #[serde(default = "default_division")]
+    pub division: String,
+    #[serde(default)]
+    pub divisions: Vec<OfficialTournamentDivision>,
+    /// Players listed in the selected division.
+    #[serde(default)]
+    pub participants: u32,
+    /// Players with a recorded result (some list-only entries are excluded).
+    #[serde(default)]
+    pub recorded: u32,
+    #[serde(default)]
+    pub usage: Vec<OfficialTournamentUsage>,
+    #[serde(default)]
+    pub builds: Vec<OfficialTournamentBuild>,
+}
+
+fn default_division() -> String {
+    "masters".into()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -237,6 +308,10 @@ pub struct DecklistPokemon {
     pub ability: Option<String>,
     pub tera_type: Option<String>,
     pub moves: Vec<String>,
+    /// `true` when the moves are the tournament's most-used aggregate rather
+    /// than the exact four from an open team sheet.
+    #[serde(default)]
+    pub moves_estimated: bool,
     pub sprite_url: String,
     pub sprite_fallback_url: Option<String>,
     #[serde(default)]

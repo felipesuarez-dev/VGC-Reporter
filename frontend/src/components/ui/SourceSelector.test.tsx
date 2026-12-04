@@ -14,6 +14,11 @@ function provenance(over: Partial<SourceProvenance> = {}): SourceProvenance {
     from_date: "2026-09-09",
     to_date: "2026-09-20",
     weight: 0.62,
+    fetched_at: null,
+    sample: null,
+    warnings: [],
+    available: true,
+    role: "teams",
     ...over,
   };
 }
@@ -29,7 +34,7 @@ describe("SourceSelector", () => {
   it("offers every known source plus the merged option", async () => {
     render(<SourceSelector value={null} onChange={vi.fn()} sources={[]} />);
     await userEvent.click(screen.getByRole("button", { name: "sources.label" }));
-    expect(screen.getAllByRole("option")).toHaveLength(5);
+    expect(screen.getAllByRole("option")).toHaveLength(6);
   });
 
   it("reports the chosen source to its caller", async () => {

@@ -3,8 +3,13 @@ import type {
   SourceId,
   ChampionsReport,
   ChampionsSearchHit,
+  CoachConversation,
+  CoachConversationDetail,
+  CoachModel,
+  CoachStatus,
   EntityDescriptions,
   Format,
+  MetaOverview,
   MetaSnapshot,
   MoveSummary,
   LiveStreamScreen,
@@ -16,6 +21,7 @@ import type {
   PikalyticsEntry,
   Pokemon,
   PokemonType,
+  RegulationChange,
   RegulationInfo,
   RegulationNewsItem,
   RegulationSyncStatus,
@@ -78,6 +84,63 @@ export const ipc = {
       from: from ?? null,
       to: to ?? null,
     }),
+  getMetaOverview: (
+    format: Format,
+    tournamentCount?: number,
+    source?: SourceId | null,
+    from?: string | null,
+    to?: string | null,
+  ) =>
+    call<MetaOverview>("get_meta_overview", {
+      format,
+      tournamentCount,
+      source: source ?? null,
+      from: from ?? null,
+      to: to ?? null,
+    }),
+  coachStatus: () => call<CoachStatus>("coach_status"),
+  coachSetKey: (providerId: string, key: string) =>
+    call<CoachStatus>("coach_set_key", { providerId, key }),
+  coachSetProvider: (providerId: string) =>
+    call<CoachStatus>("coach_set_provider", { providerId }),
+  coachDeleteKey: (providerId: string) =>
+    call<CoachStatus>("coach_delete_key", { providerId }),
+  coachModels: () => call<CoachModel[]>("coach_models"),
+  coachUsage: () => call<string | null>("coach_usage"),
+  coachSetPreference: (model: string, effort?: string | null) =>
+    call<CoachStatus>("coach_set_preference", {
+      model,
+      effort: effort ?? null,
+    }),
+  coachListConversations: () =>
+    call<CoachConversation[]>("coach_list_conversations"),
+  coachCreateConversation: (teamJson?: string | null) =>
+    call<CoachConversation>("coach_create_conversation", {
+      teamJson: teamJson ?? null,
+    }),
+  coachRenameConversation: (id: string, title: string) =>
+    call<CoachConversation>("coach_rename_conversation", { id, title }),
+  coachDeleteConversation: (id: string) =>
+    call<void>("coach_delete_conversation", { id }),
+  coachGetConversation: (id: string) =>
+    call<CoachConversationDetail | null>("coach_get_conversation", { id }),
+  coachSend: (
+    id: string,
+    content: string,
+    model: string,
+    effort?: string | null,
+    mode?: "plan" | "build",
+  ) =>
+    call<void>("coach_send", {
+      id,
+      content,
+      model,
+      effort: effort ?? null,
+      mode: mode ?? "plan",
+    }),
+  coachAbort: (id: string) => call<void>("coach_abort", { id }),
+  coachToolResult: (callId: string, result: unknown) =>
+    call<void>("coach_tool_result", { callId, result }),
   openLogsFolder: () => call<void>("open_logs_folder"),
   listPokemon: () => call<Pokemon[]>("list_pokemon"),
   searchPokemon: (query?: string, typeFilter?: PokemonType) =>
@@ -95,6 +158,8 @@ export const ipc = {
     call<Violation[]>("validate_team", { team, regulation }),
   getRegulations: () => call<RegulationInfo[]>("get_regulations"),
   getRegulationStatus: () => call<RegulationSyncStatus>("get_regulation_status"),
+  getRegulationTransition: () =>
+    call<RegulationChange | null>("get_regulation_transition"),
   getRegulationNews: (force = false) =>
     call<RegulationNewsItem[]>("get_regulation_news", { force }),
   getOfficialLiveStream: (force = false) =>
@@ -176,10 +241,15 @@ export const ipc = {
       name: name ?? null,
       date: date ?? null,
     }),
-  getOfficialTournamentTeams: (name: string, date?: string | null) =>
+  getOfficialTournamentTeams: (
+    name: string,
+    date?: string | null,
+    division?: string | null,
+  ) =>
     call<OfficialTournamentTeams | null>("get_official_tournament_teams", {
       name,
       date: date ?? null,
+      division: division ?? null,
     }),
   getOfficialTournamentDetail: (name: string, date?: string | null) =>
     call<OfficialTournamentDetail | null>("get_official_tournament_detail", {

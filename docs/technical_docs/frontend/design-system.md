@@ -162,3 +162,19 @@ Preview: `C:\Users\felip\.opencode\plan\vgc-settings-dividers-preview.html`.
 - [ ] ¿Se ve bien en tema claro y oscuro?
 - [ ] ¿Se probó en 390×844 y 1440×900?
 - [ ] ¿Hay un test puro o de componente para la lógica nueva?
+
+## Navegación móvil y segmentados (0.8.0)
+
+- **Posiciones del dock:** `bottom` (fija abajo centrada), `free` (arrastrable) y
+  `titlebar`. Con `titlebar` el dock no se monta: los mismos controles viven en
+  `MobileTopbar` y abren la misma hoja de vistas. Nunca hay controles duplicados
+  ni ausentes.
+- **Tamaño del widget:** `mobileNavScale` 90–120 (default 100) escala el dock
+  completo. Es independiente de `fontSizePx`: los controles base siguen siendo de
+  36 px y no heredan el tamaño de fuente.
+- **Segmentados:** el ítem activo usa `background: var(--accent-soft)`,
+  `color: var(--text)` y un anillo interior de acento. El texto activo **nunca**
+  es `--accent` sobre `accent-soft`: no alcanza AA. Hay un test que mide el
+  contraste WCAG en los nueve temas.
+- **Pestañas:** cada pestaña mantiene su árbol de rutas montado (`TabPanels`) con
+  su propio `PlaybackTabScope`; cambiar de pestaña pausa la que sale.

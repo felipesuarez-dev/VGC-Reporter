@@ -30,7 +30,8 @@ export function FloatingWidgetDock() {
   const grouped = useUiStore((s) => s.floatingWidgetsGrouped);
   const corner = useUiStore((s) => s.floatingWidgetsCorner);
   const defaultTab = useUiStore((s) => s.quickTablesDefaultTab);
-  const mobileNavEnabled = useUiStore((s) => s.mobileNavEnabled);
+  const mobileNavPlacement = useUiStore((s) => s.mobileNavPlacement);
+  const mobileNavScale = useUiStore((s) => s.mobileNavScale);
   const { active } = useRegulationCatalog();
   const [open, setOpen] = useState<WidgetId | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -52,9 +53,12 @@ export function FloatingWidgetDock() {
   if (widgets.length === 0 && !showScroll) return null;
 
   const groupedMode = grouped && widgets.length > 1;
+  const dockControl = Math.round(
+    36 * Math.min(1.2, Math.max(0.9, mobileNavScale / 100)),
+  );
   const bottom =
-    isMobile && mobileNavEnabled
-      ? "calc(92px + env(safe-area-inset-bottom, 0px))"
+    isMobile && mobileNavPlacement !== "titlebar"
+      ? `calc(${92 + (dockControl - 36)}px + env(safe-area-inset-bottom, 0px))`
       : "max(16px, env(safe-area-inset-bottom, 0px))";
 
   const scrollToTop = () => {
@@ -69,7 +73,10 @@ export function FloatingWidgetDock() {
       <button
         key={id}
         type="button"
-        onClick={() => setOpen(id)}
+        onClick={() => {
+          setExpanded(false);
+          setOpen(id);
+        }}
         className="flex h-[42px] w-[42px] items-center justify-center rounded-full transition-colors hover:bg-[var(--accent-soft)]"
         style={{ color: "var(--accent)" }}
         title={label}
@@ -83,7 +90,15 @@ export function FloatingWidgetDock() {
   return (
     <>
       <div
-        className="fixed z-[40] flex w-[50px] flex-col items-center gap-1 rounded-full border p-1 shadow-lg"
+        className={cn(
+          "fixed z-[40] flex w-[50px] flex-col items-center gap-1 rounded-full border p-1 shadow-lg transition-opacity duration-200",
+          // Only an open widget keeps the rail fully opaque while it is in use.
+          // After closing or collapsing it, it returns to the idle translucency
+          // as soon as the pointer leaves.
+          open
+            ? "opacity-100"
+            : "opacity-60 hover:opacity-100 focus-within:opacity-100",
+        )}
         style={{
           right: corner === "bottom-left" ? undefined : 14,
           left: corner === "bottom-left" ? 14 : undefined,

@@ -40,6 +40,8 @@ const EXPECTED = [
 ];
 
 let failures = 0;
+/** labmaus label counts, kept to check the regulation in force later. */
+let labmausLabels: Map<string, number> | null = null;
 const ok = (m: string) => console.log(`  ok    ${m}`);
 const warn = (m: string) => console.log(`  warn  ${m}`);
 const bad = (m: string) => {
@@ -87,6 +89,7 @@ async function probeLabmaus() {
     if (r.regulation) counts.set(r.regulation, (counts.get(r.regulation) ?? 0) + 1);
   }
   console.log(`  live labels: ${[...counts].map(([k, v]) => `${k} (${v})`).join(", ") || "none"}`);
+  labmausLabels = counts;
 
   for (const { format, labmaus } of EXPECTED) {
     const seen = counts.get(labmaus) ?? 0;
@@ -169,37 +172,103 @@ async function probeOfficialCalendar() {
   const items = list.data ?? [];
   const latest = (a: { pubAt?: number; stAt?: number }, b: { pubAt?: number; stAt?: number }) =>
     (a.pubAt ?? a.stAt ?? 0) - (b.pubAt ?? b.stAt ?? 0);
-  const reg = items
+  const monthIndex = (name: string) =>
+    ["january","february","march","april","may","june","july","august","september","october","november","december"].indexOf(name.toLowerCase());
+  const durationOf = (source: string): [number, number] | null => {
+    const re = /(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s+(\d{4}),?\s+at\s+(\d{2}):(\d{2})\s+UTC/g;
+    const stamps: number[] = [];
+    for (const m of source.matchAll(re)) {
+      stamps.push(Date.UTC(Number(m[3]), monthIndex(m[1]), Number(m[2]), Number(m[4]), Number(m[5])));
+      if (stamps.length === 2) break;
+    }
+    return stamps.length === 2 ? [stamps[0], stamps[1]] : null;
+  };
+  const regulations = items
     .filter((i) => i.infoKind === 12 && /Regulation Set M-[A-Z]/i.test(i.title ?? ""))
-    .sort(latest)
-    .at(-1);
+    .sort(latest);
   const season = items
     .filter((i) => i.infoKind === 11 && /Season M-\d+/i.test(i.title ?? ""))
     .sort(latest)
     .at(-1);
-  if (!reg?.link) {
+  if (regulations.length === 0) {
     bad("no official regulation notice found");
     return;
   }
-  ok(`latest regulation article: ${reg.title}`);
-  if (season?.title) ok(`latest season article: ${season.title}`);
   const base = "https://champions-news.pokemon-home.com/en/";
-  const url = reg.link.startsWith("http") ? reg.link : base + reg.link;
-  let html: string;
-  try {
-    html = await (await fetch(url, { signal: AbortSignal.timeout(45_000) })).text();
-  } catch (e) {
-    bad(`official regulation page unreachable: ${e}`);
+  const now = Date.now();
+  let html = "";
+  let regTitle = "";
+  let regIsActive = false;
+  // A newly announced set can be a preview without full details or roster.
+  // Check the set in force first; only fall back to the newest article.
+  for (const item of [...regulations].reverse().slice(0, 3)) {
+    if (!item.link) continue;
+    const url = item.link.startsWith("http") ? item.link : base + item.link;
+    let page: string;
+    try {
+      page = await (await fetch(url, { signal: AbortSignal.timeout(45_000) })).text();
+    } catch (e) {
+      console.log(`  warn  official regulation page unreachable: ${e}`);
+      continue;
+    }
+    const duration = durationOf(page);
+    if (duration) {
+      const code = page.match(/Regulation Set (M-[A-Z])/i)?.[1] ?? "?";
+      const state =
+        duration[0] <= now && now < duration[1] ? "in force" : "upcoming/closed";
+      console.log(
+        `  seen  ${code} ${new Date(duration[0]).toISOString().slice(0, 10)} → ${new Date(duration[1]).toISOString().slice(0, 10)} (${state})`,
+      );
+    }
+    if (!html) {
+      html = page;
+      regTitle = item.title ?? "";
+    }
+    if (duration && duration[0] <= now && now < duration[1]) {
+      html = page;
+      regTitle = item.title ?? "";
+      regIsActive = true;
+      break;
+    }
+  }
+  if (!html) {
+    bad("no official regulation page could be read");
     return;
   }
+  ok(`regulation in force: ${regTitle}${regIsActive ? "" : " (preview, not started yet)"}`);
+  if (season?.title) ok(`latest season article: ${season.title}`);
   const code = html.match(/Regulation Set (M-[A-Z])/i)?.[1];
   if (!code) bad("regulation code missing from official page");
   else ok(`regulation code: ${code}`);
+  // A set the app derives at runtime (M-D, M-E…) is not in EXPECTED. labmaus
+  // labels it some days after it starts, so absence is a warning, not a FAIL.
+  if (code && labmausLabels && !EXPECTED.some((e) => e.format === code)) {
+    const label = `Regulation Set ${code}`;
+    const seen = labmausLabels.get(label) ?? 0;
+    if (seen > 0) ok(`labmaus labels the set in force: "${label}" (${seen} tournaments)`);
+    else warn(`labmaus has no "${label}" tournaments yet (normal in the first days of a set)`);
+  }
+  const itemsUrl = html.match(
+    /href="(https:\/\/web-view\.app\.pokemonchampions\.jp\/[^"]*item\.html)"/i,
+  )?.[1];
+  if (!itemsUrl) {
+    warn("eligible items link missing; the app keeps the previous item list");
+  } else {
+    try {
+      const page = await (await fetch(itemsUrl, { signal: AbortSignal.timeout(45_000) })).text();
+      const items = [...page.matchAll(/<p>\s*・\s*([^<]+?)\s*<\/p>/g)];
+      if (items.length === 0) bad("official items page parsed empty; the parser in official_regulation_client.rs is stale");
+      else ok(`official items: ${items.length} eligible held items`);
+    } catch (e) {
+      warn(`official items page unreachable: ${e}`);
+    }
+  }
   const rosterUrl = html.match(
     /href="(https:\/\/web-view\.app\.pokemonchampions\.jp\/[^"]*pokemon\.html)"/i,
   )?.[1];
   if (!rosterUrl) {
-    bad("eligible roster link missing from official page");
+    if (regIsActive) bad("eligible roster link missing from the active regulation page");
+    else console.log("  skip  eligible roster not published yet (preview article)");
     return;
   }
   try {

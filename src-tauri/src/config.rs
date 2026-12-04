@@ -28,6 +28,15 @@ pub const LABMAUS_ORIGIN: &str = "https://labmaus.net";
 pub const LABMAUS_REFERER: &str = "https://labmaus.net/";
 pub const POKEPASTE_BASE: &str = "https://pokepast.es";
 
+// New 0.8.0 sources. All three are public HTML/JSON pages read with the
+// honest app user agent, cached, and attributed. infovgc is the primary
+// tournament source; MetaVGC and Pokéos are shown side by side only.
+pub const INFOVGC_BASE: &str = "https://infovgc.com";
+pub const METAVGC_BASE: &str = "https://metavgc.com";
+pub const POKEOS_BASE: &str = "https://www.pokeos.com";
+pub const POKEOS_SITEMAP: &str =
+    "https://s3.pokeos.com/pokeos-uploads/sitemap/champions-battle-data.xml";
+
 // champteams.gg publishes derived meta data (tier list, top combos, curated
 // sets). Its robots.txt disallows /api/, so the TTL is deliberately long: one
 // refresh per half day per user, with a User-Agent that names the app rather
@@ -58,7 +67,11 @@ pub const TTL_CHAMPTEAMS: i64 = 12 * 60 * 60; // 12h (see CHAMPTEAMS_BASE)
 /// Official regulation calendar. Short enough that a moved date is picked up
 /// within the hour even without pressing "refresh".
 pub const TTL_REGULATION_OFFICIAL: i64 = 60 * 60; // 1h
-pub const TTL_REGULATION_CATALOG: i64 = 6 * 60 * 60; // 6h in-memory refresh
+pub const TTL_REGULATION_CATALOG: i64 = 60 * 60; // 1h in-memory refresh
+pub const TTL_INFOVGC: i64 = 6 * 60 * 60; // 6h primary tournament meta
+pub const TTL_METAVGC: i64 = 6 * 60 * 60; // 6h aggregate cores
+pub const TTL_POKEOS: i64 = 24 * 60 * 60; // 24h ranked archive
+pub const TTL_POKEOS_SITEMAP: i64 = 24 * 60 * 60; // 24h season discovery
 pub const TTL_OFFICIAL_STREAM: i64 = 2 * 60; // 2 min: a finished broadcast must not linger
 pub const TTL_POKEDATA: i64 = 6 * 60 * 60; // 6h official event locator mirror
 /// PokéData's independent standings mirror (JSON + Top Cut page).
@@ -75,6 +88,10 @@ pub const TTL_POKEBASE: i64 = 12 * 60 * 60; // 12h
 
 pub const SETTING_OFFICIAL_STREAM: &str = "official_stream_url";
 pub const SETTING_LIVE_STREAMS: &str = "live_stream_urls";
+pub const SETTING_COACH_MODEL: &str = "coach_model";
+pub const SETTING_COACH_EFFORT: &str = "coach_effort";
+pub const SETTING_COACH_PROVIDER: &str = "coach_provider";
+pub const SETTING_COACH_BASE_URL: &str = "coach_base_url";
 
 // Dataset sizing
 pub const TOURNAMENTS_PER_SNAPSHOT: usize = 25;

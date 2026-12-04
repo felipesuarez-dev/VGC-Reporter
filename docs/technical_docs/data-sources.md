@@ -7,11 +7,15 @@ Todo el fetching pasa por `HttpClient::get_cached` (`src-tauri/src/adapters/http
 | Fuente | Host | TTL | Headers especiales | Uso |
 |---|---|---|---|---|
 | Pokémon HOME (oficial) | `https://champions-news.pokemon-home.com/en/json/list.json` | 1h | — | Calendario de regulación/temporada, nuevas Megas, link al roster |
-| Roster oficial | `https://web-view.app.pokemonchampions.jp/.../pokemon.html` | 1h | — | Especies elegibles de la regulación |
-| Labmaus | `https://labmaus.net` | 2h top teams · 24h tournaments · 4h trending · 24h catalog | **Origin + Referer obligatorios** (`https://labmaus.net`) | Top Teams, Top Pokémon, Trending, próximos torneos, detección por fuentes |
+| Roster oficial | `https://web-view.app.pokemonchampions.jp/.../pokemon.html` | 1h | — | Especies elegibles de la regulación (sin Megas; nombres oficiales normalizados a Showdown) |
+| Objetos oficiales | `https://web-view.app.pokemonchampions.jp/.../item.html` | 1h | — | Objetos elegibles de la regulación, con todas las Mega Piedras |
+| infovgc | `https://infovgc.com` | 6h | UA honesto | Fuente primaria de uso, win rate, WR ajustado, Top 8 y cores de torneos |
+| MetaVGC | `https://metavgc.com` | 6h | UA honesto | Cores 3–6 y equipos M-D; se compara, no se promedia |
+| Pokéos | `https://www.pokeos.com` | 24h | UA honesto | Ranked y sets con gating por temporada; se compara, no se promedia |
+| Labmaus | `https://labmaus.net` | 2h top teams · 24h tournaments · 4h trending · 24h catalog | **Origin + Referer obligatorios** (`https://labmaus.net`) | Top Teams, Trending, próximos torneos, merge de equipos y detección por fuentes |
 | Limitless VGC | `https://play.limitlesstcg.com/api` | 1h listas · 24h detalle | — | Champions tournaments, standings, decklists, fallback de meta |
 | Pokémon Showdown | `https://play.pokemonshowdown.com/data` | 7d | — | Pokédex base, moves, items, abilities, sprites |
-| Smogon chaos | `https://www.smogon.com/stats` | 24h | — | Fallback de usage cuando el formato es muy nuevo |
+| Smogon chaos | `https://www.smogon.com/stats` | 24h | — | Fallback de usage cuando el formato es muy nuevo. Solo se prueban los meses desde el inicio de la regulación: Smogon publica con un mes de atraso, así que un set recién empezado no tiene archivo todavía |
 | pkmn/data | `https://data.pkmn.cc` | — | — | Sets competitivos curados |
 | Pikalytics | `https://www.pikalytics.com/pokedex/championstournaments/<id>` | 24h | — | Detalle por especie: items, abilities, moves, Tera, EVs, compañeros |
 | Pokepaste | `https://pokepast.es/<hash>/raw` | 30d (immutable) | `Accept: text/plain` | Resolución de decklists desde Labmaus |
@@ -27,6 +31,7 @@ Todo el fetching pasa por `HttpClient::get_cached` (`src-tauri/src/adapters/http
 
 ## Notas
 
+- **Poblaciones**: infovgc es la fuente primaria de torneos. MetaVGC y Pokéos se muestran lado a lado; una fuente que describe otra regulación se conserva como evidencia con peso 0. Smogon no cuenta como equipos ni como fuente primaria.
 - **Labmaus headers**: `LABMAUS_ORIGIN` y `LABMAUS_REFERER` en `src-tauri/src/config.rs`. Inyectados por `HttpClient` para no filtrarlos a otros hosts.
 - **Pokepaste cacheado a 30 días**: los pastes son inmutables (URL = hash del contenido).
 - **Sprite resolution**: `src-tauri/src/adapters/sprite_resolver.rs` decide URL primaria (Showdown), fallback (Showdown HD) y opcional Home (PokéAPI) por especie.
@@ -41,8 +46,8 @@ Todo el fetching pasa por `HttpClient::get_cached` (`src-tauri/src/adapters/http
 ## Fallbacks por dominio
 
 - **Regulación activa**: aviso oficial + roster → detección por etiquetas/decklists de Labmaus → semilla estática M-C.
-- **Meta snapshot**: Labmaus → Limitless `list_tournaments_by_format` → Smogon chaos.
-- **Top Teams**: Labmaus discover_teams → Limitless top standings.
+- **Meta snapshot**: infovgc primaria; Labmaus, Limitless y Champteams entran al merge; Smogon es ladder de apoyo. MetaVGC y Pokéos se muestran aparte y nunca se promedian.
+- **Top Teams**: Labmaus discover_teams → Limitless top standings → Top 8 oficial de PokéBase.
 - **Trending**: Labmaus discover_teams en dos ventanas de 7 días.
 - **Pokédex**: Showdown → heurísticas de sprite resolver.
 - **Próximos torneos**: Limitless online + Pokedata presencial + calendario oficial de Championship Series. Si una fuente falla se muestran las demás. Los majors globales no se filtran por país/ciudad; el detalle incluye fecha multi-día, sede, premio en efectivo cuando está publicado, mapa, contacto, inscripción y `.ics`.

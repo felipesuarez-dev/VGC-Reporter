@@ -53,7 +53,7 @@ pub struct TopTeam {
 #[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
 pub struct TopTeamsMeta {
     pub tournaments_analyzed: u32,
-    pub battles_analyzed: u32,
+    pub teams_analyzed: u32,
     pub source: String,
     #[serde(default)]
     pub from_date: Option<String>,
@@ -210,7 +210,7 @@ impl TopTeamsService {
                 teams: Vec::new(),
                 meta: TopTeamsMeta {
                     tournaments_analyzed: 0,
-                    battles_analyzed: 0,
+                    teams_analyzed: 0,
                     source: format!(
                         "{} does not publish teams",
                         source.as_deref().unwrap_or("source")
@@ -275,7 +275,7 @@ impl TopTeamsService {
             teams: out,
             meta: TopTeamsMeta {
                 tournaments_analyzed,
-                battles_analyzed: total,
+                teams_analyzed: total,
                 source: "labmaus.net + pokepast.es".into(),
                 from_date: Some(from),
                 to_date: Some(to),
@@ -398,7 +398,7 @@ impl TopTeamsService {
         let to_date = dates.last().cloned();
 
         let mut out = Vec::new();
-        let mut battles_analyzed: u32 = 0;
+        let mut teams_analyzed: u32 = 0;
         for t in tournaments {
             let standings = self
                 .limitless
@@ -406,7 +406,7 @@ impl TopTeamsService {
                 .await
                 .unwrap_or_default();
             for s in standings.into_iter().take(8) {
-                battles_analyzed += 1;
+                teams_analyzed += 1;
                 let Some(deck) = s.decklist else { continue };
                 if deck.is_empty() {
                     continue;
@@ -471,7 +471,7 @@ impl TopTeamsService {
             teams: out,
             meta: TopTeamsMeta {
                 tournaments_analyzed,
-                battles_analyzed,
+                teams_analyzed,
                 source: "Limitless VGC".into(),
                 from_date,
                 to_date,
@@ -559,7 +559,7 @@ impl TopTeamsService {
             teams: out,
             meta: TopTeamsMeta {
                 tournaments_analyzed: tournament_total,
-                battles_analyzed: community_total + tournament_total,
+                teams_analyzed: community_total + tournament_total,
                 source: "pokebase.app".into(),
                 from_date: None,
                 to_date: None,

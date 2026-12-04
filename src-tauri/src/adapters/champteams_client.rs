@@ -1,9 +1,29 @@
 use crate::adapters::HttpClient;
 use crate::config;
 use crate::error::AppError;
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 use std::collections::HashMap;
 use std::sync::Arc;
+
+/// Percentages arriving from upstream must already be inside [0, 100].
+/// Mirrors and stale payloads occasionally publish raw counts or 100.5-style
+/// rounding residue; clamp at the parse boundary so no downstream consumer
+/// has to guess the base.
+fn clamp_percent(v: f32) -> f32 {
+    if v.is_finite() {
+        v.clamp(0.0, 100.0)
+    } else {
+        0.0
+    }
+}
+
+fn de_percent<'de, D: Deserializer<'de>>(d: D) -> Result<f32, D::Error> {
+    Ok(clamp_percent(f32::deserialize(d)?))
+}
+
+fn de_opt_percent<'de, D: Deserializer<'de>>(d: D) -> Result<Option<f32>, D::Error> {
+    Ok(Option::<f32>::deserialize(d)?.map(clamp_percent))
+}
 
 /// Client for champteams.gg's public JSON endpoints.
 ///
@@ -145,9 +165,9 @@ pub struct ChampteamsPokemon {
     #[serde(default)]
     pub meta_score: Option<f32>,
     /// Share of teams running this species, already a percentage.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "de_opt_percent")]
     pub tournament_usage: Option<f32>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "de_opt_percent")]
     pub win_rate: Option<f32>,
     #[serde(default)]
     pub moves: Vec<ChampteamsNamedPercent>,
@@ -160,7 +180,7 @@ pub struct ChampteamsPokemon {
 #[derive(Debug, Clone, Deserialize)]
 pub struct ChampteamsNamedPercent {
     pub name: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "de_percent")]
     pub percent: f32,
 }
 
@@ -184,9 +204,9 @@ pub struct ChampteamsCombo {
     pub rank: u32,
     #[serde(default)]
     pub score: f32,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "de_opt_percent")]
     pub win_rate: Option<f32>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "de_opt_percent")]
     pub play_rate: Option<f32>,
     #[serde(default)]
     pub appearances: u32,
@@ -317,6 +337,21 @@ mod tests {
         let range = list.data_range.expect("dataRange should parse");
         assert_eq!(range.team_count, 12_113);
         assert_eq!(range.tournament_count, 243);
+    }
+
+    #[test]
+    fn out_of_range_percentages_are_clamped_on_parse() {
+        let json = r#"{"tiers":[{"tier":"S","pokemon":[{
+            "name":"Sneasler","tournamentUsage":824.5,"winRate":100.5,
+            "items":[{"name":"Life Orb","percent":100.5}],
+            "usageAbilities":[{"name":"Poison Touch","percent":-2.0}]
+        }]}]}"#;
+        let list: ChampteamsTierList = serde_json::from_str(json).expect("should parse");
+        let mon = &list.tiers[0].pokemon[0];
+        assert_eq!(mon.tournament_usage, Some(100.0));
+        assert_eq!(mon.win_rate, Some(100.0));
+        assert_eq!(mon.items[0].percent, 100.0);
+        assert_eq!(mon.usage_abilities[0].percent, 0.0);
     }
 
     #[test]

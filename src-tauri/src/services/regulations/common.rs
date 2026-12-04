@@ -43,6 +43,20 @@ pub fn has_forbidden_form_token(name: &str) -> bool {
         .any(|seg| FORBIDDEN_FORM_TOKENS.iter().any(|t| *t == seg))
 }
 
+/// `true` for a Mega forme (`Absol-Mega`, `Charizard-Mega-X`). Matching the
+/// substring "mega" also caught Meganium, which then showed up as the only
+/// eligible Mega of M-D.
+pub fn is_mega_form(name: &str) -> bool {
+    name.split('-')
+        .skip(1)
+        .any(|segment| segment.eq_ignore_ascii_case("mega"))
+}
+
+/// Base species of a Mega forme: `Charizard-Mega-X` → `Charizard`.
+pub fn mega_base(name: &str) -> &str {
+    name.split("-Mega").next().unwrap_or(name)
+}
+
 /// Canonical allow-lists for a regulation with no restricted-legendary rules.
 pub struct OpenRoster {
     pub species: HashSet<String>,
@@ -189,6 +203,17 @@ impl OpenRoster {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mega_forms_are_detected_by_segment_not_substring() {
+        assert!(is_mega_form("Absol-Mega-Z"));
+        assert!(is_mega_form("Charizard-Mega-X"));
+        assert!(is_mega_form("Heatran-Mega"));
+        assert!(!is_mega_form("Meganium"));
+        assert!(!is_mega_form("Porygon-Z"));
+        assert_eq!(mega_base("Charizard-Mega-Y"), "Charizard");
+        assert_eq!(mega_base("Absol-Mega-Z"), "Absol");
+    }
 
     #[test]
     fn canonical_strips_spaces_dashes_punctuation() {

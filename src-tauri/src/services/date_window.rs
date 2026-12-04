@@ -60,9 +60,32 @@ pub fn optional_range(
     }
 }
 
+/// Whether a UTC calendar month overlaps an inclusive query range. Used to
+/// discard monthly ladder snapshots (Smogon) that describe a period outside
+/// the requested window.
+pub fn month_overlaps_range(year: i32, month: u32, range: DateRange) -> bool {
+    let Some(first) = chrono::NaiveDate::from_ymd_opt(year, month, 1) else {
+        return false;
+    };
+    let (next_year, next_month) = if month == 12 {
+        (year + 1, 1)
+    } else {
+        (year, month + 1)
+    };
+    let Some(next_first) = chrono::NaiveDate::from_ymd_opt(next_year, next_month, 1) else {
+        return false;
+    };
+    let last = next_first - chrono::Duration::days(1);
+    first <= range.to && last >= range.from
+}
+
 /// Effective range for a request. When the caller does not provide one, the
 /// active season is used; the result is always clamped to the regulation
 /// calendar and to today.
+///
+/// This is the QUERY window only: it bounds which tournaments are fetched.
+/// It is never the "data analyzed" date shown to the user — that comes from
+/// the real dates reported by the sources (see `meta_service::assemble`).
 pub fn effective_range(format: &Format, requested: Option<DateRange>) -> DateRange {
     let today = chrono::Utc::now().date_naive();
     let default = format
@@ -257,6 +280,33 @@ mod tests {
         let chunks = chunked_window_for(Format::mc());
         assert!(!chunks.is_empty());
         assert_eq!(chunks.first().unwrap().0, "2026-09-09");
+    }
+
+    #[test]
+    fn month_overlaps_range_matches_calendar_days() {
+        let d = |y, m, day| chrono::NaiveDate::from_ymd_opt(y, m, day).unwrap();
+        let nov = DateRange {
+            from: d(2026, 11, 4),
+            to: d(2026, 11, 21),
+        };
+        assert!(month_overlaps_range(2026, 11, nov));
+        assert!(!month_overlaps_range(2026, 9, nov));
+        assert!(!month_overlaps_range(2026, 12, nov));
+        assert!(!month_overlaps_range(2025, 11, nov));
+        // A range crossing the month boundary overlaps both months.
+        let crossing = DateRange {
+            from: d(2026, 10, 25),
+            to: d(2026, 11, 2),
+        };
+        assert!(month_overlaps_range(2026, 10, crossing));
+        assert!(month_overlaps_range(2026, 11, crossing));
+        // Single-day range on the first day of the month.
+        let first = DateRange {
+            from: d(2026, 12, 1),
+            to: d(2026, 12, 1),
+        };
+        assert!(month_overlaps_range(2026, 12, first));
+        assert!(!month_overlaps_range(2026, 11, first));
     }
 
     #[test]

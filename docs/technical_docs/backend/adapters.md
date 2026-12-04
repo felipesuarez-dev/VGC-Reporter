@@ -20,7 +20,8 @@ Host: `https://labmaus.net/api/*`.
 
 ### `official_regulation_client.rs`
 - Descubre el aviso de regulación y el artículo de temporada desde `champions-news.pokemon-home.com/en/json/list.json`.
-- Parsea fechas UTC, nuevas Megas y el link al roster elegible; extrae el array `const pokemons = [...]` del roster oficial.
+- Parsea fechas UTC, especies nuevas (`newly appear … include the following`), Megas nuevas y el link al roster elegible; extrae el array `const pokemons = [...]` del roster oficial.
+- `parse_new_megas` acepta un nombre por entrada (con forma X/Y/Z opcional) y descarta frases como “Mega Evolution only one time per battle” o “Mega Stone”; `parse_new_species` limpia viñetas, `<br>` y `<li>` y valida nombres de especie. Ambos alimentan `dynamic_snapshot`, así que sets futuros no requieren código nuevo.
 - Solo acepta links de `web-view.app.pokemonchampions.jp`.
 
 ### `official_stream_client.rs`

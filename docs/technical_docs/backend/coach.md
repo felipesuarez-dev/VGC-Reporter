@@ -1,0 +1,151 @@
+# Backend — Coach IA
+
+El Coach es un asistente con herramientas que corre sobre OpenCode Go o cualquier proveedor OpenAI-compatible del catálogo. La app no guarda la API key en el frontend: el backend la lee de un almacén seguro por proveedor, habla con su endpoint y reenvía el streaming a la UI por eventos de Tauri.
+
+```mermaid
+flowchart LR
+  UI["Coach page"] --> CMD["commands/coach.rs"]
+  CMD --> SVC["CoachService"]
+  SVC --> PROV["coach_provider.rs<br/>presets y proveedor activo"]
+  SVC --> VAULT["SecretVault<br/>key por proveedor"]
+  SVC --> REPO["CoachRepo"]
+  SVC --> CLIENT["OpenCodeGoClient<br/>OpenAI-compatible genérico"]
+  CLIENT --> API["Proveedor activo"]
+```
+
+## Componentes
+
+| Componente | Archivo | Responsabilidad |
+|---|---|---|
+| `CoachService` | `services/coach_service.rs` | Casos de uso, historial, streaming, herramientas, proveedor activo y abortos. |
+| `coach_provider` | `services/coach_provider.rs` | Catálogo de presets, resolución de URL base/modelos/uso y lectura de variables de entorno. |
+| `OpenCodeGoClient` | `services/open_code_go.rs` | Transporte HTTP/SSE y parseo genérico de modelos/uso OpenAI-compatible. |
+| `SecretVault` | `services/coach_secret.rs` | Keychain del sistema o archivo privado por proveedor. |
+| `CoachRepo` | `storage/coach_repo.rs` | Conversaciones, mensajes y equipo asociado en SQLite. |
+| `commands/coach.rs` | `commands/coach.rs` | Superficie IPC: estado, proveedor, key, modelos, uso, conversaciones y envío. |
+
+## Proveedores
+
+`PRESETS` define el catálogo. Cada preset aporta `base_url`, `models_url`, un `usage_url` opcional, su variable de entorno y si es personalizado.
+
+| Grupo | Presets |
+|---|---|
+| OpenCode | `opencode-go`, `opencode` (Zen). |
+| Grandes labs | `openai`, `anthropic`, `google`, `deepseek`, `xai`, `mistral`, `moonshot`, `zai`. |
+| Routers y agregadores | `openrouter`, `huggingface`, `together`, `fireworks`, `novita`. |
+| Inferencia | `groq`, `cerebras`, `sambanova`, `nvidia`, `hyperbolic`, `nebius`, `deepinfra`, `siliconflow`, `qwen`, `minimax`. |
+| Personalizado | `custom` con `coach_base_url`; las rutas se derivan como `<base>/models` y `<base>/chat/completions`. |
+
+`set_provider` guarda el id activo y limpia modelo/effort para que la UI elija uno válido del nuevo catálogo. `coach_usage` devuelve `null` cuando el proveedor no publica uso.
+
+El cliente es OpenAI-compatible: usa `Authorization: Bearer`, `stream: true`, `stream_options.include_usage`, `reasoning_effort` y `tools`. Añade `x-opencode-session` solo a los proveedores OpenCode, cabeceras de atribución a OpenRouter y `anthropic-version` a Anthropic. Las variantes de esfuerzo se leen de `variants` y, si no existen, de `capabilities.reasoning.effort`.
+
+## Modos Plan / Build
+
+`coach_send` recibe `mode`. El backend antepone `prompts/coach/plan.md` o `build.md` al system prompt:
+
+- `plan`: solo analiza, propone y compara; no recibe la herramienta `update_team`.
+- `build`: recibe `update_team` y el prompt para editar el equipo en construcción paso a paso. La UI normaliza los seis slots, aplica el equipo al store del Constructor, valida con `validate_team` y devuelve las violaciones al modelo para que corrija.
+
+El modo vive en `uiStore` (persistido). El catálogo de herramientas se construye con `tools_json(mode)` para que Plan no pueda mutar el equipo.
+
+## Preferencias por proveedor
+
+`coach_model::<provider>` y `coach_effort::<provider>` guardan la elección de cada proveedor. `switch_provider` guarda las preferencias del proveedor anterior y carga las del nuevo; `set_preference` escribe el valor global y la copia por proveedor. Así cambiar de proveedor o volver al Coach no reinicia el modelo al primero del catálogo.
+
+## Uso y tokens por segundo
+
+`usage()` solo devuelve datos para proveedores con `usage_url` (OpenCode Go). Para la respuesta final, `CoachService` mide el tiempo del stream, lee `completion_tokens` y añade `elapsed_ms` y `tokens_per_second` al JSON de uso antes de guardarlo en `coach_messages.usage_json` y emitir `coach:done`. La UI muestra entrada, salida, razonamiento, costo y tok/s; el reset se formatea en 24 h.
+
+## API key
+
+| Plataforma | Almacenamiento |
+|---|---|
+| Windows / macOS / Linux | Keychain del sistema (`com.pumasoft.vgcreporter` + id del proveedor). |
+| Android | Archivo privado `secrets/<provider>.key`. |
+| Fallback | Archivo privado si el Keychain falla. |
+| Desarrollo | Variables como `OPENCODE_GO`, `OPENAI_API_KEY` o `NVIDIA_API_KEY`, solo en memoria. |
+
+`set_key(provider_id, key)` valida la key: OpenCode Go contra `/usage`; el resto contra `/models` con `Bearer`. `delete_key(provider_id)` borra la credencial, verifica que ya no se puede leer y escribe `coach_env_disabled::<provider> = 1` para que una variable de entorno de desarrollo no mantenga el proveedor conectado. Guardar una key nueva vuelve a habilitar el fallback. `get_key` nunca se expone al frontend.
+
+`status()` devuelve `providers` con `connected` por proveedor, el proveedor activo, su nombre, modelo, effort y uso. La UI solo muestra estados humanos: Keychain, archivo privado, variable de entorno (desarrollo) o sin configurar.
+
+## Streaming
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant UI as React
+  participant CMD as command
+  participant SVC as CoachService
+  participant API as Proveedor activo
+
+  UI->>CMD: coachSend(...)
+  CMD->>SVC: send(...)
+  SVC->>API: POST /chat/completions (stream)
+  API-->>SVC: SSE content / reasoning / tool_calls
+  SVC-->>UI: coach:delta
+  SVC-->>UI: coach:tool
+  UI->>CMD: coachToolResult(...)
+  CMD->>SVC: tool_result(...)
+  SVC->>API: siguiente ronda
+  API-->>SVC: respuesta final
+  SVC-->>UI: coach:done
+```
+
+Eventos:
+
+| Evento | Payload | Uso |
+|---|---|---|
+| `coach:delta` | `conversation_id`, `kind`, `text` | Contenido o razonamiento en vivo. |
+| `coach:tool` | `conversation_id`, `call_id`, `name`, `arguments` | La UI ejecuta una herramienta de frontend. |
+| `coach:done` | `conversation_id` | Cierra el estado de carga e invalida las queries. |
+| `coach:error` | `conversation_id`, `message` | Error de red, key o límite. |
+
+El bucle de herramientas tiene un máximo de **8 rondas**. Si el modelo no pide más herramientas, se guarda el mensaje final y se emite `coach:done`. `coachAbort` marca un `AtomicBool` y corta el stream.
+
+## Herramientas
+
+| Herramienta | Ejecuta | Devuelve |
+|---|---|---|
+| `get_format_state` | Rust | Regulación, temporada, fechas y roster. |
+| `get_meta_usage` | Rust | Uso, win rate, Top 8 y equipos por fuente. |
+| `get_cores` | Rust | Cores publicados de tamaño 2–6. |
+| `get_species` | Rust | Tipos, stats base y habilidades. |
+| `get_sets` | Rust | Sets publicados por especie. |
+| `get_top_teams` | Rust | Equipos top con miembros y sets. |
+| `list_teams` | Rust | Equipos guardados. |
+| `get_team` | Rust | Un equipo guardado por id. |
+| `validate_team` | Rust | Errores de legalidad. |
+| `damage_calc` | Frontend | Cálculo de daño. |
+| `speed_tiers` | Frontend | Comparación de velocidad. |
+| `audit_team` | Frontend | Roles, debilidades y amenazas. |
+| `matchup` | Frontend | Matriz, plan y orden de turno. |
+
+Las herramientas de frontend se ejecutan en la UI y vuelven al backend con `coachToolResult`. Las de Rust usan los mismos services que la interfaz, así que respetan caché, procedencia y validaciones.
+
+## Historial
+
+`CoachRepo` guarda:
+
+- `coach_conversations`: id, título, modelo, effort, equipo asociado, fechas.
+- `coach_messages`: rol, contenido, razonamiento, tool calls y `tool_call_id`.
+
+El historial se lista al abrir la página. El título se puede renombrar y la conversación se puede eliminar con confirmación. El equipo asociado se guarda como JSON para que el Coach lo recupere sin volver a pedirlo.
+
+## Límites y errores
+
+- Timeout HTTP del cliente: **180 s**.
+- Máximo de rondas de herramientas: **8**.
+- 401/403: key inválida o cuenta del proveedor inactiva.
+- 429: límite de peticiones; la UI pide esperar y reintentar.
+- Sin key: `Validation` con un mensaje que lleva a Ajustes → Proveedores.
+- Un error de una herramienta se devuelve al modelo como resultado; no tumba la conversación.
+
+## Privacidad
+
+- La key nunca se devuelve al frontend ni se escribe en logs.
+- Los mensajes se envían al proveedor activo solo cuando el usuario envía uno.
+- El historial y el equipo asociado viven en SQLite local.
+- Borrar la key deja el Coach en estado desconectado, sin borrar el historial.
+- Cada proveedor tiene su propia entrada; borrar una no afecta a las demás.

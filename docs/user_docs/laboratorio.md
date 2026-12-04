@@ -1,0 +1,80 @@
+# Laboratorio
+
+El **Laboratorio** enfrenta tu equipo con un rival y calcula el matchup completo: daño, daño recibido, orden de turno y plan de cuatro a llevar con dos leads. Usa `@smogon/calc` a nivel 50 y respeta objetos, habilidades, naturalezas, SP y campo.
+
+```mermaid
+flowchart LR
+  MY["Mi equipo"] --> MATCH["Matriz 6x6"]
+  RIV["Rival"] --> MATCH
+  FIELD["Campo"] --> MATCH
+  MATCH --> PLAN["Plan 4 + 2"]
+  MATCH --> COACH["Coach IA"]
+  PLAN --> COACH
+```
+
+## Mi equipo y rival
+
+El Laboratorio tiene dos lados independientes: **Mi equipo** y **Rival**. La matriz compara el equipo de la izquierda contra el de la derecha; el rival es el equipo de prueba, no un segundo análisis tuyo. El botón central **VS** intercambia ambos lados si quieres invertir el matchup.
+
+Cada lado puede venir de la misma lista de fuentes:
+
+- **Borrador**: el equipo que estás editando ahora en el Constructor. Se actualiza solo cuando cambias un slot.
+- **Guardado**: cualquiera de tus equipos de Mis equipos.
+- **Top del meta**: los equipos con mejor resultado de la fuente primaria. El selector muestra torneo y jugador.
+- **Oficial**: los Top 8 de los últimos torneos oficiales de PokéBase.
+- **Paste de Showdown**: pega un equipo y el Laboratorio lo importa con sus sets.
+- **Manual**: elige hasta seis especies y activa **Completar sets probables** para rellenar objeto, habilidad, naturaleza y movimientos con el primer set publicado.
+
+Los equipos con decklist usan sus sets reales. Los equipos sin decklist usan un set probable: la app lo indica para que no confundas una estimación con una lista confirmada. Cada tarjeta muestra la regulación, la temporada y cuántos slots están completos.
+
+## Matriz
+
+La matriz cruza tus seis miembros con los seis del rival.
+
+- **Filas**: tu equipo.
+- **Columnas**: el rival.
+- **Celda**: el mejor daño que puedes hacer, el daño máximo que recibes y quién mueve primero.
+- **Porcentaje**: es el máximo del mejor movimiento, no un promedio.
+- **Movimiento ilegal**: se descarta. Nunca se muestra un 0 % falso.
+
+La cabecera y la primera columna quedan fijas al hacer scroll. La leyenda explica los colores y el orden de turno.
+
+## Campo
+
+Los interruptores de campo se aplican a todo el cálculo:
+
+- **Viento Afín nuestro** y **Viento Afín del rival**: duplican la velocidad del lado correspondiente.
+- **Espacio Raro**: invierte el orden de velocidad sin cambiar el valor de la estadística.
+
+El orden de turno de la matriz y de la tabla final usa estos modificadores.
+
+## Plan
+
+El plan elige cuatro Pokémon para llevar y dos leads.
+
+- Prioriza el daño que puedes hacer, el daño que recibes y la ventaja de velocidad.
+- Solo una Mega puede megaevolucionar por combate. Si llevas dos piedras, el plan elige una.
+- Los reservas se muestran aparte de los leads.
+
+## Orden de turno
+
+La tabla final muestra, por lead, el orden de turno y el daño esperado. Sirve para detectar si tu lead gana la carrera de velocidad o si necesita Viento Afín para moverse primero.
+
+## Analizar con el Coach
+
+El botón **Analizar con el Coach** abre una conversación con todo el contexto ya cargado:
+
+- Tu equipo y sus sets.
+- El rival y su procedencia.
+- El campo configurado.
+- El plan de cuatro + dos.
+- La matriz de daño y el orden de turno.
+
+El Coach no vuelve a preguntar esos datos. Si no hay una API key configurada, la app te lleva a Ajustes → Proveedores.
+
+## Requisitos
+
+- Una regulación activa con roster cargado.
+- Al menos un miembro con especie en tu equipo.
+- Al menos un miembro en el rival para ver la matriz.
+- La Pokédex local descargada para los sprites y los tipos.

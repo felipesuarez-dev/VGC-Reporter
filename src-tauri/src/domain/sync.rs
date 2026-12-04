@@ -6,13 +6,15 @@ use ts_rs::TS;
 /// Bundle schema. Bumped only when the payload shape changes; the pairing
 /// ticket has its own version so the QR format can evolve independently.
 pub const SYNC_SCHEMA: u32 = 1;
-pub const SYNC_TICKET_VERSION: u8 = 1;
+pub const SYNC_TICKET_VERSION: u8 = 3;
 /// Sync tickets are deliberately short-lived: a phone left on a table must
 /// stop serving the bundle even if the user forgets the session.
 pub const SYNC_SESSION_SECONDS: u64 = 300;
 /// Large enough for a full local tournament archive, small enough that a
 /// malicious peer cannot exhaust memory through the LAN endpoint.
 pub const SYNC_MAX_PAYLOAD_BYTES: usize = 8 * 1024 * 1024;
+/// Wire body cap: the AEAD header and tag on top of the plaintext limit.
+pub const SYNC_MAX_WIRE_BYTES: usize = SYNC_MAX_PAYLOAD_BYTES + 64;
 pub const SYNC_CODE_LEN: usize = 8;
 pub const SYNC_CODE_ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 

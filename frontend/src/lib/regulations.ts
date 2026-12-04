@@ -5,6 +5,25 @@ import type {
   RegulationStatus,
 } from "./types";
 
+/** A Mega forme (`Absol-Mega-Z`), never a species that merely contains "mega" (Meganium). */
+export function isMegaForm(name: string): boolean {
+  return name
+    .split("-")
+    .slice(1)
+    .some((segment) => segment.toLowerCase() === "mega");
+}
+
+/**
+ * Stable partition: entries accepted by `isEligible` first, each group keeping
+ * the order it already had (so the chosen sort still applies inside it).
+ */
+export function eligibleFirst<T>(list: T[], isEligible: (entry: T) => boolean): T[] {
+  const eligible: T[] = [];
+  const rest: T[] = [];
+  for (const entry of list) (isEligible(entry) ? eligible : rest).push(entry);
+  return [...eligible, ...rest];
+}
+
 export function regulationStatusAt(
   info: RegulationInfo,
   now = new Date(),
@@ -28,9 +47,13 @@ export function activeSeasonName(info: RegulationInfo): string | null {
 }
 
 /**
- * Last full calendar day covered by an instant. Start instants keep their own
- * date (the season opens at 02:00 UTC); end instants at `...T01:59Z` close on
- * the previous date.
+ * QUERY-window helper: last full UTC calendar day covered by an instant.
+ * Start instants keep their own date (the season opens at 02:00 UTC); end
+ * instants at `...T01:59Z` close on the previous date.
+ *
+ * This bounds which tournaments are fetched; it is NOT the analyzed-data
+ * date shown to the user. That range comes from the real dates reported by
+ * the sources (`MetaSnapshot.from_date/to_date`) via `lib/dateModel.ts`.
  */
 export function dataDay(
   value: string | null | undefined,
@@ -75,6 +98,23 @@ export function regulationLabel(t: TFunction, info: RegulationInfo): string {
     : info.label;
   const season = activeSeasonName(info);
   return season ? `${base} (${season})` : base;
+}
+
+export function fallbackFormatLabel(t: TFunction, format: string): string {
+  if (format.startsWith("regulation-")) {
+    return t("regulations.set_label", {
+      code: format.slice("regulation-".length).toUpperCase(),
+    });
+  }
+  return format;
+}
+
+/** Last-resort options when the live catalog has not loaded yet. */
+export function fallbackFormatOptions(t: TFunction): FormatOption[] {
+  return ["regulation-m-c", "regulation-m-b", "regulation-m-a"].map((value) => ({
+    value,
+    label: fallbackFormatLabel(t, value),
+  }));
 }
 
 export function formatOptionFromInfo(

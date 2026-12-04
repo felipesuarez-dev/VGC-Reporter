@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { LayoutDashboard, X } from "lucide-react";
+import { LayoutDashboard, Plus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { sectionForPath } from "../../lib/navSections";
 import { useViewTabActions } from "../../hooks/useViewTabActions";
@@ -14,7 +14,7 @@ export function DesktopTabStrip() {
   const { t } = useTranslation();
   const views = useViewTabsStore((s) => s.views);
   const activeId = useViewTabsStore((s) => s.activeId);
-  const { activate, close } = useViewTabActions();
+  const { activate, close, create } = useViewTabActions();
   const activeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -28,6 +28,7 @@ export function DesktopTabStrip() {
 
   return (
     <div
+      data-tauri-drag-region
       className="tab-strip flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1"
       role="tablist"
       aria-label={t("tabs.title")}
@@ -79,6 +80,15 @@ export function DesktopTabStrip() {
           </div>
         );
       })}
+      <button
+        type="button"
+        onClick={create}
+        aria-label={t("tabs.new")}
+        title={t("tabs.new_hint")}
+        className="flex h-[30px] w-7 shrink-0 items-center justify-center rounded-lg text-[var(--accent)] transition-colors hover:bg-[var(--bg-elev-strong)]"
+      >
+        <Plus size={14} />
+      </button>
     </div>
   );
 }

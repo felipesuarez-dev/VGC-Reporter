@@ -219,7 +219,9 @@ fn parse_percent(text: &str) -> Option<f32> {
         .unwrap_or(0);
     let num = &slice[num_start..];
     let clean = num.replace(',', ".");
-    clean.parse::<f32>().ok()
+    // Clamp at the parse boundary: upstream rounding residue (100.5) and
+    // mirror rows mixing raw counts (824.5) must never reach the UI.
+    clean.parse::<f32>().ok().map(|v| v.clamp(0.0, 100.0))
 }
 
 // Keeps the warn-unused-on-future-expansion contract explicit.
@@ -235,6 +237,13 @@ mod tests {
     #[test]
     fn parse_percent_recovers_from_trailing_symbol() {
         assert!((parse_percent("Choice Scarf 44.2%").unwrap() - 44.2).abs() < 0.01);
+    }
+
+    #[test]
+    fn parse_percent_clamps_into_0_100() {
+        assert_eq!(parse_percent("Acrobatics 824.5%"), Some(100.0));
+        assert_eq!(parse_percent("Life Orb 100.5%"), Some(100.0));
+        assert_eq!(parse_percent("Choice Scarf 44.2%"), Some(44.2));
     }
 
     #[test]

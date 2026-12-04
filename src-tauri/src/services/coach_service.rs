@@ -1,0 +1,962 @@
+use crate::config;
+use crate::domain::coach::CoachProviderInfo;
+use crate::domain::coach::{
+    CoachConversation, CoachConversationDetail, CoachDelta, CoachDone, CoachError, CoachModel,
+    CoachStatus, CoachToolCall,
+};
+use crate::domain::format::Format;
+use crate::error::AppError;
+use crate::services::coach_provider::{self, ProviderConfig, PRESETS};
+use crate::services::coach_secret::SecretVault;
+use crate::services::open_code_go::{ChatMessage, OpenCodeGoClient, StreamEvent, ToolCall};
+use crate::storage::{CoachRepo, SettingsRepo};
+use serde_json::{json, Value};
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use tauri::{AppHandle, Emitter, Manager};
+use tokio::sync::{mpsc, oneshot, Mutex};
+
+const SYSTEM_PROMPT: &str = include_str!("../../prompts/coach/system.md");
+const PLAN_PROMPT: &str = include_str!("../../prompts/coach/plan.md");
+const BUILD_PROMPT: &str = include_str!("../../prompts/coach/build.md");
+
+fn coach_system_prompt(mode: &str) -> String {
+    let mode_prompt = if mode == "build" {
+        BUILD_PROMPT
+    } else {
+        PLAN_PROMPT
+    };
+    format!("{SYSTEM_PROMPT}\n\n{mode_prompt}")
+}
+const MAX_TOOL_ROUNDS: usize = 8;
+
+/// `(conversation_id, sender)` for a frontend tool awaiting its result.
+type PendingTool = (String, oneshot::Sender<Value>);
+
+#[derive(Clone)]
+pub struct CoachService {
+    repo: Arc<CoachRepo>,
+    vault: Arc<SecretVault>,
+    client: OpenCodeGoClient,
+    settings: Arc<SettingsRepo>,
+    aborts: Arc<Mutex<HashMap<String, Arc<AtomicBool>>>>,
+    pending_tools: Arc<Mutex<HashMap<String, PendingTool>>>,
+}
+
+impl CoachService {
+    pub fn new(
+        repo: CoachRepo,
+        vault: SecretVault,
+        settings: Arc<SettingsRepo>,
+    ) -> Result<Self, AppError> {
+        Ok(Self {
+            repo: Arc::new(repo),
+            vault: Arc::new(vault),
+            client: OpenCodeGoClient::new()?,
+            settings,
+            aborts: Arc::new(Mutex::new(HashMap::new())),
+            pending_tools: Arc::new(Mutex::new(HashMap::new())),
+        })
+    }
+
+    pub fn provider(&self) -> Result<ProviderConfig, AppError> {
+        coach_provider::active(&self.settings)
+    }
+
+    fn env_allowed(&self, provider_id: &str) -> bool {
+        !matches!(
+            self.settings
+                .get(&format!("coach_env_disabled::{provider_id}"))
+                .ok()
+                .flatten()
+                .as_deref(),
+            Some("1")
+        )
+    }
+
+    fn key_for(&self, provider_id: &str) -> Result<Option<String>, AppError> {
+        if let Some(key) = self.vault.get(provider_id)? {
+            return Ok(Some(key));
+        }
+        if !self.env_allowed(provider_id) {
+            return Ok(None);
+        }
+        Ok(coach_provider::env_key(provider_id))
+    }
+
+    fn provider_status(&self, provider_id: &str) -> (bool, String) {
+        if let Ok((Some(_), store)) = self.vault.read(provider_id) {
+            return (true, store.into());
+        }
+        if self.env_allowed(provider_id) && coach_provider::env_key(provider_id).is_some() {
+            return (true, "env".into());
+        }
+        (false, "none".into())
+    }
+
+    pub fn status(&self) -> CoachStatus {
+        let provider = self
+            .provider()
+            .unwrap_or_else(|_| ProviderConfig::from_preset(coach_provider::default_preset()));
+        let (has_key, key_store) = self.provider_status(&provider.id);
+        let custom_base = self
+            .settings
+            .get(config::SETTING_COACH_BASE_URL)
+            .ok()
+            .flatten()
+            .unwrap_or_default();
+        let providers = PRESETS
+            .iter()
+            .map(|preset| {
+                let (connected, _) = self.provider_status(preset.id);
+                let base_url = if preset.custom {
+                    custom_base.clone()
+                } else {
+                    preset.base_url.to_string()
+                };
+                let models_url = if preset.custom {
+                    if base_url.is_empty() {
+                        String::new()
+                    } else {
+                        format!("{}/models", base_url.trim_end_matches('/'))
+                    }
+                } else {
+                    preset.models_url.to_string()
+                };
+                CoachProviderInfo {
+                    id: preset.id.to_string(),
+                    name: preset.name.to_string(),
+                    base_url,
+                    models_url,
+                    usage_url: preset.usage_url.map(str::to_string),
+                    custom: preset.custom,
+                    connected,
+                }
+            })
+            .collect();
+
+        CoachStatus {
+            has_key,
+            key_store,
+            provider: provider.id,
+            provider_name: provider.name,
+            providers,
+            model: self
+                .settings
+                .get(config::SETTING_COACH_MODEL)
+                .ok()
+                .flatten(),
+            effort: self
+                .settings
+                .get(config::SETTING_COACH_EFFORT)
+                .ok()
+                .flatten(),
+            usage: None,
+        }
+    }
+
+    pub fn get_key(&self) -> Result<Option<String>, AppError> {
+        let provider = self.provider()?;
+        self.key_for(&provider.id)
+    }
+
+    pub async fn models(&self) -> Result<Vec<CoachModel>, AppError> {
+        let provider = self.provider()?;
+        let key = self.key_for(&provider.id)?;
+        self.client.models(&provider, key.as_deref()).await
+    }
+
+    pub async fn usage(&self) -> Result<Option<String>, AppError> {
+        let provider = self.provider()?;
+        let key = self.key_for(&provider.id)?.ok_or_else(|| {
+            AppError::Validation(format!("Falta la API key de {}.", provider.name))
+        })?;
+        self.client.usage(&provider, &key).await
+    }
+
+    fn provider_pref_key(provider_id: &str, field: &str) -> String {
+        format!("coach_{field}::{provider_id}")
+    }
+
+    /// Mirrors the active model/effort under the current provider so switching
+    /// away and back restores the same choice instead of resetting to the
+    /// first model in the catalog.
+    fn save_active_preferences(&self) -> Result<(), AppError> {
+        let provider_id = self
+            .settings
+            .get(config::SETTING_COACH_PROVIDER)?
+            .unwrap_or_default();
+        if provider_id.is_empty() {
+            return Ok(());
+        }
+        if let Some(model) = self.settings.get(config::SETTING_COACH_MODEL)? {
+            let _ = self
+                .settings
+                .set(&Self::provider_pref_key(&provider_id, "model"), &model);
+        }
+        if let Some(effort) = self.settings.get(config::SETTING_COACH_EFFORT)? {
+            let _ = self
+                .settings
+                .set(&Self::provider_pref_key(&provider_id, "effort"), &effort);
+        }
+        Ok(())
+    }
+
+    fn load_provider_preferences(&self, provider_id: &str) -> Result<(), AppError> {
+        let model = self
+            .settings
+            .get(&Self::provider_pref_key(provider_id, "model"))?
+            .unwrap_or_default();
+        let effort = self
+            .settings
+            .get(&Self::provider_pref_key(provider_id, "effort"))?
+            .unwrap_or_default();
+        self.settings.set(config::SETTING_COACH_MODEL, &model)?;
+        self.settings.set(config::SETTING_COACH_EFFORT, &effort)?;
+        Ok(())
+    }
+
+    fn switch_provider(&self, provider_id: &str) -> Result<(), AppError> {
+        let previous = self
+            .settings
+            .get(config::SETTING_COACH_PROVIDER)?
+            .unwrap_or_default();
+        if previous == provider_id {
+            return Ok(());
+        }
+        self.save_active_preferences()?;
+        self.load_provider_preferences(provider_id)?;
+        self.settings
+            .set(config::SETTING_COACH_PROVIDER, provider_id)?;
+        Ok(())
+    }
+
+    pub fn active_provider_id(&self) -> Result<String, AppError> {
+        Ok(self.provider()?.id)
+    }
+
+    pub fn set_preference(
+        &self,
+        model: &str,
+        effort: Option<&str>,
+    ) -> Result<CoachStatus, AppError> {
+        let provider_id = self.active_provider_id()?;
+        self.settings.set(config::SETTING_COACH_MODEL, model)?;
+        let _ = self
+            .settings
+            .set(&Self::provider_pref_key(&provider_id, "model"), model);
+        match effort.filter(|value| !value.trim().is_empty()) {
+            Some(effort) => {
+                self.settings.set(config::SETTING_COACH_EFFORT, effort)?;
+                let _ = self
+                    .settings
+                    .set(&Self::provider_pref_key(&provider_id, "effort"), effort);
+            }
+            None => {
+                let _ = self.settings.set(config::SETTING_COACH_EFFORT, "");
+                let _ = self
+                    .settings
+                    .set(&Self::provider_pref_key(&provider_id, "effort"), "");
+            }
+        }
+        Ok(self.status())
+    }
+
+    pub async fn set_key(&self, provider_id: &str, key: &str) -> Result<CoachStatus, AppError> {
+        let trimmed = key.trim();
+        if trimmed.is_empty() {
+            return Err(AppError::Validation("La API key está vacía.".into()));
+        }
+        let preset = coach_provider::find(provider_id)
+            .ok_or_else(|| AppError::Validation("Proveedor desconocido.".into()))?;
+        let provider = coach_provider::resolve(&self.settings, preset)?;
+        // OpenCode Go has a dedicated subscription check. For the rest,
+        // `/models` is the cheapest way to reject an invalid key.
+        if provider.usage_url.is_some() {
+            let _ = self.client.usage(&provider, trimmed).await?;
+        } else {
+            let models = self.client.models(&provider, Some(trimmed)).await?;
+            if models.is_empty() {
+                return Err(AppError::Validation(format!(
+                    "{} no devolvió modelos para esta API key.",
+                    provider.name
+                )));
+            }
+        }
+        self.vault.set(provider_id, trimmed)?;
+        // Saving a key explicitly re-enables the provider even if the user had
+        // previously removed the development environment fallback.
+        let _ = self
+            .settings
+            .set(&format!("coach_env_disabled::{provider_id}"), "0");
+        self.switch_provider(provider_id)?;
+        Ok(self.status())
+    }
+
+    pub fn set_provider(&self, provider_id: &str) -> Result<CoachStatus, AppError> {
+        coach_provider::find(provider_id)
+            .ok_or_else(|| AppError::Validation("Proveedor desconocido.".into()))?;
+        self.switch_provider(provider_id)?;
+        Ok(self.status())
+    }
+
+    pub fn delete_key(&self, provider_id: &str) -> Result<CoachStatus, AppError> {
+        coach_provider::find(provider_id)
+            .ok_or_else(|| AppError::Validation("Proveedor desconocido.".into()))?;
+        self.vault.delete(provider_id)?;
+        if self.vault.get(provider_id)?.is_some() {
+            return Err(AppError::Internal(
+                "No se pudo eliminar la clave del almacenamiento seguro.".into(),
+            ));
+        }
+        // A development environment variable would otherwise keep the provider
+        // connected and make the delete button look broken. Deleting the key is
+        // an explicit opt-out until the user saves a key again.
+        let _ = self
+            .settings
+            .set(&format!("coach_env_disabled::{provider_id}"), "1");
+        Ok(self.status())
+    }
+
+    pub fn list(&self) -> Result<Vec<CoachConversation>, AppError> {
+        self.repo.list()
+    }
+
+    pub fn create(&self, team_json: Option<String>) -> Result<CoachConversation, AppError> {
+        let model = self
+            .settings
+            .get(config::SETTING_COACH_MODEL)
+            .ok()
+            .flatten()
+            .unwrap_or_default();
+        let effort = self
+            .settings
+            .get(config::SETTING_COACH_EFFORT)
+            .ok()
+            .flatten();
+        self.repo
+            .create(&model, effort.as_deref(), team_json.as_deref())
+    }
+
+    pub fn rename(&self, id: &str, title: &str) -> Result<CoachConversation, AppError> {
+        self.repo.rename(id, title)
+    }
+
+    pub fn delete(&self, id: &str) -> Result<(), AppError> {
+        self.repo.delete(id)
+    }
+
+    pub fn get(&self, id: &str) -> Result<Option<CoachConversationDetail>, AppError> {
+        self.repo.get(id)
+    }
+
+    pub async fn abort(&self, id: &str) {
+        if let Some(flag) = self.aborts.lock().await.get(id) {
+            flag.store(true, Ordering::Relaxed);
+        }
+        self.cancel_pending_tools(id).await;
+    }
+
+    /// Releases every frontend tool waiting on this conversation. Without this
+    /// the old run stays blocked for up to 90 s and can keep streaming into a
+    /// conversation while a new run is already active, interleaving the two
+    /// answers.
+    async fn cancel_pending_tools(&self, conversation_id: &str) {
+        let mut pending = self.pending_tools.lock().await;
+        let call_ids: Vec<String> = pending
+            .iter()
+            .filter(|(_, (conversation, _))| conversation == conversation_id)
+            .map(|(call_id, _)| call_id.clone())
+            .collect();
+        for call_id in call_ids {
+            if let Some((_, sender)) = pending.remove(&call_id) {
+                let _ = sender.send(json!({ "error": "generation cancelled" }));
+            }
+        }
+    }
+
+    pub async fn tool_result(&self, call_id: String, result: Value) -> Result<(), AppError> {
+        let sender = self.pending_tools.lock().await.remove(&call_id);
+        sender
+            .ok_or_else(|| AppError::NotFound(format!("tool call {call_id}")))?
+            .1
+            .send(result)
+            .map_err(|_| AppError::Internal("tool call receiver dropped".into()))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub async fn send(
+        &self,
+        app: AppHandle,
+        id: String,
+        content: String,
+        model: String,
+        effort: Option<String>,
+        mode: Option<String>,
+    ) -> Result<(), AppError> {
+        let mode = match mode.as_deref() {
+            Some("build") => "build".to_string(),
+            _ => "plan".to_string(),
+        };
+        // Never run two generations for the same conversation. The previous
+        // run may be blocked on a frontend tool; cancel those waiters too.
+        self.abort(&id).await;
+        let detail = self
+            .repo
+            .get(&id)?
+            .ok_or_else(|| AppError::NotFound(format!("conversation {id}")))?;
+        let provider = self.provider()?;
+        let key = self.key_for(&provider.id)?.ok_or_else(|| {
+            AppError::Validation(format!("Falta la API key de {}.", provider.name))
+        })?;
+        let team_json = detail.conversation.team_json.clone();
+        self.repo
+            .update_settings(&id, &model, effort.as_deref(), team_json.as_deref())?;
+        self.repo
+            .append(&id, "user", &content, None, None, None, None, None)?;
+
+        let mut messages = vec![ChatMessage {
+            role: "system".into(),
+            content: coach_system_prompt(&mode),
+            reasoning: None,
+            tool_calls: None,
+            tool_call_id: None,
+            name: None,
+        }];
+        for message in self.repo.get(&id)?.unwrap_or(detail).messages {
+            if message.role == "system" {
+                continue;
+            }
+            let tool_calls = message
+                .tool_calls_json
+                .as_deref()
+                .and_then(|raw| serde_json::from_str::<Vec<ToolCall>>(raw).ok());
+            messages.push(ChatMessage {
+                role: message.role,
+                content: message.content,
+                reasoning: message.reasoning,
+                tool_calls,
+                tool_call_id: message.tool_call_id,
+                name: message.name,
+            });
+        }
+
+        let service = self.clone();
+        tokio::spawn(async move {
+            service
+                .run(app, id, provider, key, model, effort, mode, messages)
+                .await;
+        });
+        Ok(())
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn run(
+        &self,
+        app: AppHandle,
+        id: String,
+        provider: ProviderConfig,
+        key: String,
+        model: String,
+        effort: Option<String>,
+        mode: String,
+        mut messages: Vec<ChatMessage>,
+    ) {
+        let abort = Arc::new(AtomicBool::new(false));
+        self.aborts.lock().await.insert(id.clone(), abort.clone());
+        for _round in 0..MAX_TOOL_ROUNDS {
+            if abort.load(Ordering::Relaxed) {
+                let _ = app.emit(
+                    "coach:error",
+                    CoachError {
+                        conversation_id: id.clone(),
+                        message: "Generación detenida.".into(),
+                    },
+                );
+                return;
+            }
+            let round_started = std::time::Instant::now();
+            let (tx, mut rx) = mpsc::channel(64);
+            let client = self.client.clone();
+            let provider = provider.clone();
+            let key = key.clone();
+            let id_for_stream = id.clone();
+            let model_stream = model.clone();
+            let effort_stream = effort.clone();
+            let messages_stream = messages.clone();
+            let abort_stream = abort.clone();
+            let tools = tools_json(&mode);
+            let handle = tokio::spawn(async move {
+                client
+                    .chat_stream(
+                        &provider,
+                        &key,
+                        &id_for_stream,
+                        &model_stream,
+                        effort_stream.as_deref(),
+                        &messages_stream,
+                        Some(&tools),
+                        abort_stream,
+                        tx,
+                    )
+                    .await
+            });
+
+            while let Some(event) = rx.recv().await {
+                match event {
+                    StreamEvent::Content(text) => {
+                        let _ = app.emit(
+                            "coach:delta",
+                            CoachDelta {
+                                conversation_id: id.clone(),
+                                kind: "content".into(),
+                                text,
+                            },
+                        );
+                    }
+                    StreamEvent::Reasoning(text) => {
+                        let _ = app.emit(
+                            "coach:delta",
+                            CoachDelta {
+                                conversation_id: id.clone(),
+                                kind: "reasoning".into(),
+                                text,
+                            },
+                        );
+                    }
+                    StreamEvent::ToolCall(_) | StreamEvent::Usage(_) => {}
+                    StreamEvent::Error(message) => {
+                        let _ = app.emit(
+                            "coach:error",
+                            CoachError {
+                                conversation_id: id.clone(),
+                                message,
+                            },
+                        );
+                    }
+                }
+            }
+            let result = match handle.await {
+                Ok(Ok(result)) => result,
+                Ok(Err(error)) => {
+                    let _ = app.emit(
+                        "coach:error",
+                        CoachError {
+                            conversation_id: id.clone(),
+                            message: error.to_string(),
+                        },
+                    );
+                    return;
+                }
+                Err(error) => {
+                    let _ = app.emit(
+                        "coach:error",
+                        CoachError {
+                            conversation_id: id.clone(),
+                            message: error.to_string(),
+                        },
+                    );
+                    return;
+                }
+            };
+            if abort.load(Ordering::Relaxed) {
+                return;
+            }
+            if result.tool_calls.is_empty() {
+                let usage = enrich_usage(
+                    result.usage.as_deref(),
+                    round_started.elapsed().as_millis() as u64,
+                );
+                let message = self.repo.append(
+                    &id,
+                    "assistant",
+                    &result.content,
+                    if result.reasoning.is_empty() {
+                        None
+                    } else {
+                        Some(&result.reasoning)
+                    },
+                    None,
+                    None,
+                    None,
+                    usage.as_deref(),
+                );
+                match message {
+                    Ok(message) => {
+                        let _ = app.emit(
+                            "coach:done",
+                            CoachDone {
+                                conversation_id: id.clone(),
+                                message_id: message.id,
+                                usage: usage.clone(),
+                            },
+                        );
+                    }
+                    Err(error) => {
+                        let _ = app.emit(
+                            "coach:error",
+                            CoachError {
+                                conversation_id: id.clone(),
+                                message: error.to_string(),
+                            },
+                        );
+                    }
+                }
+                return;
+            }
+
+            let calls_json = serde_json::to_string(&result.tool_calls).unwrap_or_default();
+            let assistant = ChatMessage {
+                role: "assistant".into(),
+                content: result.content,
+                reasoning: None,
+                tool_calls: Some(result.tool_calls.clone()),
+                tool_call_id: None,
+                name: None,
+            };
+            messages.push(assistant);
+            let _ = self.repo.append(
+                &id,
+                "assistant",
+                "",
+                None,
+                Some(&calls_json),
+                None,
+                None,
+                None,
+            );
+            for call in result.tool_calls {
+                let output = self.execute_tool(&app, &id, &call).await;
+                let text = output.to_string();
+                let _ = self.repo.append(
+                    &id,
+                    "tool",
+                    &text,
+                    None,
+                    None,
+                    Some(&call.id),
+                    Some(&call.function.name),
+                    None,
+                );
+                messages.push(ChatMessage {
+                    role: "tool".into(),
+                    content: text,
+                    reasoning: None,
+                    tool_calls: None,
+                    tool_call_id: Some(call.id),
+                    name: Some(call.function.name),
+                });
+            }
+        }
+        let _ = app.emit(
+            "coach:error",
+            CoachError {
+                conversation_id: id,
+                message: "El Coach superó el máximo de rondas de herramientas.".into(),
+            },
+        );
+    }
+
+    async fn execute_tool(&self, app: &AppHandle, conversation_id: &str, call: &ToolCall) -> Value {
+        let args: Value =
+            serde_json::from_str(&call.function.arguments).unwrap_or_else(|_| json!({}));
+        let result = self
+            .execute_rust_tool(app, &call.function.name, &args)
+            .await;
+        match result {
+            Some(value) => value,
+            None => self.request_frontend_tool(app, conversation_id, call).await,
+        }
+    }
+
+    async fn execute_rust_tool(&self, app: &AppHandle, name: &str, args: &Value) -> Option<Value> {
+        let state = app.state::<crate::state::AppState>();
+        let format = args
+            .get("format")
+            .and_then(Value::as_str)
+            .map(Format::new)
+            .unwrap_or_else(|| {
+                state
+                    .regulations
+                    .active_id()
+                    .map(Format::new)
+                    .unwrap_or_else(Format::mc)
+            });
+        match name {
+            "get_format_state" => {
+                let infos = state.regulations.infos();
+                Some(json!({
+                    "active": state.regulations.active_id(),
+                    "regulations": infos,
+                }))
+            }
+            "get_meta_usage" => {
+                let top = args.get("top").and_then(Value::as_u64).unwrap_or(40) as usize;
+                match state.meta.get_meta(format, Some(top), None, None).await {
+                    Ok(snapshot) => Some(json!(snapshot)),
+                    Err(error) => Some(json!({ "error": error.to_string() })),
+                }
+            }
+            "get_cores" => {
+                let size = args.get("size").and_then(Value::as_u64).unwrap_or(3) as usize;
+                match state.meta.overview(format, None, None, None).await {
+                    Ok(overview) => {
+                        let cores: Vec<_> = overview
+                            .sources
+                            .into_iter()
+                            .flat_map(|view| {
+                                view.cores.into_iter().map(move |core| {
+                                    json!({
+                                        "source": view.provenance.source,
+                                        "members": core.members,
+                                        "teams": core.teams,
+                                        "usage_percent": core.usage_percent,
+                                        "win_rate": core.win_rate,
+                                        "top8": core.top8,
+                                        "score": core.score,
+                                    })
+                                })
+                            })
+                            .filter(|core| {
+                                core["members"]
+                                    .as_array()
+                                    .map(|members| members.len() == size)
+                                    .unwrap_or(false)
+                            })
+                            .take(30)
+                            .collect();
+                        Some(json!({ "size": size, "cores": cores }))
+                    }
+                    Err(error) => Some(json!({ "error": error.to_string() })),
+                }
+            }
+            "get_species" => {
+                let query = args.get("species").and_then(Value::as_str).unwrap_or("");
+                let key = crate::adapters::sprite_resolver::canonical_id(query);
+                let all = state.pokedex.all().await.ok()?;
+                let found = all.into_iter().find(|pokemon| {
+                    pokemon.id == key
+                        || crate::adapters::sprite_resolver::canonical_id(&pokemon.name) == key
+                });
+                Some(
+                    found
+                        .map(|p| json!(p))
+                        .unwrap_or_else(|| json!({ "error": "not found" })),
+                )
+            }
+            "get_sets" => {
+                let species = args.get("species").and_then(Value::as_str).unwrap_or("");
+                match state.sets.get_bundle(species).await {
+                    Ok(bundle) => Some(json!(bundle)),
+                    Err(error) => Some(json!({ "error": error.to_string() })),
+                }
+            }
+            "get_top_teams" => {
+                let limit = args.get("limit").and_then(Value::as_u64).unwrap_or(20) as usize;
+                match state
+                    .top_teams
+                    .get_top_teams_report(format, limit, None, None)
+                    .await
+                {
+                    Ok(report) => Some(json!(report)),
+                    Err(error) => Some(json!({ "error": error.to_string() })),
+                }
+            }
+            "list_teams" => match state.teams.list() {
+                Ok(teams) => Some(json!(teams)),
+                Err(error) => Some(json!({ "error": error.to_string() })),
+            },
+            "get_team" => {
+                let id = args.get("id").and_then(Value::as_i64);
+                match id {
+                    Some(id) => match state.teams.get(id) {
+                        Ok(team) => Some(json!(team)),
+                        Err(error) => Some(json!({ "error": error.to_string() })),
+                    },
+                    None => Some(json!({ "error": "missing id" })),
+                }
+            }
+            "validate_team" => {
+                let team = args.get("team").cloned().and_then(|value| {
+                    serde_json::from_value::<crate::domain::team::Team>(value).ok()
+                });
+                let Some(team) = team else {
+                    return Some(json!({ "error": "invalid team payload" }));
+                };
+                match crate::services::regulations::rules_for_code(format.cache_id()) {
+                    Some(rules) => Some(json!({ "violations": rules.validate_team(&team) })),
+                    None => Some(json!({ "error": "unknown regulation" })),
+                }
+            }
+            _ => None,
+        }
+    }
+
+    async fn request_frontend_tool(
+        &self,
+        app: &AppHandle,
+        conversation_id: &str,
+        call: &ToolCall,
+    ) -> Value {
+        let (tx, rx) = oneshot::channel();
+        self.pending_tools
+            .lock()
+            .await
+            .insert(call.id.clone(), (conversation_id.to_string(), tx));
+        let _ = app.emit(
+            "coach:tool",
+            CoachToolCall {
+                id: call.id.clone(),
+                name: call.function.name.clone(),
+                arguments: call.function.arguments.clone(),
+            },
+        );
+        match tokio::time::timeout(std::time::Duration::from_secs(90), rx).await {
+            Ok(Ok(value)) => value,
+            Ok(Err(_)) => json!({ "error": "tool bridge closed" }),
+            Err(_) => json!({ "error": "tool timeout" }),
+        }
+    }
+}
+
+fn tools_json(mode: &str) -> Value {
+    let mut out = vec![
+        tool(
+            "get_format_state",
+            "Current regulation, season, dates and roster status.",
+            json!({}),
+        ),
+        tool(
+            "get_meta_usage",
+            "Usage, win rate, Top 8 and teams by source.",
+            json!({
+                "format": { "type": "string", "description": "Regulation id, e.g. regulation-m-c" },
+                "top": { "type": "integer", "description": "How many species (default 40)" }
+            }),
+        ),
+        tool(
+            "get_cores",
+            "Published cores of a given size.",
+            json!({
+                "format": { "type": "string" },
+                "size": { "type": "integer", "description": "2 to 6" }
+            }),
+        ),
+        tool(
+            "get_species",
+            "Types, base stats and abilities of a species.",
+            json!({
+                "species": { "type": "string" }
+            }),
+        ),
+        tool(
+            "get_sets",
+            "Published sets for a species.",
+            json!({
+                "species": { "type": "string" }
+            }),
+        ),
+        tool(
+            "get_top_teams",
+            "Recent top teams with members and sets.",
+            json!({
+                "format": { "type": "string" },
+                "limit": { "type": "integer" }
+            }),
+        ),
+        tool("list_teams", "Saved teams.", json!({})),
+        tool(
+            "get_team",
+            "One saved team by id.",
+            json!({
+                "id": { "type": "integer" }
+            }),
+        ),
+        tool(
+            "validate_team",
+            "Legality errors for a team.",
+            json!({
+                "format": { "type": "string" },
+                "team": { "type": "object" }
+            }),
+        ),
+        tool(
+            "damage_calc",
+            "Damage calculation (frontend).",
+            json!({
+                "attacker": { "type": "object" },
+                "defender": { "type": "object" },
+                "move": { "type": "string" }
+            }),
+        ),
+        tool(
+            "speed_tiers",
+            "Speed comparison (frontend).",
+            json!({
+                "species": { "type": "array", "items": { "type": "string" } }
+            }),
+        ),
+        tool(
+            "audit_team",
+            "Roles, weaknesses and threats (frontend).",
+            json!({
+                "team": { "type": "object" }
+            }),
+        ),
+        tool(
+            "matchup",
+            "Matrix, plan and turn order (frontend).",
+            json!({
+                "our_team": { "type": "object" },
+                "rival_team": { "type": "object" }
+            }),
+        ),
+    ];
+    if mode == "build" {
+        out.push(tool(
+            "update_team",
+            "Replace the current team in construction. Build mode only. Send the six members with species, item, ability, nature, moves and stat_points (0-32 each, 66 total).",
+            json!({
+                "team": {
+                    "type": "object",
+                    "description": "Full team object; members must contain six slots."
+                }
+            }),
+        ));
+    }
+    Value::Array(out)
+}
+
+/// Adds wall-clock metrics to the provider usage object so the UI can show
+/// tokens per second for the final answer.
+fn enrich_usage(raw: Option<&str>, elapsed_ms: u64) -> Option<String> {
+    let raw = raw?;
+    let mut value: Value = serde_json::from_str(raw).ok()?;
+    let completion = value
+        .get("completion_tokens")
+        .or_else(|| value.get("output_tokens"))
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    if completion > 0 && elapsed_ms > 0 {
+        let tps = completion as f64 / (elapsed_ms as f64 / 1000.0);
+        value["elapsed_ms"] = json!(elapsed_ms);
+        value["tokens_per_second"] = json!((tps * 10.0).round() / 10.0);
+    }
+    Some(value.to_string())
+}
+
+fn tool(name: &str, description: &str, parameters: Value) -> Value {
+    json!({
+        "type": "function",
+        "function": {
+            "name": name,
+            "description": description,
+            "parameters": {
+                "type": "object",
+                "properties": parameters,
+                "additionalProperties": true
+            }
+        }
+    })
+}

@@ -1,17 +1,20 @@
 use crate::adapters::ChampteamsClient;
 use crate::adapters::{
-    ChampionshipsClient, HttpClient, LabmausClient, LimitlessClient, OfficialEventClient,
-    OfficialRegulationClient, OfficialStreamClient, PikalyticsClient, PkmnDataClient,
-    PokeApiClient, PokebaseClient, PokedataClient, PokepasteClient, ShowdownClient, SmogonClient,
+    ChampionshipsClient, HttpClient, InfovgcClient, LabmausClient, LimitlessClient, MetaVgcClient,
+    OfficialEventClient, OfficialRegulationClient, OfficialStreamClient, PikalyticsClient,
+    PkmnDataClient, PokeApiClient, PokebaseClient, PokedataClient, PokeosClient, PokepasteClient,
+    ShowdownClient, SmogonClient,
 };
 use crate::error::AppError;
+use crate::services::coach_secret::SecretVault;
+use crate::services::coach_service::CoachService;
 use crate::services::meta_service::MetaServiceDeps;
 use crate::services::{
     ChampionsReportService, MetaService, PikalyticsService, PokedexService, RegulationService,
     SetsService, SyncManager, TeamService, TopTeamsService, TranslationsService, TrendingService,
     UpcomingTournamentsService, UpdaterService,
 };
-use crate::storage::{init_pool, CacheRepo, DbPool, SettingsRepo, TeamRepo};
+use crate::storage::{init_pool, CacheRepo, CoachRepo, DbPool, SettingsRepo, TeamRepo};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -31,6 +34,7 @@ pub struct AppState {
     pub regulations: RegulationService,
     pub settings: Arc<SettingsRepo>,
     pub sync: SyncManager,
+    pub coach: CoachService,
 }
 
 impl AppState {
@@ -39,6 +43,9 @@ impl AppState {
         let cache = Arc::new(CacheRepo::new(pool.clone()));
         let settings = Arc::new(SettingsRepo::new(pool.clone()));
         let team_repo = Arc::new(TeamRepo::new(pool.clone()));
+        let coach_repo = CoachRepo::new(pool.clone());
+        let app_data_dir = db_path.parent().unwrap_or(Path::new("."));
+        let coach_vault = SecretVault::new(app_data_dir)?;
 
         let http = Arc::new(HttpClient::new(cache.clone())?);
         let showdown = ShowdownClient::new((*http).clone());
@@ -49,6 +56,9 @@ impl AppState {
         let pokeapi = PokeApiClient::new((*http).clone());
         let pikalytics_client = PikalyticsClient::new((*http).clone());
         let labmaus = LabmausClient::new(http.clone());
+        let infovgc = InfovgcClient::new(http.clone());
+        let metavgc = MetaVgcClient::new(http.clone());
+        let pokeos = PokeosClient::new(http.clone());
         let official_regulations = OfficialRegulationClient::new(http.clone());
         let official_stream = OfficialStreamClient::new(http.clone());
         let official_event = OfficialEventClient::new(http.clone());
@@ -63,10 +73,13 @@ impl AppState {
             cache.clone(),
         ));
         let meta = MetaService::new(MetaServiceDeps {
+            infovgc,
             labmaus: labmaus.clone(),
             champteams: champteams.clone(),
             pokepaste: pokepaste.clone(),
             limitless: limitless.clone(),
+            metavgc,
+            pokeos,
             smogon: smogon.clone(),
             pokedex: pokedex.clone(),
             cache: cache.clone(),
@@ -97,6 +110,7 @@ impl AppState {
         let updater = UpdaterService::new(http.clone());
         let regulations =
             RegulationService::new(official_regulations, official_stream, labmaus.clone());
+        let coach = CoachService::new(coach_repo, coach_vault, settings.clone())?;
 
         Ok(Self {
             db: pool,
@@ -114,6 +128,7 @@ impl AppState {
             regulations,
             settings,
             sync: SyncManager::new(),
+            coach,
         })
     }
 }

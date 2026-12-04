@@ -11,10 +11,46 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+/// Role a provider plays in the app. The role decides whether its numbers are
+/// merged into the usage table, shown side by side, or used only for
+/// enrichment/validation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
+pub enum SourceRole {
+    /// Tournament usage/WR/cores. infovgc is the primary one.
+    Tournament,
+    /// Tournament teams/top cut (Limitless, Labmaus).
+    Teams,
+    /// Derived sets (Champteams).
+    Sets,
+    /// Showdown ladder (Smogon).
+    Ladder,
+    /// Aggregate/verification source (MetaVGC).
+    Aggregate,
+    /// Ranked archive (Pokéos).
+    RankedArchive,
+}
+
+impl SourceRole {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            SourceRole::Tournament => "tournament",
+            SourceRole::Teams => "teams",
+            SourceRole::Sets => "sets",
+            SourceRole::Ladder => "ladder",
+            SourceRole::Aggregate => "aggregate",
+            SourceRole::RankedArchive => "ranked_archive",
+        }
+    }
+}
+
 /// An upstream data provider.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
 pub enum SourceId {
+    #[serde(rename = "infovgc")]
+    Infovgc,
     #[serde(rename = "labmaus")]
     Labmaus,
     #[serde(rename = "limitless")]
@@ -23,40 +59,76 @@ pub enum SourceId {
     Champteams,
     #[serde(rename = "smogon")]
     Smogon,
+    #[serde(rename = "metavgc")]
+    Metavgc,
+    #[serde(rename = "pokeos")]
+    Pokeos,
 }
 
 impl SourceId {
     pub fn as_str(&self) -> &'static str {
         match self {
+            SourceId::Infovgc => "infovgc",
             SourceId::Labmaus => "labmaus",
             SourceId::Limitless => "limitless",
             SourceId::Champteams => "champteams",
             SourceId::Smogon => "smogon",
+            SourceId::Metavgc => "metavgc",
+            SourceId::Pokeos => "pokeos",
         }
+    }
+
+    pub fn role(self) -> SourceRole {
+        match self {
+            SourceId::Infovgc => SourceRole::Tournament,
+            SourceId::Labmaus | SourceId::Limitless => SourceRole::Teams,
+            SourceId::Champteams => SourceRole::Sets,
+            SourceId::Smogon => SourceRole::Ladder,
+            SourceId::Metavgc => SourceRole::Aggregate,
+            SourceId::Pokeos => SourceRole::RankedArchive,
+        }
+    }
+
+    /// Whether this source contributes numbers to the merged usage table.
+    /// MetaVGC and Pokéos are explicitly excluded: different populations
+    /// must never be averaged into infovgc/Limitless/Labmaus percentages.
+    pub fn merges_into_usage(self) -> bool {
+        matches!(
+            self,
+            SourceId::Infovgc
+                | SourceId::Labmaus
+                | SourceId::Limitless
+                | SourceId::Champteams
+                | SourceId::Smogon
+        )
     }
 
     /// How much the merge trusts this source, independent of sample size.
     ///
-    /// Labmaus and Limitless report real tournament results and are the
-    /// reference. Champteams is a derived, well-curated aggregate but is
+    /// infovgc, Labmaus and Limitless report real tournament results and are
+    /// the reference. Champteams is a derived, well-curated aggregate but is
     /// second-hand. Smogon is ladder data, not tournament data, and applies
     /// its own ruleset on top of the official one, so it only breaks ties when
-    /// nothing better exists.
+    /// nothing better exists. MetaVGC/Pokéos never enter the merge.
     pub fn trust(&self) -> f32 {
         match self {
-            SourceId::Labmaus => 1.0,
-            SourceId::Limitless => 1.0,
+            SourceId::Infovgc | SourceId::Labmaus | SourceId::Limitless => 1.0,
             SourceId::Champteams => 0.8,
+            SourceId::Metavgc => 0.7,
+            SourceId::Pokeos => 0.5,
             SourceId::Smogon => 0.3,
         }
     }
 
-    pub fn all() -> [SourceId; 4] {
+    pub fn all() -> [SourceId; 7] {
         [
+            SourceId::Infovgc,
             SourceId::Labmaus,
             SourceId::Limitless,
             SourceId::Champteams,
             SourceId::Smogon,
+            SourceId::Metavgc,
+            SourceId::Pokeos,
         ]
     }
 }
@@ -91,6 +163,40 @@ pub struct SourceProvenance {
     /// Filled in after the merge, so it is 0 until then.
     #[serde(default)]
     pub weight: f32,
+    /// When the payload behind this entry was fetched (RFC 3339).
+    #[serde(default)]
+    pub fetched_at: Option<String>,
+    /// What the source itself reports as sample size.
+    #[serde(default)]
+    pub sample: Option<SourceSample>,
+    /// Non-fatal issues found while reading the source (parser warnings,
+    /// missing roster, anti-bot fallbacks). Surfaced in the processing card.
+    #[serde(default)]
+    pub warnings: Vec<String>,
+    /// Whether the source answered at all. A missing/failed source is shown
+    /// as unavailable instead of silently disappearing.
+    #[serde(default)]
+    pub available: bool,
+    /// Role played in the app (`tournament`, `teams`, `aggregate`, …).
+    #[serde(default)]
+    pub role: Option<String>,
+}
+
+/// Provider-reported sample size. Fields are optional because not every
+/// source publishes every counter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS, Default)]
+#[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
+pub struct SourceSample {
+    #[serde(default)]
+    pub tournaments: Option<u32>,
+    #[serde(default)]
+    pub teams: Option<u32>,
+    #[serde(default)]
+    pub games: Option<u32>,
+    #[serde(default)]
+    pub battles: Option<u32>,
+    #[serde(default)]
+    pub players: Option<u32>,
 }
 
 impl SourceProvenance {
@@ -138,7 +244,24 @@ mod tests {
             from_date: None,
             to_date: None,
             weight: 0.0,
+            fetched_at: None,
+            sample: None,
+            warnings: Vec::new(),
+            available: true,
+            role: Some(source.role().as_str().to_string()),
         }
+    }
+
+    #[test]
+    fn only_tournament_sources_merge_into_usage() {
+        assert!(SourceId::Infovgc.merges_into_usage());
+        assert!(SourceId::Labmaus.merges_into_usage());
+        assert!(SourceId::Limitless.merges_into_usage());
+        assert!(!SourceId::Metavgc.merges_into_usage());
+        assert!(!SourceId::Pokeos.merges_into_usage());
+        assert_eq!(SourceId::Infovgc.role(), SourceRole::Tournament);
+        assert_eq!(SourceId::Metavgc.role(), SourceRole::Aggregate);
+        assert_eq!(SourceId::Pokeos.role(), SourceRole::RankedArchive);
     }
 
     #[test]

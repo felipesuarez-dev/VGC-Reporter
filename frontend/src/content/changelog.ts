@@ -1,0 +1,520 @@
+export type ChangeKind = "added" | "changed" | "fixed" | "security";
+
+export interface ChangelogSection {
+  kind: ChangeKind;
+  items: string[];
+}
+
+export interface ChangelogEntry {
+  version: string;
+  date: string;
+  tag: string | null;
+  current?: boolean;
+  summary: string;
+  sections: ChangelogSection[];
+}
+
+export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "0.8.0",
+    date: "2026-12-03",
+    tag: "v0.8.0.20261203-beta",
+    current: true,
+    summary:
+      "Regulación M-D completa, fuentes verificables, página Meta, calculadora de velocidad, Laboratorio, constructor ampliado, Coach IA multi-proveedor, avisos de regulación nueva y Docs in-app.",
+    sections: [
+      {
+        kind: "added",
+        items: [
+          "infovgc como fuente primaria: uso, win rate, WR ajustado, Top 8 y cores 2/3/4 con muestra y fecha.",
+          "MetaVGC y Pokéos lado a lado: cores 3–6, equipos M-D y ranked con gating por temporada, sin promediar poblaciones.",
+          "Página Meta con Uso, Cores, Comparar fuentes y Procesamiento; cabeceras ordenables y procedencia por panel.",
+          "Calculadora con pestaña de Velocidad: SP, naturalezas, Viento Afín, Pañuelo, parálisis, Bolsa Inerte y Espacio Raro.",
+          "Laboratorio: borrador o equipo guardado contra rival top, oficial, pegado o manual; matriz 6×6, plan de 4 + 2 leads, orden de turno y handoff al Coach con todo el contexto.",
+          "Constructor con stats finales, vista previa de Mega, auditoría, cobertura, velocidad, legalidad, plan y notas.",
+          "Coach IA con catálogo de proveedores OpenAI-compatible (OpenCode Go, OpenAI, NVIDIA NIM, Cerebras, SambaNova, Nebius, Qwen, MiniMax y más), streaming, razonamiento, historial, herramientas y uso en barras. Cada API key vive solo en Ajustes → Proveedores.",
+          "Docs in-app con los Markdown reales de docs/, búsqueda, TOC, diagramas Mermaid y changelog completo desde 0.0.1.",
+          "Guías 14 × 5 idiomas con 9 secciones, fuentes y fecha de revisión.",
+          "Regulación M-D con los objetos oficiales del set (todas las Mega Piedras) y las Megas elegibles: las de M-C que siguen siendo legales más Latias, Latios, Heatran y Tatsugiri.",
+          "Filtro **Solo nuevos en esta regulación** en Pokémon elegibles, activado por defecto cuando el set trae especies nuevas.",
+          "Pokédex: opción **Primero los de la regulación actual** (desactivada por defecto) que sube los elegibles sin ocultar el resto.",
+          "Aviso del sistema cuando aparece una regulación nueva, en escritorio y Android, configurable en Ajustes → Regulaciones con botón de prueba; en Android el permiso se pide al activarlo.",
+          "Ajustes → General: **Filtrar por mi país automáticamente**, desactivado por defecto.",
+        ],
+      },
+      {
+        kind: "changed",
+        items: [
+          "Novedades queda como Panel Principal con tres vistas: Novedades, Torneos y Regulación; Métricas se movió a la página Meta.",
+          "La tarjeta de próximo reglamento usa un contador de días/horas/minutos/segundos y el degradé de las hero cards.",
+          "El `+` de pestañas queda inmediatamente a la derecha de la última pestaña.",
+          "Docs sale del menú principal y pasa a un acceso secundario junto a la versión.",
+          "El sidenav usa tamaños fijos y no hace scroll con la fuente al máximo.",
+          "Los filtros de país de Top equipos, torneos próximos y recientes y clasificaciones muestran todos los países por defecto.",
+          "Calculadora → Velocidad: la naturaleza se elige con el combo con buscador, igual que el rival.",
+          "Coach: además de `OPENROUTER_API_KEY` se leen alias comunes como `OPEN_ROUTER`, `NVIDIA_NIM_API_KEY` o `GOOGLE_API_KEY`.",
+        ],
+      },
+      {
+        kind: "fixed",
+        items: [
+          "Constructor: Cobertura, Auditoría y Plan de partida muestran tipos, roles, objetos, habilidades y movimientos en el idioma de la app; la inmunidad se muestra como 0× y nunca como Infinity.",
+          "Constructor: la naturaleza elegida indica el stat que sube (+10 %), el que baja (−10 %) o si es neutra, y la rejilla final lo marca con ▲/▼.",
+          "Constructor: un equipo nuevo abre en Champions, el combo de regulación usa el catálogo en vivo con su temporada y un borrador vacío sigue la regulación activa.",
+          "Laboratorio reordenado en **1 Mi equipo / 2 Rival / 3 Campo**: ambos lados aceptan Borrador, Guardado, Top del meta, Oficial, Pegar o Manual, con VS e intercambio de lados.",
+          "Coach: respuestas en Markdown (listas, tablas, código y tablas), chips de herramientas, razonamiento colapsable, copiar respuesta y métricas de tokens, costo y tokens por segundo.",
+          "Coach: modelo y esfuerzo se guardan por proveedor; el modo **Planificar/Ejecutar** se recuerda y Ejecutar aplica cambios al equipo en construcción con `update_team`.",
+          "El titlebar permite arrastrar la ventana desde cualquier espacio vacío de la barra de pestañas y de los controles, no solo desde el logo.",
+          "Docs: el acceso del sidenav se llama **Docs** y el pie con Fuentes ya no queda tapado por la barra de tareas; el contenido y el índice tienen scroll propio.",
+          "Ancho del contenido configurable en Ajustes → General: Con márgenes o Todo el ancho, con vista previa. Docs mantiene su diseño.",
+          "Coach: se cancela la generación anterior antes de enviar otra, al salir de la página y al detener; los mensajes ya no envían `name: null` a OpenCode Go (causaba 400) y el historial no mezcla dos streams.",
+          "Pokédex: el filtro de tipo usa el mismo combo con búsqueda que habilidad y movimiento; el combo de movimientos abre al instante con spinner mientras carga.",
+          "Regulaciones: M-D ya no lista frases del comunicado como si fueran Megas nuevas; solo aparecen los nombres reales y las especies nuevas se leen del aviso oficial de cada set.",
+          "Roster de la regulación anunciada, herencia provisional M-D y slug de Smogon 2027.",
+          "Anti-bot: single-flight por URL, throttle por host y Retry-After.",
+          "Raichu-Mega-Y y las Megas inventadas usan el sprite de PokéBase, no el CDN de Showdown.",
+          "La imagen de respaldo de En vivo y los spinners de carga.",
+          "Docs: los diagramas Mermaid ya no se remontan al hacer scroll, el spinner es compacto y el fallback no muestra código.",
+          "Coach: el equipo en construcción muestra movimientos, habilidad, naturaleza y las seis stats finales de Champions en una rejilla responsive.",
+          "Uso del proveedor: el porcentaje aparece una sola vez y debajo queda solo la fecha de reinicio.",
+          "Eliminar clave pide confirmación, verifica el borrado y desactiva el fallback de variable de entorno para ese proveedor.",
+          "El changelog usa divisores finos entre Añadido, Cambiado, Corregido y Seguridad.",
+          "M-D mostraba solo a Meganium como Mega: el roster oficial no trae formas Mega y el filtro aceptaba cualquier nombre con “mega”. Ahora se reconstruyen y Meganium ya no cuenta.",
+          "M-D: los nombres oficiales (“Raichu (Alolan Form)”, “Rotom (Heat Rotom)”) se traducen al nombre de la app, así que vuelven los sprites y las formas regionales no aparecen como especies nuevas.",
+          "Constructor: un equipo M-D con Mega (por ejemplo Mega Charizard Y o Mega Heatran) ya no se marca como ilegal.",
+          "Mega Tatsugiri usa el arte de PokéBase porque Showdown no tiene su sprite.",
+          "Coach: Anthropic ya no responde “no devolvió modelos”; la lista de modelos envía sus cabeceras y acepta sus entradas.",
+          "Coach: NVIDIA NIM ya no elige por defecto un modelo de código o de guardrails que no puede chatear.",
+          "Coach: una key rechazada muestra “rechazó la API key” en vez de un código HTTP en inglés, y los errores del stream nombran al proveedor real.",
+          "Smogon ya no consulta meses anteriores al inicio de la regulación (más de cien peticiones 404 por carga en M-D).",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.7.0",
+    date: "2026-11-23",
+    tag: "v0.7.0.20261123-beta",
+    summary:
+      "Torneos, Top Cut, PokéData, Pokédex, rail de widgets, dock móvil, pestañas de escritorio y reproducción por pestaña.",
+    sections: [
+      {
+        kind: "added",
+        items: [
+          "Torneos recientes oficiales y de comunidad con filtros de país, búsqueda y paginación 10 + 10.",
+          "Top Cut con conectores SVG, rondas, ganadores y equipo por jugador.",
+          "PokéData como respaldo de standings y bracket; PokéBase para equipos Top 8.",
+          "Pokédex con entradas, sets, sprites y fichas de entidad.",
+          "Rail único de widgets con tablas, calendario, 3 puntos y flecha.",
+          "Dock de navegación móvil híbrido, fijo abajo, libre o en la barra superior.",
+          "Pestañas de escritorio en el titlebar y pestañas de mobile con `+` junto a la lupa.",
+          "Reproducción independiente por pestaña; la pestaña inactiva se pausa.",
+          "Mini-reproductor configurable al salir de Novedades.",
+        ],
+      },
+      {
+        kind: "changed",
+        items: [
+          "Novedades queda con Resumen, En vivo, Noticias y Torneos.",
+          "Widgets agrupados por defecto; el dock y el rail no tapan modales.",
+          "Últimas transmisiones muestran edad y duración.",
+          "Calendario del día paginado 6 + 6 por grupo.",
+        ],
+      },
+      {
+        kind: "fixed",
+        items: [
+          "Live: se rechazan programados y estrenos aunque YouTube marque isLive.",
+          "Scrollbars auto-ocultas y sin salto de layout.",
+          "Contraste del selector de Orden y del slider de fuente en los 9 temas.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.6.3",
+    date: "2026-11-22",
+    tag: "v0.6.3.20261122-beta",
+    summary: "Orden de Novedades y últimas transmisiones colapsables.",
+    sections: [
+      {
+        kind: "changed",
+        items: [
+          "Novedades ordena primero el resumen, después el directo y al final las noticias.",
+          "Las últimas transmisiones se pueden colapsar.",
+        ],
+      },
+      {
+        kind: "fixed",
+        items: ["Ajustes de altura y alineación de las tarjetas de transmisión."],
+      },
+    ],
+  },
+  {
+    version: "0.6.2",
+    date: "2026-11-22",
+    tag: "v0.6.2.20261122-beta",
+    summary: "Sync/QR, updater Android, torneos oficiales y Aprender 2.0.",
+    sections: [
+      {
+        kind: "added",
+        items: [
+          "Sync LAN con QR y código corto entre dispositivos.",
+          "Actualizador Android dentro de la app.",
+          "Campeonatos oficiales con badges, premios y calendario multi-día.",
+          "Aprender 2.0 con guías, glosario y práctica diaria.",
+        ],
+      },
+      {
+        kind: "fixed",
+        items: ["Emparejamiento de torneos oficiales entre PokéBase y el calendario."],
+      },
+    ],
+  },
+  {
+    version: "0.6.1",
+    date: "2026-11-22",
+    tag: "v0.6.1.20261122-beta",
+    summary: "Campeonatos oficiales con badges, premios y calendario multi-día.",
+    sections: [
+      {
+        kind: "added",
+        items: [
+          "Badges de torneo oficial y premios en el detalle.",
+          "Calendario con eventos de varios días.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.6.0",
+    date: "2026-11-22",
+    tag: "v0.6.0.20261122-beta",
+    summary: "Aprender, Type Lab, PokéBase, Champions y sync LAN.",
+    sections: [
+      {
+        kind: "added",
+        items: [
+          "Sección Aprender con guías, glosario, trivia y práctica.",
+          "Type Lab para explorar efectividades.",
+          "PokéBase como fuente de equipos y torneos.",
+          "Sync LAN inicial entre dispositivos.",
+        ],
+      },
+      {
+        kind: "fixed",
+        items: ["Mostrar todas las Megas elegibles de la regulación."],
+      },
+    ],
+  },
+  {
+    version: "0.5.0",
+    date: "2026-11-21",
+    tag: "v0.5.0.20261121-beta",
+    summary: "Primer release con MSI y APK, llaves nuevas y harness local.",
+    sections: [
+      {
+        kind: "added",
+        items: [
+          "Instalador Windows MSI y APK Android firmado.",
+          "Harness local de builds sin GitHub Actions.",
+          "Nuevas llaves de updater y assets de release.",
+        ],
+      },
+      {
+        kind: "changed",
+        items: ["El release se publica con hashes y latest.json."],
+      },
+    ],
+  },
+  {
+    version: "0.4.2",
+    date: "2026-09-21",
+    tag: "v0.4.2.20260921-beta",
+    summary: "Arreglo del crash de arranque por la migración 007.",
+    sections: [
+      {
+        kind: "fixed",
+        items: [
+          "La migración 007 ya no rompe el arranque en instalaciones existentes.",
+          "Endurecimiento del boot y del render inicial.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.4.1",
+    date: "2026-09-21",
+    tag: "v0.4.1.20260921-beta",
+    summary: "Tests de componentes, arreglo Android y sync.",
+    sections: [
+      {
+        kind: "added",
+        items: ["Tests de componentes del frontend."],
+      },
+      {
+        kind: "fixed",
+        items: ["Arranque en Android y sincronización entre dispositivos."],
+      },
+    ],
+  },
+  {
+    version: "0.4.0",
+    date: "2026-09-20",
+    tag: "v0.4.0.20260920-beta",
+    summary: "Regulación M-C, meta multi-fuente y vista por tiers.",
+    sections: [
+      {
+        kind: "added",
+        items: [
+          "Regulación M-C con roster y ventana de fechas.",
+          "Merge multi-fuente de Labmaus, Limitless, Champteams y Smogon.",
+          "Vista de tiers y win rate por especie.",
+        ],
+      },
+      {
+        kind: "changed",
+        items: ["El equipo y la Pokédex pasan a modo Champions con SP."],
+      },
+    ],
+  },
+  {
+    version: "0.3.1",
+    date: "2026-06-20",
+    tag: "v0.3.1.20260620-beta",
+    summary: "Arreglo del auto-updater de Windows.",
+    sections: [
+      {
+        kind: "fixed",
+        items: ["latest.json se genera completo para que el updater de Windows funcione."],
+      },
+    ],
+  },
+  {
+    version: "0.3.0",
+    date: "2026-06-20",
+    tag: "v0.3.0.20260620-beta",
+    summary: "M-B por defecto, TLS de Labmaus y ventanas por regulación.",
+    sections: [
+      {
+        kind: "added",
+        items: [
+          "Regulación M-B como formato por defecto.",
+          "Ventanas de fechas por regulación.",
+          "Instalador con marca de PumaSoft.",
+        ],
+      },
+      {
+        kind: "fixed",
+        items: [
+          "Labmaus vuelve a responder con el intermedio Sectigo y los headers correctos.",
+          "Nombres localizados de Mega Stones.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.2.3",
+    date: "2026-05-17",
+    tag: "v0.2.3.20260517-beta",
+    summary: "Hotfix de assets de Windows en CI.",
+    sections: [
+      {
+        kind: "fixed",
+        items: ["La matriz de CI sube todos los assets de Windows y evita releases incompletos."],
+      },
+    ],
+  },
+  {
+    version: "0.2.2",
+    date: "2026-05-17",
+    tag: "v0.2.2.20260517-beta",
+    summary: "Regla 4 de CI para la carrera de tauri-action.",
+    sections: [
+      {
+        kind: "changed",
+        items: ["Documentación de la regla que evita la carrera de la matriz de tauri-action."],
+      },
+    ],
+  },
+  {
+    version: "0.2.1",
+    date: "2026-05-17",
+    tag: "v0.2.1.20260517-beta",
+    summary: "Migraciones idempotentes.",
+    sections: [
+      {
+        kind: "fixed",
+        items: ["Las migraciones ALTER TABLE se ejecutan solo si la columna falta."],
+      },
+    ],
+  },
+  {
+    version: "0.2.0",
+    date: "2026-05-17",
+    tag: "v0.2.0.20260517-beta",
+    summary: "CI modernizada.",
+    sections: [
+      {
+        kind: "changed",
+        items: ["Actions a Node 24 y runner windows-2025."],
+      },
+    ],
+  },
+  {
+    version: "0.1.12",
+    date: "2026-04-25",
+    tag: "v0.1.12.20260425-beta",
+    summary: "UpdaterModal, alias de Floette y updater Android.",
+    sections: [
+      {
+        kind: "fixed",
+        items: [
+          "Orden de hooks del UpdaterModal.",
+          "Alias agresivo de Floette en sprites.",
+          "Actualizador Android movido a Rust.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.1.11",
+    date: "2026-04-25",
+    tag: "v0.1.11.20260425-beta",
+    summary: "Sprites de Floette, drag del sidebar y pull-to-refresh.",
+    sections: [
+      {
+        kind: "fixed",
+        items: [
+          "Variantes de sprite de Floette.",
+          "Arrastrar el sidebar desde colapsado.",
+          "Layout del pull-to-refresh.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.1.10",
+    date: "2026-04-25",
+    tag: "v0.1.10.20260425-beta",
+    summary: "Arreglo del updater Android.",
+    sections: [
+      {
+        kind: "fixed",
+        items: ["Instalación de la actualización en Android."],
+      },
+    ],
+  },
+  {
+    version: "0.1.9",
+    date: "2026-04-25",
+    tag: "v0.1.9.20260425-beta",
+    summary: "Sprite de Floette, pull-to-refresh y notas de release.",
+    sections: [
+      {
+        kind: "fixed",
+        items: ["Sprite de Floette, gesto de pull-to-refresh y formato de las notas."],
+      },
+    ],
+  },
+  {
+    version: "0.1.8",
+    date: "2026-04-25",
+    tag: "v0.1.8.20260425-beta",
+    summary: "Nombre del APK en la documentación.",
+    sections: [
+      {
+        kind: "fixed",
+        items: ["El nombre del APK en la tabla de descargas del README."],
+      },
+    ],
+  },
+  {
+    version: "0.1.7",
+    date: "2026-04-25",
+    tag: "v0.1.7.20260425-beta",
+    summary: "Tooltips, botón atrás de Android y docs.",
+    sections: [
+      {
+        kind: "fixed",
+        items: [
+          "Tooltips limitados al viewport.",
+          "Botón atrás de Android en modales.",
+          "Actualización de la documentación.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.1.4",
+    date: "2026-04-24",
+    tag: "v0.1.4.20260424-beta",
+    summary: "Iteración de estabilidad inicial.",
+    sections: [
+      {
+        kind: "fixed",
+        items: ["Ajustes de arranque y empaquetado de la app."],
+      },
+    ],
+  },
+  {
+    version: "0.1.3",
+    date: "2026-04-24",
+    tag: "v0.1.3.20260424-beta",
+    summary: "Iteración de estabilidad inicial.",
+    sections: [
+      {
+        kind: "fixed",
+        items: ["Correcciones de arranque y assets."],
+      },
+    ],
+  },
+  {
+    version: "0.1.2",
+    date: "2026-04-23",
+    tag: "v0.1.2.20260423-beta",
+    summary: "Primeros builds instalables.",
+    sections: [
+      {
+        kind: "added",
+        items: ["Build de escritorio y Android."],
+      },
+    ],
+  },
+  {
+    version: "0.1.1",
+    date: "2026-04-23",
+    tag: "v0.1.1.20260423-beta",
+    summary: "Llave pública del updater.",
+    sections: [
+      {
+        kind: "fixed",
+        items: ["Se conecta la llave pública del actualizador."],
+      },
+    ],
+  },
+  {
+    version: "0.1.0",
+    date: "2026-04-20",
+    tag: "v0.1.0.20260420-beta",
+    summary: "Primer tag de la app.",
+    sections: [
+      {
+        kind: "fixed",
+        items: ["El bundle de MSI exige versión numérica sin sufijo beta."],
+      },
+    ],
+  },
+  {
+    version: "0.0.1",
+    date: "2026-04-12",
+    tag: null,
+    summary: "Baseline de PumaSoft: estructura Tauri + React y primeros servicios.",
+    sections: [
+      {
+        kind: "added",
+        items: ["Arranque del proyecto VGC Reporter."],
+      },
+    ],
+  },
+];

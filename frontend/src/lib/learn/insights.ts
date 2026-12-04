@@ -155,9 +155,9 @@ export function computeMetaInsights(
     speedControl: speed
       ? {
           name: speed.name,
-          sample: snapshot?.total_entries ?? 0,
+          sample: snapshot?.teams_analyzed ?? 0,
           sources: sourceCount,
-          confidence: confidenceFor(snapshot?.total_entries ?? 0, sourceCount),
+          confidence: confidenceFor(snapshot?.teams_analyzed ?? 0, sourceCount),
           value: speed.usage_percent,
           usage: speed.usage_percent,
         }
@@ -165,9 +165,9 @@ export function computeMetaInsights(
     keyItem: item
       ? {
           name: item.name,
-          sample: snapshot?.total_entries ?? 0,
+          sample: snapshot?.teams_analyzed ?? 0,
           sources: sourceCount,
-          confidence: confidenceFor(snapshot?.total_entries ?? 0, sourceCount),
+          confidence: confidenceFor(snapshot?.teams_analyzed ?? 0, sourceCount),
           value: item.usage_percent,
           usage: item.usage_percent,
         }

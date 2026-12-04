@@ -18,13 +18,14 @@ use std::collections::{HashMap, HashSet};
 /// same item on three members contributes `1`, not `3`.
 ///
 /// The per-Pokemon breakdowns inside `PokemonUsage` (`top_items`,
-/// `top_moves`, `top_abilities`) remain pick-fraction within that Pokemon —
-/// i.e. conditional "X% of Incineroars carry Goggles", matching Pikalytics.
+/// `top_moves`, `top_abilities`, `top_natures`, `top_teammates`,
+/// `common_movesets`) are **set fractions**: they divide by the number of
+/// sets (deck entries) observed for that species, so items/abilities/natures
+/// sum ≈100 and moves sum ≈400 (four move slots per set).
 ///
-/// The Smogon fallback path in `meta_service.rs` builds top_items/moves/
-/// abilities from a weighted `usage * ratio` sum; it has no per-team concept
-/// and therefore keeps its own semantic. It's only hit when Limitless has no
-/// data for the format.
+/// The Smogon fallback path in `meta_service.rs` composes the same base A
+/// globals from `usage × histogram/sets` and the same base B per-species
+/// lists from `histogram/sets`.
 pub fn aggregate(format: Format, standings: Vec<Vec<LimitlessStanding>>) -> MetaSnapshot {
     let tournaments_used = standings.len() as u32;
 
@@ -33,7 +34,6 @@ pub fn aggregate(format: Format, standings: Vec<Vec<LimitlessStanding>>) -> Meta
     let mut moves_count: HashMap<String, u32> = HashMap::new();
     let mut abilities_count: HashMap<String, u32> = HashMap::new();
     let mut total_teams: u32 = 0;
-    let mut total_entries: u32 = 0;
 
     for standings_list in standings {
         for standing in standings_list {
@@ -69,7 +69,6 @@ pub fn aggregate(format: Format, standings: Vec<Vec<LimitlessStanding>>) -> Meta
                 .collect();
 
             for entry in &deck {
-                total_entries += 1;
                 let Some(species_raw) = entry.species_name() else {
                     continue;
                 };
@@ -83,6 +82,9 @@ pub fn aggregate(format: Format, standings: Vec<Vec<LimitlessStanding>>) -> Meta
                 if seen_on_team.insert(key.clone()) {
                     acc.count += 1;
                 }
+                // One set per deck entry, even when a species repeats on a
+                // team: each entry is its own set with its own item/moves.
+                acc.sets += 1;
 
                 accumulate(entry, acc);
 
@@ -101,15 +103,24 @@ pub fn aggregate(format: Format, standings: Vec<Vec<LimitlessStanding>>) -> Meta
                 }
 
                 if let Some(item) = entry.item.as_deref() {
-                    team_items.insert(prettify(item));
+                    let item = prettify(item);
+                    if !item.is_empty() {
+                        team_items.insert(item);
+                    }
                 }
                 if let Some(moves) = &entry.moves {
                     for mv in moves {
-                        team_moves.insert(prettify(mv));
+                        let mv = prettify(mv);
+                        if !mv.is_empty() {
+                            team_moves.insert(mv);
+                        }
                     }
                 }
                 if let Some(ability) = entry.ability.as_deref() {
-                    team_abilities.insert(prettify(ability));
+                    let ability = prettify(ability);
+                    if !ability.is_empty() {
+                        team_abilities.insert(ability);
+                    }
                 }
             }
 
@@ -133,13 +144,14 @@ pub fn aggregate(format: Format, standings: Vec<Vec<LimitlessStanding>>) -> Meta
             species: acc.display.clone(),
             usage_percent: (acc.count as f32 / teams_div) * 100.0,
             count: acc.count,
-            top_items: top_n(&acc.items, 5),
-            top_moves: top_n(&acc.moves, 6),
-            top_abilities: top_n(&acc.abilities, 3),
+            sets: acc.sets,
+            top_items: top_n_share(&acc.items, acc.sets, 5),
+            top_moves: top_n_share(&acc.moves, acc.sets, 6),
+            top_abilities: top_n_share(&acc.abilities, acc.sets, 3),
             top_tera: Vec::new(),
-            top_teammates: top_teammates(&acc.teammates, 5),
-            top_natures: top_n(&acc.natures, 5),
-            common_movesets: top_movesets(&acc.movesets, 5),
+            top_teammates: top_teammates(&acc.teammates, acc.sets, 5),
+            top_natures: top_n_share(&acc.natures, acc.sets, 5),
+            common_movesets: top_movesets(&acc.movesets, acc.sets, 5),
             sprite_url: primary_sprite_url(&acc.canonical),
             sprite_fallback_url: fallback_sprite_url(&acc.canonical),
             home_sprite_url: None,
@@ -161,8 +173,8 @@ pub fn aggregate(format: Format, standings: Vec<Vec<LimitlessStanding>>) -> Meta
         generated_at: Utc::now(),
         source: format!("Limitless VGC — {} tournaments", tournaments_used),
         tournaments_used,
-        total_entries,
-        battles_analyzed: total_teams,
+        teams_analyzed: total_teams,
+        primary_source: None,
         pokemon,
         top_items,
         top_moves,
@@ -176,10 +188,16 @@ pub fn aggregate(format: Format, standings: Vec<Vec<LimitlessStanding>>) -> Meta
 
 fn accumulate(entry: &LimitlessDecklistEntry, acc: &mut PokemonAccumulator) {
     if let Some(item) = entry.item.as_deref() {
-        *acc.items.entry(prettify(item)).or_insert(0) += 1;
+        let item = prettify(item);
+        if !item.is_empty() {
+            *acc.items.entry(item).or_insert(0) += 1;
+        }
     }
     if let Some(ability) = entry.ability.as_deref() {
-        *acc.abilities.entry(prettify(ability)).or_insert(0) += 1;
+        let ability = prettify(ability);
+        if !ability.is_empty() {
+            *acc.abilities.entry(ability).or_insert(0) += 1;
+        }
     }
     if let Some(nature) = entry.nature.as_deref() {
         let nature = prettify(nature);
@@ -188,14 +206,17 @@ fn accumulate(entry: &LimitlessDecklistEntry, acc: &mut PokemonAccumulator) {
         }
     }
     if let Some(moves) = &entry.moves {
+        // A set lists each move once: duplicates inside one deck entry must
+        // not inflate the move's set fraction.
+        let mut seen: HashSet<String> = HashSet::new();
         for mv in moves {
-            *acc.moves.entry(prettify(mv)).or_insert(0) += 1;
+            let mv = prettify(mv);
+            if mv.is_empty() || !seen.insert(mv.clone()) {
+                continue;
+            }
+            *acc.moves.entry(mv).or_insert(0) += 1;
         }
-        let mut signature: Vec<String> = moves
-            .iter()
-            .map(|m| prettify(m))
-            .filter(|m| !m.is_empty())
-            .collect();
+        let mut signature: Vec<String> = seen.into_iter().collect();
         if !signature.is_empty() {
             signature.sort();
             *acc.movesets.entry(signature).or_insert(0) += 1;
@@ -205,54 +226,57 @@ fn accumulate(entry: &LimitlessDecklistEntry, acc: &mut PokemonAccumulator) {
 
 fn top_n_by_teams(map: &HashMap<String, u32>, total_teams: u32, n: usize) -> Vec<UsageEntry> {
     let total = total_teams.max(1) as f32;
-    let mut items: Vec<(String, u32)> = map.iter().map(|(k, v)| (k.clone(), *v)).collect();
-    items.sort_by_key(|b| std::cmp::Reverse(b.1));
-    items
-        .into_iter()
-        .take(n)
+    let mut out: Vec<UsageEntry> = map
+        .iter()
         .map(|(name, count)| UsageEntry {
-            name,
-            usage_percent: (count as f32 / total) * 100.0,
-            count,
-        })
-        .collect()
-}
-
-fn top_n(map: &HashMap<String, u32>, n: usize) -> Vec<UsageEntry> {
-    let total: u32 = map.values().sum();
-    let total = total.max(1) as f32;
-    let mut items: Vec<(String, u32)> = map.iter().map(|(k, v)| (k.clone(), *v)).collect();
-    items.sort_by_key(|b| std::cmp::Reverse(b.1));
-    items
-        .into_iter()
-        .take(n)
-        .map(|(name, count)| UsageEntry {
-            name,
-            usage_percent: (count as f32 / total) * 100.0,
-            count,
-        })
-        .collect()
-}
-
-/// Normalised `top N` from a float-weighted histogram.
-///
-/// Shared between the Limitless path (raw counts cast to f64) and the Smogon
-/// path (`usage * ratio` sums). Both produce "% of this field's universe"
-/// with identical semantics.
-pub fn top_n_normalized(counts: &HashMap<String, f64>, n: usize) -> Vec<UsageEntry> {
-    let total: f64 = counts.values().sum();
-    let total = if total > 0.0 { total } else { 1.0 };
-    let mut items: Vec<(&String, &f64)> = counts.iter().collect();
-    items.sort_by(|a, b| b.1.partial_cmp(a.1).unwrap_or(std::cmp::Ordering::Equal));
-    items
-        .into_iter()
-        .take(n)
-        .map(|(name, value)| UsageEntry {
             name: name.clone(),
-            usage_percent: ((value / total) * 100.0) as f32,
-            count: value.round() as u32,
+            usage_percent: (*count as f32 / total) * 100.0,
+            count: *count,
         })
-        .collect()
+        .collect();
+    sanitize_entries(&mut out, n);
+    out
+}
+
+/// Top N as a fraction of the species' sets (base B). The denominator is the
+/// real set count, never the sum of the histogram — items/abilities/natures
+/// sum ≈100 and moves ≈400 by construction.
+fn top_n_share(map: &HashMap<String, u32>, sets: u32, n: usize) -> Vec<UsageEntry> {
+    let total = sets.max(1) as f32;
+    let mut out: Vec<UsageEntry> = map
+        .iter()
+        .map(|(name, count)| UsageEntry {
+            name: name.clone(),
+            usage_percent: (*count as f32 / total) * 100.0,
+            count: *count,
+        })
+        .collect();
+    sanitize_entries(&mut out, n);
+    out
+}
+
+/// Whether an entity key must never be published: empty/whitespace or the
+/// upstream "no choice" sentinels.
+pub fn invalid_entry_name(name: &str) -> bool {
+    let name = name.trim();
+    name.is_empty() || name.eq_ignore_ascii_case("nothing") || name.eq_ignore_ascii_case("none")
+}
+
+/// Drop invalid keys and non-finite values, clamp into [0, 100], sort
+/// descending with a name tiebreak (determinism), then truncate. Sorting
+/// happens BEFORE the cut so the most-used entity always survives.
+pub fn sanitize_entries(entries: &mut Vec<UsageEntry>, limit: usize) {
+    entries.retain(|e| !invalid_entry_name(&e.name) && e.usage_percent.is_finite());
+    for e in entries.iter_mut() {
+        e.usage_percent = e.usage_percent.clamp(0.0, 100.0);
+    }
+    entries.sort_by(|a, b| {
+        b.usage_percent
+            .partial_cmp(&a.usage_percent)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| a.name.cmp(&b.name))
+    });
+    entries.truncate(limit);
 }
 
 pub fn prettify_public(s: &str) -> String {
@@ -283,6 +307,8 @@ struct PokemonAccumulator {
     /// because the gen5 slug needs "-" to split base and forme.
     canonical: String,
     count: u32,
+    /// Deck entries observed for this species — the base B denominator.
+    sets: u32,
     items: HashMap<String, u32>,
     moves: HashMap<String, u32>,
     abilities: HashMap<String, u32>,
@@ -303,6 +329,7 @@ impl PokemonAccumulator {
             display,
             canonical,
             count: 0,
+            sets: 0,
             items: HashMap::new(),
             moves: HashMap::new(),
             abilities: HashMap::new(),
@@ -313,17 +340,23 @@ impl PokemonAccumulator {
     }
 }
 
-fn top_teammates(map: &HashMap<String, TeammateAcc>, n: usize) -> Vec<TeammateUsage> {
-    let total: u32 = map.values().map(|t| t.count).sum();
-    let total = total.max(1) as f32;
-    let mut items: Vec<&TeammateAcc> = map.values().collect();
-    items.sort_by_key(|b| std::cmp::Reverse(b.count));
+fn top_teammates(map: &HashMap<String, TeammateAcc>, sets: u32, n: usize) -> Vec<TeammateUsage> {
+    let total = sets.max(1) as f32;
+    let mut items: Vec<&TeammateAcc> = map
+        .values()
+        .filter(|t| !invalid_entry_name(&t.display))
+        .collect();
+    items.sort_by(|a, b| {
+        b.count
+            .cmp(&a.count)
+            .then_with(|| a.display.cmp(&b.display))
+    });
     items
         .into_iter()
         .take(n)
         .map(|t| TeammateUsage {
             name: t.display.clone(),
-            usage_percent: (t.count as f32 / total) * 100.0,
+            usage_percent: ((t.count as f32 / total) * 100.0).clamp(0.0, 100.0),
             count: t.count,
             sprite_url: primary_sprite_url(&t.canonical),
             sprite_fallback_url: fallback_sprite_url(&t.canonical),
@@ -332,18 +365,17 @@ fn top_teammates(map: &HashMap<String, TeammateAcc>, n: usize) -> Vec<TeammateUs
         .collect()
 }
 
-fn top_movesets(map: &HashMap<Vec<String>, u32>, n: usize) -> Vec<MovesetUsage> {
-    let total: u32 = map.values().sum();
-    let total = total.max(1) as f32;
+fn top_movesets(map: &HashMap<Vec<String>, u32>, sets: u32, n: usize) -> Vec<MovesetUsage> {
+    let total = sets.max(1) as f32;
     let mut items: Vec<(&Vec<String>, &u32)> = map.iter().collect();
-    items.sort_by(|a, b| b.1.cmp(a.1));
+    items.sort_by(|a, b| b.1.cmp(a.1).then_with(|| a.0.cmp(b.0)));
     items
         .into_iter()
         .take(n)
         .map(|(moves, count)| MovesetUsage {
             moves: moves.clone(),
             count: *count,
-            usage_percent: (*count as f32 / total) * 100.0,
+            usage_percent: ((*count as f32 / total) * 100.0).clamp(0.0, 100.0),
         })
         .collect()
 }
@@ -650,6 +682,232 @@ mod tests {
             "got {}",
             vest.usage_percent
         );
+    }
+
+    fn set_entry(
+        species: &str,
+        item: &str,
+        ability: &str,
+        nature: &str,
+        moves: &[&str],
+    ) -> LimitlessDecklistEntry {
+        LimitlessDecklistEntry {
+            id: None,
+            name: None,
+            species: Some(species.to_string()),
+            pokemon: None,
+            item: Some(item.to_string()),
+            ability: Some(ability.to_string()),
+            tera: None,
+            tera_type: None,
+            moves: Some(moves.iter().map(|s| s.to_string()).collect()),
+            nature: Some(nature.to_string()),
+        }
+    }
+
+    /// 400 Sneasler sets with a known distribution. Items sum to 400 (one per
+    /// set), moves to 1600 (four per set). Teammates: Incineroar on 200 teams,
+    /// Amoonguss on 100.
+    fn sneasler_400_standings() -> Vec<LimitlessStanding> {
+        (0..400)
+            .map(|i| {
+                let item = if i < 200 {
+                    "zebra-orb"
+                } else if i < 300 {
+                    "alpha-vest"
+                } else if i < 360 {
+                    "beta-berry"
+                } else if i < 390 {
+                    "gamma-gear"
+                } else if i < 398 {
+                    "delta-dust"
+                } else {
+                    "epsilon-egg"
+                };
+                let ability = if i < 300 { "poison-touch" } else { "unburden" };
+                let nature = if i < 240 { "jolly" } else { "adamant" };
+                let mut moves = vec!["acrobatics", "close-combat", "protect"];
+                moves.push(if i < 320 { "fake-out" } else { "u-turn" });
+                let mut deck = vec![set_entry("sneasler", item, ability, nature, &moves)];
+                if i < 200 {
+                    deck.push(entry("incineroar"));
+                }
+                if i < 100 {
+                    deck.push(entry("amoonguss"));
+                }
+                standing(deck)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn per_species_lists_divide_by_sets_400_set_fixture() {
+        let snap = aggregate(Format::ma(), vec![sneasler_400_standings()]);
+        let sne = snap
+            .pokemon
+            .iter()
+            .find(|p| p.species == "Sneasler")
+            .expect("sneasler");
+
+        // Items: set fractions of the known distribution, sorted desc BEFORE
+        // truncating. The most-used item is alphabetically the last one and
+        // must survive the top-5 cut.
+        assert_eq!(sne.top_items.len(), 5, "6 items, top-5 after sorting");
+        assert_eq!(sne.top_items[0].name, "Zebra Orb");
+        assert!(
+            (sne.top_items[0].usage_percent - 50.0).abs() < 0.01,
+            "got {}",
+            sne.top_items[0].usage_percent
+        );
+        let item_sum: f32 = sne.top_items.iter().map(|e| e.usage_percent).sum();
+        assert!(
+            (item_sum - 99.5).abs() < 1.0,
+            "items must sum ≈100 (set base), got {item_sum}"
+        );
+
+        // Abilities 75/25, natures 60/40.
+        let poison = sne
+            .top_abilities
+            .iter()
+            .find(|e| e.name == "Poison Touch")
+            .expect("poison touch");
+        assert!((poison.usage_percent - 75.0).abs() < 0.01);
+        let jolly = sne
+            .top_natures
+            .iter()
+            .find(|e| e.name == "Jolly")
+            .expect("jolly");
+        assert!((jolly.usage_percent - 60.0).abs() < 0.01);
+
+        // Moves: four per set → set-base percentages sum ≈400, each ≤100.
+        let move_sum: f32 = sne.top_moves.iter().map(|e| e.usage_percent).sum();
+        assert!(
+            (move_sum - 400.0).abs() < 4.0,
+            "moves must sum ≈400 (set base), got {move_sum}"
+        );
+        let acro = sne
+            .top_moves
+            .iter()
+            .find(|e| e.name == "Acrobatics")
+            .expect("acrobatics");
+        assert!((acro.usage_percent - 100.0).abs() < 0.01);
+
+        // Teammates divide by the species' sets, not by the teammate total:
+        // 200/400 = 50%, 100/400 = 25% (not 66.7/33.3).
+        let inc = sne
+            .top_teammates
+            .iter()
+            .find(|t| t.name == "Incineroar")
+            .expect("incineroar teammate");
+        assert!(
+            (inc.usage_percent - 50.0).abs() < 0.01,
+            "teammates must divide by sets, got {}",
+            inc.usage_percent
+        );
+        let amo = sne
+            .top_teammates
+            .iter()
+            .find(|t| t.name == "Amoonguss")
+            .expect("amoonguss teammate");
+        assert!((amo.usage_percent - 25.0).abs() < 0.01);
+
+        // Every published value stays inside [0, 100].
+        for list in [
+            &sne.top_items,
+            &sne.top_moves,
+            &sne.top_abilities,
+            &sne.top_natures,
+        ] {
+            assert!(list
+                .iter()
+                .all(|e| (0.0..=100.0).contains(&e.usage_percent)));
+        }
+        assert!(sne
+            .top_teammates
+            .iter()
+            .all(|t| (0.0..=100.0).contains(&t.usage_percent)));
+    }
+
+    #[test]
+    fn invalid_entity_keys_are_dropped() {
+        let standings = vec![vec![
+            standing(vec![set_entry(
+                "sneasler",
+                "nothing",
+                "poison-touch",
+                "jolly",
+                &["protect"],
+            )]),
+            standing(vec![set_entry(
+                "sneasler",
+                "",
+                "poison-touch",
+                "jolly",
+                &["protect"],
+            )]),
+            standing(vec![set_entry(
+                "sneasler",
+                "none",
+                "poison-touch",
+                "jolly",
+                &["protect"],
+            )]),
+        ]];
+        let snap = aggregate(Format::ma(), standings);
+        let sne = snap
+            .pokemon
+            .iter()
+            .find(|p| p.species == "Sneasler")
+            .expect("sneasler");
+        let valid = |name: &str| {
+            !name.trim().is_empty()
+                && !name.eq_ignore_ascii_case("nothing")
+                && !name.eq_ignore_ascii_case("none")
+        };
+        assert!(
+            sne.top_items.iter().all(|e| valid(&e.name)),
+            "invalid item keys must be dropped, got {:?}",
+            sne.top_items
+        );
+        assert!(snap.top_items.iter().all(|e| valid(&e.name)));
+    }
+
+    #[test]
+    fn duplicate_moves_within_one_set_count_once() {
+        let deck_entry = set_entry(
+            "sneasler",
+            "life-orb",
+            "poison-touch",
+            "jolly",
+            &["protect", "protect", "fake-out"],
+        );
+        let standings = vec![vec![
+            standing(vec![deck_entry.clone()]),
+            standing(vec![deck_entry]),
+        ]];
+        let snap = aggregate(Format::ma(), standings);
+        let sne = snap
+            .pokemon
+            .iter()
+            .find(|p| p.species == "Sneasler")
+            .expect("sneasler");
+        let protect = sne
+            .top_moves
+            .iter()
+            .find(|m| m.name == "Protect")
+            .expect("protect");
+        assert_eq!(protect.count, 2, "one count per set, not per slot");
+        assert!((protect.usage_percent - 100.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn aggregate_output_is_deterministic() {
+        let a = aggregate(Format::ma(), vec![sneasler_400_standings()]);
+        let b = aggregate(Format::ma(), vec![sneasler_400_standings()]);
+        assert_eq!(a.pokemon, b.pokemon);
+        assert_eq!(a.top_items, b.top_items);
+        assert_eq!(a.top_moves, b.top_moves);
+        assert_eq!(a.top_abilities, b.top_abilities);
     }
 
     #[test]

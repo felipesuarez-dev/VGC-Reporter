@@ -5,7 +5,8 @@ import { BadgeCheck, Download, ExternalLink, Loader2, RefreshCw } from "lucide-r
 import { save } from "@tauri-apps/plugin-dialog";
 import { ipc } from "../lib/ipc";
 import { queryKeys } from "../lib/queryKeys";
-import type { Format, OfficialTournamentTeams, TopTeam } from "../lib/types";
+import type { Format, TopTeam } from "../lib/types";
+import { officialTopTeams } from "../lib/officialTopTeams";
 import { MiniTeam } from "../components/pokemon/MiniTeam";
 import { TopTeamDetailModal } from "../components/team/TopTeamDetailModal";
 import { LoadAllTeamsConfirmModal } from "../components/team/LoadAllTeamsConfirmModal";
@@ -52,41 +53,6 @@ function flagEmoji(code: string | null | undefined): string {
 
 function canonical(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]/g, "");
-}
-
-function officialTopTeams(data: OfficialTournamentTeams): TopTeam[] {
-  return data.teams.flatMap((team) => {
-    const members = team.pokemon.map((pokemon) => ({
-      species: pokemon.name,
-      sprite_url: pokemon.sprite_url,
-      sprite_fallback_url: pokemon.sprite_fallback_url,
-      home_sprite_url: pokemon.home_sprite_url,
-      item: pokemon.item,
-      tera_type: pokemon.tera_type,
-      ability: pokemon.ability,
-      nature: null,
-      moves: pokemon.moves,
-      level: null,
-      evs: null,
-      ivs: null,
-    }));
-    if (members.length < 3) return [];
-    return [
-      {
-        tournament: data.tournament_name,
-        placing: team.placing,
-        player: team.player_name,
-        country: team.country,
-        record: team.record,
-        members,
-        provider: "official",
-        community: false,
-        official: true,
-        source_url: data.source_url,
-        shared_at: data.tournament_date,
-      },
-    ];
-  });
 }
 
 export function TopTeams() {
@@ -231,7 +197,7 @@ export function TopTeams() {
     teamProvider === "official"
       ? {
           tournaments_analyzed: officialEvents.length,
-          battles_analyzed: officialTeams.length,
+          teams_analyzed: officialTeams.length,
           source: "official",
           from_date: officialEvents.at(-1)?.date ?? null,
           to_date: officialEvents[0]?.date ?? null,
@@ -313,7 +279,7 @@ export function TopTeams() {
     });
   };
 
-  const allTeamsCount = meta?.battles_analyzed ?? filteredTeams.length;
+  const allTeamsCount = meta?.teams_analyzed ?? filteredTeams.length;
 
   const computeExportN = () =>
     displayLimit === ALL_SENTINEL ? Math.max(1, teams.length) : displayLimit;
@@ -471,7 +437,7 @@ export function TopTeams() {
         <div className="flex items-center gap-2">
           <SourcesChip
             tournamentsUsed={meta.tournaments_analyzed}
-            battlesAnalyzed={meta.battles_analyzed}
+            teamsAnalyzed={meta.teams_analyzed}
             fromDate={meta.from_date}
             toDate={meta.to_date}
             prefix={formatLabel(t, FORMAT)}
