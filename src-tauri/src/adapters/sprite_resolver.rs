@@ -28,6 +28,11 @@ pub fn primary_sprite_url(species: &str) -> String {
 /// re-upload.
 fn mega_sprite_override(species: &str) -> Option<&'static str> {
     const OVERRIDES: &[(&str, &str)] = &[
+        // M-D. Showdown has Heatran/Latias/Latios Megas but not Tatsugiri's.
+        (
+            "tatsugirimega",
+            "https://img.pokebase.app/pokemon-champions/RhbTK7jpoUlloLcUMJmqR-160x160.png",
+        ),
         (
             "barbaraclemega",
             "https://i.pokebase.app/main/TI4unauRtF7TP2a-8H_Wy.png",
@@ -719,6 +724,8 @@ mod tests {
         assert_ne!(x, y);
         // Fallback resolves to the same override so the frontend chain holds.
         assert_eq!(fallback_sprite_url("Raichu-Mega-X").unwrap(), x);
+        assert!(primary_sprite_url("Tatsugiri-Mega").starts_with("https://img.pokebase.app/"));
+        assert!(primary_sprite_url("Heatran-Mega").ends_with("/heatran-mega.png"));
     }
 
     #[test]

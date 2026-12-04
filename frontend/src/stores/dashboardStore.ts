@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Format, SourceId } from "../lib/types";
 
-export type TopPokemonView = "bar" | "grid" | "treemap" | "tier";
+export type TopPokemonView = "bar" | "grid" | "treemap" | "tier" | "map";
 export type DashboardView = "feed" | "tournaments" | "regulation";
 export type FeedPanelId = "summary" | "live" | "news";
 export type TournamentPanelId = "upcoming" | "recent" | "calendar";
@@ -217,7 +217,13 @@ function layoutRows<T extends string>(
   return mode === "horizontal" ? [flat] : flat.map((id) => [id]);
 }
 
-const VIEWS: readonly TopPokemonView[] = ["bar", "grid", "treemap", "tier"];
+const VIEWS: readonly TopPokemonView[] = [
+  "bar",
+  "grid",
+  "treemap",
+  "tier",
+  "map",
+];
 
 interface DashboardState {
   format: Format;

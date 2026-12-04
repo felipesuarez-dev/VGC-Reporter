@@ -49,9 +49,13 @@ describe("UpcomingRegulationCard", () => {
     expect(
       screen.getByText("regulations.upcoming_title(code=M-D)"),
     ).toBeInTheDocument();
+    // 2 d 14 h left: the headline must match the 02-day counter, not round up.
     expect(
-      screen.getByText(/regulations\.upcoming_countdown\(days=3\)/),
+      screen.getByText(/regulations\.upcoming_countdown\(count=2\)/),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/regulations\.upcoming_countdown\(count=3\)/),
+    ).not.toBeInTheDocument();
     expect(screen.getByText("regulations.roster_provisional")).toBeInTheDocument();
     const countdown = screen.getByRole("timer");
     expect(countdown).toHaveTextContent("02");
@@ -78,6 +82,15 @@ describe("UpcomingRegulationCard", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Pikachu")).toBeInTheDocument();
     expect(screen.getByText("regulations.roster_official")).toBeInTheDocument();
+  });
+
+  it("switches to hours when less than a day remains", () => {
+    vi.setSystemTime(new Date("2026-12-01T20:00:00Z"));
+    render(<UpcomingRegulationCard current={info({ id: "regulation-m-c", code: "M-C" })} />);
+    expect(
+      screen.getByText(/regulations\.upcoming_countdown_hours\(count=6\)/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("timer")).toHaveTextContent("00");
   });
 
   it("renders nothing when there is no future regulation", () => {

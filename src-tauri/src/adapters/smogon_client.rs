@@ -75,14 +75,16 @@ impl SmogonClient {
             Some(anchor) => vec![anchor],
             None => {
                 let now = Utc::now();
-                (0..6)
-                    .map(|back| {
-                        let (y, m) = rewind_month(now.year(), now.month() as i32, back);
-                        (y, m as u32)
-                    })
-                    .collect()
+                let months = (0..6).map(|back| {
+                    let (y, m) = rewind_month(now.year(), now.month() as i32, back);
+                    (y, m as u32)
+                });
+                months_since(months, format.data_window().map(|(start, _)| start))
             }
         };
+        if months.is_empty() {
+            return Ok(None);
+        }
 
         for (year, month) in months {
             for slug in &candidates {
@@ -121,6 +123,21 @@ impl SmogonClient {
 
         Ok(None)
     }
+}
+
+/// Drops the months before the regulation started. A set that began on
+/// 2026-12-02 has no ladder in July–November; probing them cost one 404 per
+/// month × slug × rating on every meta load.
+fn months_since(
+    months: impl Iterator<Item = (i32, u32)>,
+    start: Option<chrono::NaiveDate>,
+) -> Vec<(i32, u32)> {
+    months
+        .filter(|&(year, month)| match start {
+            Some(start) => (year, month) >= (start.year(), start.month()),
+            None => true,
+        })
+        .collect()
 }
 
 /// Candidate Champions slugs, ordered from most to least likely.
@@ -226,5 +243,13 @@ mod tests {
             vec!["gen9vgc2026regi".to_string()]
         );
         assert!(candidate_slugs(None, None).is_empty());
+    }
+
+    #[test]
+    fn months_before_the_regulation_start_are_not_probed() {
+        let months = [(2026, 12), (2026, 11), (2026, 10)].into_iter();
+        let start = chrono::NaiveDate::from_ymd_opt(2026, 12, 2);
+        assert_eq!(months_since(months.clone(), start), vec![(2026, 12)]);
+        assert_eq!(months_since(months, None).len(), 3);
     }
 }

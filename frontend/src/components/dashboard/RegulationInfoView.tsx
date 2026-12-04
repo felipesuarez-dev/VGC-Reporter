@@ -30,10 +30,11 @@ import { ItemSprite } from "../items/ItemSprite";
 import { EntityUsers } from "../info/EntityUsers";
 import { buildEntityUsers, type EntityUser } from "../../lib/entityUsers";
 import { prettifyItemName } from "../../lib/labels";
-import { regulationStatusAt } from "../../lib/regulations";
+import { isMegaForm, regulationStatusAt } from "../../lib/regulations";
 import { DateModelCard } from "./DateModelCard";
 import { UpcomingRegulationCard } from "./UpcomingRegulationCard";
 import { PanelBoard, type PanelBoardItem } from "../layout/PanelBoard";
+import { ToggleSwitch } from "../ui/FormControls";
 import {
   REGULATION_PANEL_IDS,
   useDashboardStore,
@@ -70,8 +71,10 @@ export function RegulationInfoView({ format, info }: Props) {
   const [showAllItems, setShowAllItems] = useState(false);
   const [speciesSort, setSpeciesSort] = useState<UsageSort>("usage");
   const [itemSort, setItemSort] = useState<UsageSort>("usage");
+  const [onlyNew, setOnlyNew] = useState(true);
 
   useEffect(() => {
+    setOnlyNew(true);
     setSpeciesQuery("");
     setItemQuery("");
     setVisibleSpecies(INITIAL_SPECIES);
@@ -126,9 +129,17 @@ export function RegulationInfoView({ format, info }: Props) {
   }, [allowedSpecies.data, byId]);
 
   const megas = useMemo(
-    () => entries.filter((entry) => /mega/i.test(entry.name)),
+    () => entries.filter((entry) => isMegaForm(entry.name)),
     [entries],
   );
+
+  const newSpecies = useMemo(
+    () => new Set((info?.new_species ?? []).map(canonicalSpeciesId)),
+    [info?.new_species],
+  );
+  // Only offer the filter when the set really adds species; otherwise it
+  // would hide the whole roster.
+  const showOnlyNew = onlyNew && newSpecies.size > 0;
 
   const query = speciesQuery.trim().toLowerCase();
   const usageBySpecies = useMemo(() => {
@@ -158,7 +169,9 @@ export function RegulationInfoView({ format, info }: Props) {
     [meta.data],
   );
   const filtered = entries.filter(
-    (entry) => !query || entry.name.toLowerCase().includes(query),
+    (entry) =>
+      (!query || entry.name.toLowerCase().includes(query)) &&
+      (!showOnlyNew || newSpecies.has(canonicalSpeciesId(entry.name))),
   );
   const sortedSpecies = [...filtered].sort((a, b) => {
     if (speciesSort === "alphabetical") return a.name.localeCompare(b.name);
@@ -369,6 +382,18 @@ export function RegulationInfoView({ format, info }: Props) {
             </div>
             <SortTabs value={speciesSort} onChange={setSpeciesSort} />
           </div>
+          {newSpecies.size > 0 && (
+            <ToggleSwitch
+              checked={onlyNew}
+              onChange={(value) => {
+                setOnlyNew(value);
+                setVisibleSpecies(INITIAL_SPECIES);
+              }}
+              label={t("feed.only_new_species", { count: newSpecies.size })}
+              hint={t("feed.only_new_species_hint")}
+              className="mb-3"
+            />
+          )}
           <div className="relative mb-3 w-full">
             <Search
               size={13}

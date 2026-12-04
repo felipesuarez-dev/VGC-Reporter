@@ -44,13 +44,24 @@ export function UpcomingRegulationCard({ current }: Props) {
 
   const starts = new Date(upcoming.start_at).getTime();
   const remaining = Math.max(0, starts - now);
-  const days = Math.ceil(remaining / 86_400_000);
   const countdown = {
     days: Math.floor(remaining / 86_400_000),
     hours: Math.floor((remaining % 86_400_000) / 3_600_000),
     minutes: Math.floor((remaining % 3_600_000) / 60_000),
     seconds: Math.floor((remaining % 60_000) / 1_000),
   };
+  // The headline uses the same floored units as the timer next to it. Using
+  // `ceil` here made a 2 d 14 h wait read "3 days" beside a 02-day counter.
+  const countdownLabel =
+    countdown.days > 0
+      ? t("regulations.upcoming_countdown", { count: countdown.days })
+      : countdown.hours > 0
+        ? t("regulations.upcoming_countdown_hours", {
+            count: countdown.hours,
+          })
+        : t("regulations.upcoming_countdown_minutes", {
+            count: Math.max(1, countdown.minutes),
+          });
   const provisional = upcoming.roster_status === "provisional";
   const rosterLabel =
     upcoming.roster_status === "official"
@@ -120,7 +131,7 @@ export function UpcomingRegulationCard({ current }: Props) {
                   className="mt-0.5 text-[11px]"
                   style={{ color: "var(--text-muted)" }}
                 >
-                  {t("regulations.upcoming_countdown", { days })}
+                  {countdownLabel}
                   <span style={{ color: "var(--text-dim)" }}> · </span>
                   {formatDate(upcoming.start_at.slice(0, 10), i18n.language)}
                   <span style={{ color: "var(--text-dim)" }}> · </span>
