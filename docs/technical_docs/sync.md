@@ -4,6 +4,19 @@
 
 Transferir equipos, ajustes y preferencias de UI entre desktop y Android en la misma Wi-Fi sin nube. El QR es un **ticket de emparejamiento**, no el payload: los datos viajan por HTTP temporal entre los dos dispositivos.
 
+```mermaid
+sequenceDiagram
+  autonumber
+  participant E as Emisor
+  participant R as Receptor
+
+  E->>R: QR con ticket (code, token, host, port)
+  R->>E: POST /sync + Authorization: Bearer
+  E-->>R: bundle cifrado AES-256-GCM
+  R->>R: valida Content-Length y tag
+  R-->>E: 200 imported
+```
+
 ## Ticket
 
 ```

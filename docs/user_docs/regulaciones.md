@@ -12,6 +12,12 @@ No tienes que actualizar la app cuando cambia el set.
 - **Ajustes → Regulaciones**: muestra la regulación activa, la última
   sincronización, cuántas especies son elegibles y cuántas Megas nuevas trae.
   También tiene el botón para actualizar el catálogo.
+- La lista de **especies nuevas** y **Megas nuevas** sale del aviso oficial de
+  cada set. No está fijada en el código: si TPC anuncia M-E, M-F o cualquier
+  set futuro, la app lo descubre y muestra solo los nombres reales, no frases
+  del comunicado. Mientras el roster completo no se publica, esas especies
+  anunciadas mantienen el set usable; el roster oficial las reemplaza en
+  cuanto aparece.
 - **Constructor**: los selectores de especie, objeto y movimiento se filtran
   con la lista oficial de la regulación elegida.
 - **Mis equipos**: cada equipo muestra la regulación en la que fue creado.
@@ -47,6 +53,41 @@ torneos todavía pertenecen a la temporada anterior.
 En la vista **Regulación** cada Pokémon y cada objeto permitido muestra su
 sprite, nombre localizado y **porcentaje de uso** de la temporada. Puedes
 ordenar ambas listas por uso (de mayor a menor) o alfabéticamente.
+
+- **Solo nuevos en esta regulación** viene activado cuando el set trae
+  especies nuevas: muestra solo las que no eran elegibles en la regulación
+  anterior (en M-D, por ejemplo, Latias, Latios, Heatran, Dondozo, Tatsugiri
+  y los Regis). Desactívalo para ver el roster completo. Las formas regionales
+  o alternativas de una especie que ya estaba (Raichu de Alola, Rotom Lavado)
+  no cuentan como nuevas.
+- Los **objetos** salen de la página oficial "Eligible Held Items" del set, que
+  incluye cada Mega Piedra. Si esa página no responde, la app conserva la lista
+  del set anterior y lo deja anotado en el log.
+
+### Megas elegibles
+
+La página oficial de Pokémon elegibles solo lista especies base, sin formas
+Mega. La app arma la lista de Megas así:
+
+1. Las Megas del set anterior cuya especie base sigue siendo elegible.
+2. Las Megas que el aviso oficial anuncia como nuevas (en M-D: Latias, Latios,
+   Heatran y Tatsugiri).
+
+Esas Megas también cuentan como especies legales, así que el Constructor valida
+un equipo con, por ejemplo, Mega Charizard Y o Mega Heatran. Las Megas
+inventadas para Pokémon Champions que Showdown no tiene usan el arte de
+pokebase.
+
+### Aviso de regulación nueva
+
+Con **Ajustes → Datos y fuentes → Regulaciones → Avisarme cuando aparezca una
+regulación nueva** (activado por defecto), la app manda una notificación del
+sistema la primera vez que ve un set nuevo en el calendario oficial o en los
+torneos. Funciona mientras la app está abierta: el catálogo se revisa cada hora
+y justo en el instante de cada cambio. En Android el permiso se pide al
+activar la opción; si lo rechazas, la opción se apaga y la app te indica que lo
+actives en los ajustes del sistema. **Probar** manda una notificación de prueba.
+La primera vez que abres la app solo registra los sets existentes, sin avisar.
 
 En los objetos, al hacer click se abre su ficha con la imagen y el efecto. Si
 PokéAPI no tiene la descripción o el sprite, la app prueba fuentes alternativas

@@ -9,6 +9,17 @@
 
 `official_recent` mezcla calendario completado y próximo para que un major en curso aparezca el mismo fin de semana. `enrich` añade premio en efectivo y campeón Masters desde la página oficial y el endpoint de resultados.
 
+## Flujo
+
+```mermaid
+flowchart LR
+  CAL["Calendario oficial"] --> UP["UpcomingTournamentsService"]
+  LIM["Limitless"] --> UP
+  PB["PokéBase"] --> UP
+  PD["PokéData"] --> UP
+  UP --> MODAL["OfficialTournamentModal"]
+```
+
 ## Modal oficial
 
 `OfficialTournamentModal` usa el `ChampionsTournament` ya cargado para resumen, fecha, sede, premio y campeón. Los datos se piden aparte y se cachean por nombre/fecha:

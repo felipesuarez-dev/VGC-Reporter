@@ -21,15 +21,18 @@ usuario puede calcular, construir, auditar y practicar dentro de la app.
   procedencia visibles en todos los paneles.
 - **Calculadora.** Pestaña de Velocidad con SP, naturalezas, Viento Afín,
   Pañuelo, parálisis, Bolsa Inerte, Espacio Raro y SP necesarios.
-- **Laboratorio.** Matriz 6×6, plan de 4 + 2 leads, orden de turno y daño real
-  con `@smogon/calc`.
+- **Laboratorio.** Borrador o equipo guardado contra rival top, oficial, pegado
+  o manual; matriz 6×6, plan de 4 + 2 leads, orden de turno y handoff al Coach
+  con equipo, rival, campo, plan y matriz.
 - **Constructor.** Stats finales, vista previa de Mega, auditoría de roles,
   cobertura, velocidad, legalidad, plan, notas y paste.
-- **Coach IA.** OpenCode Go con keychain, streaming de contenido y
-  razonamiento, historial local, herramientas de meta/legalidad y equipo en
-  construcción. La key también puede leerse de `OPENCODE_GO`.
+- **Coach IA.** OpenCode Go con streaming de contenido y razonamiento,
+  historial local, herramientas de meta/legalidad/Lab, equipos guardados y uso
+  en barras. La API key se configura solo en **Ajustes → Proveedores**;
+  `OPENCODE_GO` queda como fallback de desarrollo.
 - **Aprender y Docs.** Reglamentos con roster y fuentes, próximo reglamento en
-  Panel y Regulación, Docs in-app y changelog.
+  Panel y Regulación, y Docs in-app con los Markdown reales de `docs/`,
+  búsqueda, TOC, diagramas Mermaid y changelog completo desde 0.0.1.
 - **Modal Pokémon.** Resumen, Sets, Equipos top, Movimientos y Fuentes.
 
 ## Notas
@@ -42,6 +45,6 @@ usuario puede calcular, construir, auditar y practicar dentro de la app.
 
 ## Verificación
 
-- 506 tests Rust, 251 tests frontend, `clippy -D warnings`, `cargo fmt --check`,
-  build y 1375 claves × 5 locales en verde.
+- 506 tests Rust, 266 tests frontend, `clippy -D warnings`, `cargo fmt --check`,
+  build y 1459 claves × 5 locales en verde.
 - `vgc-coach` 0.5.0 validado con 288 tests y PR #2 abierto.

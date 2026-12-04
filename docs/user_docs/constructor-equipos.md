@@ -1,30 +1,83 @@
 # Constructor de equipos
 
-Pantalla para armar tus propios equipos VGC con validación automática contra la regulación activa.
+Pantalla para armar equipos VGC Champions con validación contra la regulación activa y análisis competitivo. El equipo se guarda localmente y queda disponible en **Mis equipos**.
 
-## Qué verás
+## Cabecera
 
-- 6 slots para los miembros del equipo.
-- Por cada miembro: especie, item, ability, naturaleza, Tera type, hasta 4 movimientos y los 6 EVs (HP/Atk/Def/SpA/SpD/Spe).
-- Indicadores de validación: total de EVs (máx 508), por stat (máx 252), movimientos únicos.
-- Acciones: importar desde texto Showdown, exportar a texto Showdown, guardar.
+- **Nombre del equipo**.
+- **Guardar**.
+- **Importar Showdown** y **Copiar Showdown**. El formato Showdown se importa y se exporta desde aquí; no hay una pestaña Paste separada.
+- **Nuevo equipo** para empezar de cero. Un equipo nuevo abre siempre en **Champions**.
+- **Regulación**: el combo se alimenta del catálogo en vivo y muestra el código y la temporada activa. Un equipo nuevo y vacío sigue automáticamente la regulación activa; al elegir una regulación a mano o cargar/importar un equipo, la selección se respeta.
 
-## Qué puedes hacer
+## Pestañas
 
-- **Crear un equipo nuevo** desde cero.
-- **Importar** un equipo pegando texto en formato Pokémon Showdown. Si algún Pokémon no se reconoce, te aparece un diálogo para resolverlo manualmente.
-- **Exportar** el equipo como texto Showdown para pegarlo en otra herramienta.
-- **Guardar** el equipo con un nombre. Queda disponible en *Mis equipos*.
-- **Validar** el equipo: la app marca violaciones de la regulación (especie baneada, item ilegal, etc.).
+### Equipo
 
-## EVs
+Seis slots. Por cada miembro:
 
-- Máximo 252 por stat.
-- Máximo 508 totales.
-- Los sliders te avisan visualmente cuando te pasas.
+- Especie, objeto, habilidad, naturaleza, Tera type y hasta cuatro movimientos.
+- Nivel y modo de construcción.
+- **Naturaleza**: debajo del selector se indica qué stat sube (+10 %), cuál baja (−10 %) o si es neutra. La rejilla de stats finales marca el stat subido en verde con ▲ y el bajado en rojo con ▼.
+- Objetos, habilidades y movimientos se muestran en el idioma de la app, con el nombre canónico como respaldo. Los términos propios del meta (Lead, Wall, Sweeper, SP) se mantienen.
+- **Stats finales a nivel 50** con los SP y la naturaleza elegidos.
+- **Vista previa de la Mega** cuando lleva la piedra correcta. Un equipo puede llevar dos piedras, pero solo una megaevoluciona por combate.
+- **Modo Showdown**: EVs e IVs, nivel libre.
+- **Modo Champions**: 66 Stat Points, máximo 32 por stat, IVs 31 y nivel 50. Los stats se convierten al cambiar de modo.
+
+### Auditoría
+
+Detecta roles cubiertos y ausentes, debilidades compartidas y huecos ofensivos por STAB. Sirve para ver si el equipo tiene respuesta para lo que el meta usa más.
+
+### Plan de partida
+
+Elige cuatro Pokémon para llevar y dos leads.
+
+- Prioriza daño, daño recibido y ventaja de velocidad.
+- Solo una Mega puede megaevolucionar.
+- Los reservas quedan separados de los leads.
+- Cada pick muestra su objeto localizado; los leads muestran “Lead · objeto”.
+
+### Cobertura
+
+- Resumen accionable: debilidades compartidas, huecos ofensivos, tipos sin protección y tipos cubiertos.
+- Matriz defensiva por miembro y por tipo, con los tipos en el idioma de la app.
+- La fila superior resume el problema; la matriz muestra el detalle.
+- Rojo es débil, verde resiste, 0× es inmunidad y — es neutro.
+
+### Velocidad
+
+Compara tus seis contra el top 20 del meta.
+
+- Stats finales con SP y naturaleza.
+- Viento Afín, Pañuelo Elección, parálisis, Bolsa Inerte, cambios de stat y Espacio Raro.
+- Busca el mínimo de SP para superar a un rival y avisa cuando el objetivo es inalcanzable.
+
+### Legalidad
+
+Valida especie, objeto, movimiento, habilidad, duplicados y SP contra la regulación seleccionada. Si hay violaciones, no se puede guardar hasta corregirlas.
+
+### Notas
+
+Plan de juego, leads, recordatorios de práctica y enfrentamientos. Se guarda con el equipo.
+
+## Importar Showdown
+
+1. Pulsa **Importar Showdown**.
+2. Pega el texto en formato Showdown.
+3. La app reconoce los miembros y los sets.
+4. Si un Pokémon no se reconoce, aparece un diálogo para resolverlo manualmente.
+5. Si la fuente no expone todos los datos, la app marca los campos faltantes antes de guardar.
+
+## Guardar y reutilizar
+
+- **Guardar** crea o actualiza el equipo en Mis equipos.
+- El **Laboratorio** puede cargar el borrador o cualquier equipo guardado.
+- El **Coach** puede cargar el borrador o un equipo guardado como equipo en construcción.
 
 ## De dónde vienen los datos
 
-- Lista de Pokémon, items, abilities y movimientos: de Pokémon Showdown.
+- Lista de Pokémon, objetos, habilidades y movimientos: Pokémon Showdown.
 - Movimientos válidos por especie (learnsets): combinación de Showdown y datos curados.
-- Reglas de la regulación: definidas localmente en el código (`regulations`), siguiendo las reglas oficiales de Play! Pokémon.
+- Reglas de la regulación: catálogo dinámico desde el calendario oficial y el roster publicado.
+- Stats y velocidad: fórmulas de Champions (SP) o Showdown (EVs), según el modo.

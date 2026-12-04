@@ -4,49 +4,70 @@ Bienvenido a **VGC-Reporter**, una aplicación nativa (desktop y Android) para s
 
 ## Qué puedes hacer
 
-- **Panel**: cuatro vistas — Novedades, Torneos, Métricas y Regulación — con top Pokémon, items, moves, abilities, Tera, trending, torneos y calendario.
-- **Pestañas de escritorio** en el navbar y **vistas mobile** en el dock flotante. Cada pestaña/vista tiene su propia sesión de reproducción: los directos de una no se mezclan con otra; al cambiar de página dentro de la misma pestaña, el ajuste de reproducción decide entre detener o pasar al mini-reproductor.
-- **Novedades**: tablero dinámico con el resumen de la regulación, el directo oficial de VGC y noticias oficiales (con vista previa dentro de la app). Los paneles se arrastran, agrupan y colapsan.
-- **Torneos**: próximos torneos paginados de 10 en 10, torneos recientes con filtros y paginación independientes, y calendario paginado por grupo; todo con Separados/Juntos, drag y colapsables.
-- **Pokédex**: buscar y filtrar cualquier Pokémon, con stats, moves por tier de uso, sets competitivos y datos de Pikalytics.
-- **Constructor de equipos**: armar equipos con validación automática, importar/exportar en formato Showdown.
-- **Mis equipos**: guardar equipos localmente, editarlos, duplicarlos y eliminarlos con confirmación.
+- **Novedades**: la entrada del **Panel Principal** y la pantalla de inicio. Tiene tres vistas: **Novedades** (inicial), **Torneos** y **Regulación**. Cada una responde una pregunta distinta sobre la misma temporada.
+- **Meta**: uso, win rate, cores, comparación de fuentes y procesamiento. Es la página de estadísticas, separada de Novedades.
+- **Pokédex**: buscar y filtrar cualquier Pokémon, con stats, movimientos por tier de uso, sets competitivos y datos de Pikalytics.
+- **Constructor de equipos**: armar equipos con stats finales, vista previa de Mega, auditoría, plan, cobertura, velocidad, legalidad y notas. Importar y copiar Showdown están en la cabecera.
+- **Mis equipos**: guardar equipos localmente, editarlos, duplicarlos, exportarlos y eliminarlos con confirmación.
 - **Top Equipos**: ver equipos campeones reales de torneos Champions recientes, filtrables por Pokémon, torneo o país.
-- **Calculador de daño**: calcular daños con el motor oficial de la comunidad (`@smogon/calc`).
-- **Regulaciones**: seguir la regulación y temporada activas, con actualización automática, uso de Pokémon/objetos y fichas de objetos con sprites y descripciones.
+- **Calculadora**: daño con `@smogon/calc` y velocidad con la fórmula de SP de Champions.
+- **Laboratorio**: enfrentar tu equipo contra un rival top, oficial, pegado o manual; matriz 6×6, plan de 4 + 2 leads y orden de turno.
+- **Coach IA**: asistente con cualquier proveedor OpenAI-compatible, streaming, historial, herramientas y equipo en construcción.
+- **Aprender**: guías, glosario, trivia y práctica diaria.
+- **Ajustes**: idioma, tema, fuente, país, widgets, reproducción, datos, sincronización, proveedores y avanzado.
+- **Docs**: acceso discreto junto a la versión del sidenav; muestra esta guía y la documentación técnica real del repositorio.
 
 ## Guías por módulo
 
-- [Panel](./panel.md)
-- [Aprender](./aprender.md)
-- [Sincronización](./sincronizacion.md)
-- [Pokédex](./pokedex.md)
-- [Constructor de equipos](./constructor-equipos.md)
-- [Mis equipos](./mis-equipos.md)
-- [Top Equipos](./top-equipos.md)
-- [Calculador de daño](./calculador-danio.md)
+Mismo orden que el menú de la app:
+
+1. [Novedades](./panel.md)
+2. [Meta](./meta.md)
+3. [Pokédex](./pokedex.md)
+4. [Constructor de equipos](./constructor-equipos.md)
+5. [Mis equipos](./mis-equipos.md)
+6. [Top Equipos](./top-equipos.md)
+7. [Calculadora](./calculador-danio.md)
+8. [Laboratorio](./laboratorio.md)
+9. [Coach IA](./coach.md)
+10. [Aprender](./aprender.md)
+11. [Ajustes](./ajustes.md)
+
+### Guías avanzadas
+
 - [Regulaciones y temporadas](./regulaciones.md)
-- [Ajustes](./ajustes.md)
+- [Sincronización desktop ↔ Android](./sincronizacion.md)
 
 ## Primer uso
 
-1. Abre la aplicación — tarda unos segundos la primera vez porque descarga la Pokédex de Showdown y la cachea localmente.
-2. Ve al **Panel** para ver el estado actual del meta.
-3. Si quieres armar un equipo, entra al **Constructor**. Si tienes uno en formato Showdown, pégalo en "Importar".
+1. Abre la aplicación. La primera vez tarda unos segundos porque descarga la Pokédex de Showdown y la cachea localmente.
+2. Ve a **Novedades** para ver el estado de la regulación activa y el feed.
+3. Si quieres armar un equipo, entra al **Constructor**. Si tienes uno en formato Showdown, usa **Importar** en la cabecera.
+4. Si quieres analizar un matchup, abre el **Laboratorio**. Si quieres preguntar en lenguaje natural, abre el **Coach**.
+5. Configura la API key del Coach en **Ajustes → Proveedores**.
+
+## Pestañas y reproducción
+
+**Desktop**: las pestañas están en el titlebar y el `+` queda inmediatamente a la derecha de la última. Cada pestaña conserva su scroll y su reproducción; la pestaña inactiva pausa el video.
+
+**Android**: el dock de vistas está abajo, centrado. Se puede fijar, dejar libre o mover a la barra superior. El `+` sigue junto a la lupa.
+
+El ajuste de reproducción decide qué pasa al cambiar de página dentro de la misma pestaña: detener el video o pasarlo al mini-reproductor.
 
 ## Idioma y tema
 
-**Desktop** — en el titlebar tienes el selector de idioma (ES/EN/FR/IT/PT) y el selector de tema (System, Gengar, Clefable, Incineroar, Tyranitar, Milotic, Sneasler).
+**Desktop**: en el titlebar tienes el selector de idioma (ES/EN/FR/IT/PT) y el selector de tema (System, Gengar, Clefable, Incineroar, Tyranitar, Milotic, Sneasler y los demás temas disponibles).
 
-**Android** — en la barra superior (topbar) tienes los mismos botones de idioma y tema, más el botón de hamburguesa para abrir el menú lateral.
+**Android**: en la barra superior tienes los mismos botones de idioma y tema, más el botón de hamburguesa para abrir el menú lateral.
 
 ## Navegación en Android
 
-- El menú lateral se abre con el botón de hamburguesa (☰) en la barra superior y se cierra con la X o tocando fuera.
+- El menú lateral se abre con el botón de hamburguesa de la barra superior y se cierra con la X o tocando fuera.
 - El **botón Atrás** del sistema cierra el modal o cajón abierto en ese momento. Si no hay ninguno abierto, navega hacia la pantalla anterior.
-- Los tooltips de movimientos, objetos y habilidades se ajustan automáticamente para no salirse de los bordes de la pantalla.
+- Los tooltips de movimientos, objetos y habilidades se ajustan para no salirse de los bordes.
 
 ## Privacidad
 
-- Tus **equipos guardados** viven sólo en tu dispositivo (SQLite local). No se suben a ningún servidor.
-- La app consulta fuentes públicas (avisos oficiales de Pokémon HOME, Labmaus, Limitless, Pokedata, YouTube de Play! Pokémon, Pikalytics, Showdown, Smogon, PokéAPI, Pokepaste) para obtener estadísticas. No se envía información personal.
+- Tus **equipos guardados** viven solo en tu dispositivo (SQLite local). No se suben a ningún servidor.
+- La app consulta fuentes públicas (avisos oficiales de Pokémon HOME, infovgc, MetaVGC, Pokéos, Labmaus, Limitless, PokéData, YouTube de Play! Pokémon, Pikalytics, Showdown, Smogon, PokéAPI y Pokepaste) para obtener estadísticas. No se envía información personal.
+- Cada API key de proveedor se guarda en el Keychain del sistema o en el almacenamiento privado de Android. Los mensajes se envían al proveedor activo solo cuando usas el Coach.
