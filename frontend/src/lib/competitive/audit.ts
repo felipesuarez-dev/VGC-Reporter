@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type { TeamMember } from "../types";
 
 export type TeamRole =
@@ -129,6 +130,6 @@ export function auditTeam(members: TeamMember[]): TeamAudit {
   };
 }
 
-export function roleLabel(role: TeamRole): string {
-  return ROLE_LABEL[role];
+export function roleLabel(t: TFunction, role: TeamRole): string {
+  return t(`team_roles.${role}`, { defaultValue: ROLE_LABEL[role] });
 }

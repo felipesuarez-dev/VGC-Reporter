@@ -14,6 +14,7 @@ import {
   Loader2,
   RefreshCw,
   RotateCcw,
+  Target,
   TrendingUp,
   Trophy,
 } from "lucide-react";
@@ -28,6 +29,8 @@ import { UsageBarChart, type UsageBarItem } from "../components/charts/UsageBarC
 import { UsageGridView } from "../components/charts/UsageGridView";
 import { UsageTreemap } from "../components/charts/UsageTreemap";
 import { UsageTierList } from "../components/charts/UsageTierList";
+import { MetaMap } from "../components/charts/MetaMap";
+import { buildMetaMapPointsFromUsage } from "../lib/metaMap";
 import { SourceSelector } from "../components/ui/SourceSelector";
 import { cn } from "../lib/cn";
 import { TopList } from "../components/charts/TopList";
@@ -174,6 +177,10 @@ export function Meta() {
     win_rate: p.win_rate,
     id: p.species,
   }));
+  const metaMapPoints = useMemo(
+    () => buildMetaMapPointsFromUsage(activeUsage),
+    [activeUsage],
+  );
   const handleBarClick = (item: UsageBarItem) => openSpecies(String(item.id));
 
   const showMetaSkeleton = isFetching && !data;
@@ -522,6 +529,7 @@ export function Meta() {
                               { id: "grid", Icon: LayoutGrid, label: t("dashboard.chart_view_grid") },
                               { id: "treemap", Icon: Grid2x2, label: t("dashboard.chart_view_treemap") },
                               { id: "tier", Icon: Trophy, label: t("dashboard.chart_view_tier") },
+                              { id: "map", Icon: Target, label: t("dashboard.chart_view_map") },
                             ] as const
                           ).map(({ id, Icon, label }) => (
                             <button
@@ -561,6 +569,13 @@ export function Meta() {
                           data={chartPokemon}
                           height={Math.max(360, Math.min(560, topPokemon.length * 28))}
                           onItemClick={handleBarClick}
+                        />
+                      )}
+                      {topPokemonView === "map" && (
+                        <MetaMap
+                          points={metaMapPoints}
+                          height={460}
+                          onSelect={openSpecies}
                         />
                       )}
                       {(activeUsage.length > pokeVisible || pokeVisible > POKE_INITIAL) && (

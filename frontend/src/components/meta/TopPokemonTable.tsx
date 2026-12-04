@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PokemonSprite } from "../pokemon/PokemonSprite";
 import type { PokemonUsage, SourceId } from "../../lib/types";
@@ -25,10 +26,67 @@ export function TopPokemonTable({
   onSelect,
   limit = 40,
 }: Props) {
-  const { t } = useTranslation();
-  const visible = rows.slice(0, limit);
+  const { t, i18n } = useTranslation();
+  const [sort, setSort] = useState<{ key: "name" | "usage" | "teams" | "wr" | "top8"; dir: 1 | -1 }>(
+    { key: "usage", dir: -1 },
+  );
+  const sorted = useMemo(() => {
+    const value = (row: PokemonUsage): number | string => {
+      switch (sort.key) {
+        case "name":
+          return row.species.toLocaleLowerCase(i18n.language);
+        case "teams":
+          return row.count;
+        case "wr":
+          return row.win_rate ?? -1;
+        case "top8":
+          return row.top_cut_rate ?? -1;
+        default:
+          return row.usage_percent;
+      }
+    };
+    return [...rows].sort((a, b) => {
+      const av = value(a);
+      const bv = value(b);
+      const diff =
+        typeof av === "string" && typeof bv === "string"
+          ? av.localeCompare(bv)
+          : Number(av) - Number(bv);
+      return diff * sort.dir;
+    });
+  }, [rows, sort, i18n.language]);
+  const visible = sorted.slice(0, limit);
   if (visible.length === 0) return null;
   const source = sourceLabel ?? primarySource ?? null;
+  const toggle = (key: typeof sort.key) =>
+    setSort((current) =>
+      current.key === key
+        ? { key, dir: current.dir === 1 ? -1 : 1 }
+        : { key, dir: key === "name" ? 1 : -1 },
+    );
+  const header = (key: typeof sort.key, label: string, align = "left") => (
+    <th
+      className={`px-1 py-1 font-medium ${align === "right" ? "text-right" : ""}`}
+      aria-sort={
+        sort.key === key
+          ? sort.dir === 1
+            ? "ascending"
+            : "descending"
+          : "none"
+      }
+    >
+      <button
+        type="button"
+        className="inline-flex items-center gap-1 hover:text-[var(--text)]"
+        onClick={() => toggle(key)}
+      >
+        {label}
+        <span className="text-[8px]" style={{ color: sort.key === key ? "var(--accent)" : "var(--text-dim)" }}>
+          {sort.key === key ? (sort.dir === 1 ? "▲" : "▼") : "↕"}
+        </span>
+      </button>
+    </th>
+  );
 
   return (
     <div className="overflow-x-auto">
@@ -36,11 +94,11 @@ export function TopPokemonTable({
         <thead>
           <tr style={{ color: "var(--text-dim)" }}>
             <th className="px-1 py-1 font-medium">#</th>
-            <th className="px-1 py-1 font-medium">{t("meta.pokemon")}</th>
-            <th className="px-1 py-1 text-right font-medium">{t("meta.usage")}</th>
-            <th className="px-1 py-1 text-right font-medium">{t("meta.teams")}</th>
-            <th className="px-1 py-1 text-right font-medium">{t("meta.win_rate")}</th>
-            <th className="px-1 py-1 text-right font-medium">{t("meta.top8")}</th>
+            {header("name", t("meta.pokemon"))}
+            {header("usage", t("meta.usage"), "right")}
+            {header("teams", t("meta.teams"), "right")}
+            {header("wr", t("meta.win_rate"), "right")}
+            {header("top8", t("meta.top8"), "right")}
             <th className="px-1 py-1 font-medium">{t("meta.source")}</th>
           </tr>
         </thead>

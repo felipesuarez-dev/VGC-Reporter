@@ -59,15 +59,7 @@ export const appRoutes: RouteObject[] = [
     ),
   },
   {
-    path: "docs",
-    element: (
-      <ErrorBoundary>
-        <Docs />
-      </ErrorBoundary>
-    ),
-  },
-  {
-    path: "docs/:slug",
+    path: "docs/*",
     element: (
       <ErrorBoundary>
         <Docs />
