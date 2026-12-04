@@ -165,8 +165,8 @@ fn parse_format(s: &str) -> Format {
 
 fn parse_build_mode(value: &str) -> crate::domain::team::BuildMode {
     match value {
-        "champions" => crate::domain::team::BuildMode::Champions,
-        _ => crate::domain::team::BuildMode::Classic,
+        "classic" => crate::domain::team::BuildMode::Classic,
+        _ => crate::domain::team::BuildMode::Champions,
     }
 }
 

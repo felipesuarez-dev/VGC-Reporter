@@ -1,24 +1,11 @@
 import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useDashboardStore } from "../../stores/dashboardStore";
-import type { TFunction } from "i18next";
-import { ClipboardCopy, X } from "lucide-react";
-import type {
-  EvStatSpread,
-  Format,
-  Nature,
-  Team,
-  TeamMember,
-  TopTeam,
-} from "../../lib/types";
-import { ALL_NATURES, canonicalSpeciesId, emptyTeamMember } from "../../lib/types";
-import { evsToStatPoints } from "../../lib/champions";
+import { X } from "lucide-react";
+import { canonicalSpeciesId, type EvStatSpread, type TopTeam } from "../../lib/types";
 import { PokemonSprite } from "../pokemon/PokemonSprite";
 import { EntityChip } from "../info/EntityChip";
-import { Tooltip } from "../ui/Tooltip";
-import { useTeamBuilder } from "../../stores/teamBuilderStore";
 import { usePokedexStore } from "../../stores/pokedexStore";
+import { TeamActions } from "./TeamActions";
 
 interface Props {
   team: TopTeam | null;
@@ -36,92 +23,8 @@ function formatEvs(evs: EvStatSpread): string {
   return parts.join(" / ") || "—";
 }
 
-function asNature(value: string | null | undefined): Nature | null {
-  if (!value) return null;
-  const match = ALL_NATURES.find(
-    (n) => n.toLowerCase() === value.toLowerCase(),
-  );
-  return match ?? null;
-}
-
-export function computeMissingFields(team: Team, t: TFunction): string[] {
-  const missing: string[] = [];
-  team.members.forEach((m, i) => {
-    if (!m.species) return;
-    const slot = `${i + 1}. ${m.species}`;
-    if (!m.nature)
-      missing.push(t("team_builder.import_incomplete.missing_nature", { slot }));
-    const evSum =
-      m.evs.hp + m.evs.atk + m.evs.def + m.evs.spa + m.evs.spd + m.evs.spe;
-    if (evSum === 0)
-      missing.push(t("team_builder.import_incomplete.missing_evs", { slot }));
-    if (!m.ability)
-      missing.push(t("team_builder.import_incomplete.missing_ability", { slot }));
-    if (!m.item)
-      missing.push(t("team_builder.import_incomplete.missing_item", { slot }));
-    if (m.moves.filter((mv) => mv && mv.length > 0).length < 4) {
-      missing.push(t("team_builder.import_incomplete.missing_moves", { slot }));
-    }
-  });
-  return missing;
-}
-
-function toDraftTeam(top: TopTeam, format: Format): Team {
-  const validMembers = top.members.filter(
-    (m) => m && m.species && m.species.length > 0,
-  );
-  const members: TeamMember[] = Array.from({ length: 6 }, (_, i) => {
-    const m = validMembers[i];
-    if (!m) return emptyTeamMember();
-    const evs = m.evs
-      ? {
-          hp: m.evs.hp,
-          atk: m.evs.atk,
-          def: m.evs.def,
-          spa: m.evs.spa,
-          spd: m.evs.spd,
-          spe: m.evs.spe,
-        }
-      : { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
-    return {
-      species: m.species,
-      item: m.item ?? null,
-      ability: m.ability ?? null,
-      nature: asNature(m.nature),
-      tera_type: null,
-      moves: (m.moves ?? []).filter((mv) => mv && mv.length > 0),
-      evs,
-      stat_points: evsToStatPoints(evs),
-      level: 50,
-      gender: null,
-      shiny: false,
-      nickname: null,
-      ivs: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 },
-    };
-  });
-  const name = top.player
-    ? `${top.player} — ${top.tournament}`
-    : top.tournament;
-  return {
-    id: null,
-    name,
-    format,
-    build_mode: "champions",
-    notes: null,
-    members,
-    created_at: null,
-    updated_at: null,
-  };
-}
-
 export function TopTeamDetailModal({ team, onClose }: Props) {
-  const activeFormat = useDashboardStore((s) => s.format);
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const setPendingImport = useTeamBuilder((s) => s.setPendingImport);
-  const setPendingImportMissing = useTeamBuilder(
-    (s) => s.setPendingImportMissing,
-  );
   const openPokemonDetail = usePokedexStore((s) => s.openDetail);
 
   useEffect(() => {
@@ -140,14 +43,6 @@ export function TopTeamDetailModal({ team, onClose }: Props) {
   const hasRichInfo = team.members.some(
     (m) => m.ability || (m.moves && m.moves.length > 0),
   );
-
-  const copyToBuilder = () => {
-    const draft = toDraftTeam(team, activeFormat);
-    setPendingImport(draft);
-    setPendingImportMissing(computeMissingFields(draft, t));
-    onClose();
-    navigate("/team-builder");
-  };
 
   return (
     <div
@@ -185,17 +80,11 @@ export function TopTeamDetailModal({ team, onClose }: Props) {
               {team.record && <> · {t("top_teams.record")}: {team.record}</>}
             </p>
           </div>
-          <Tooltip content={t("top_teams.copy_to_builder")}>
-            <button
-              type="button"
-              onClick={copyToBuilder}
-              className="btn-ghost flex items-center gap-1 text-xs"
-            >
-              <ClipboardCopy size={14} />
-              {t("top_teams.copy_to_builder")}
-            </button>
-          </Tooltip>
         </header>
+
+        <div className="mb-3">
+          <TeamActions team={team} onNavigate={onClose} />
+        </div>
 
         {!hasRichInfo && (
           <p className="mb-3 text-[11px]" style={{ color: "var(--text-dim)" }}>

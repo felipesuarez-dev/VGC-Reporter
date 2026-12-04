@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { AlertTriangle, X } from "lucide-react";
 import type { Violation } from "../../lib/types";
 import { formatViolation } from "../../lib/labels";
+import { useLocalize } from "../../hooks/useTranslations";
 
 interface Props {
   open: boolean;
@@ -12,6 +13,7 @@ interface Props {
 
 export function ValidationModal({ open, violations, onClose }: Props) {
   const { t } = useTranslation();
+  const localize = useLocalize();
 
   useEffect(() => {
     if (!open) return;
@@ -75,7 +77,7 @@ export function ValidationModal({ open, violations, onClose }: Props) {
             style={{ color: "var(--text)" }}
           >
             {violations.map((v, i) => (
-              <li key={i}>{formatViolation(t, v)}</li>
+              <li key={i}>{formatViolation(t, v, localize)}</li>
             ))}
           </ul>
         )}

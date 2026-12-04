@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { DecklistPokemon, OfficialTournamentMatch } from "../../lib/types";
 import { countryFlag } from "../../lib/countries";
 import { usePokedexStore } from "../../stores/pokedexStore";
+import { useLocalize } from "../../hooks/useTranslations";
 import { PokemonSprite } from "../pokemon/PokemonSprite";
 
 interface Props {
@@ -50,6 +51,7 @@ function resultStyle(result: string) {
 
 export function PlayerMatchHistory({ matches, swissRounds, team = [] }: Props) {
   const { t } = useTranslation();
+  const localize = useLocalize();
   const openDetail = usePokedexStore((state) => state.openDetail);
   if (matches.length === 0 && team.length === 0) return null;
 
@@ -125,7 +127,11 @@ export function PlayerMatchHistory({ matches, swissRounds, team = [] }: Props) {
                   borderColor: "color-mix(in srgb, var(--border) 72%, transparent)",
                   backgroundColor: "var(--bg-elev)",
                 }}
-                title={pokemon.item ? `${pokemon.name} @ ${pokemon.item}` : pokemon.name}
+                title={
+                  pokemon.item
+                    ? `${pokemon.name} @ ${localize("item", pokemon.item)}`
+                    : pokemon.name
+                }
               >
                 <PokemonSprite
                   url={pokemon.sprite_url}

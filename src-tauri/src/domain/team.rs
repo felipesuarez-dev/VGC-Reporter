@@ -104,8 +104,8 @@ impl TeamMember {
 #[serde(rename_all = "snake_case")]
 #[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
 pub enum BuildMode {
-    #[default]
     Classic,
+    #[default]
     Champions,
 }
 

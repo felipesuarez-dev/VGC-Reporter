@@ -99,10 +99,14 @@ export const ipc = {
       to: to ?? null,
     }),
   coachStatus: () => call<CoachStatus>("coach_status"),
-  coachSetKey: (key: string) => call<CoachStatus>("coach_set_key", { key }),
-  coachDeleteKey: () => call<CoachStatus>("coach_delete_key"),
+  coachSetKey: (providerId: string, key: string) =>
+    call<CoachStatus>("coach_set_key", { providerId, key }),
+  coachSetProvider: (providerId: string) =>
+    call<CoachStatus>("coach_set_provider", { providerId }),
+  coachDeleteKey: (providerId: string) =>
+    call<CoachStatus>("coach_delete_key", { providerId }),
   coachModels: () => call<CoachModel[]>("coach_models"),
-  coachUsage: () => call<string>("coach_usage"),
+  coachUsage: () => call<string | null>("coach_usage"),
   coachSetPreference: (model: string, effort?: string | null) =>
     call<CoachStatus>("coach_set_preference", {
       model,
@@ -125,12 +129,14 @@ export const ipc = {
     content: string,
     model: string,
     effort?: string | null,
+    mode?: "plan" | "build",
   ) =>
     call<void>("coach_send", {
       id,
       content,
       model,
       effort: effort ?? null,
+      mode: mode ?? "plan",
     }),
   coachAbort: (id: string) => call<void>("coach_abort", { id }),
   coachToolResult: (callId: string, result: unknown) =>
@@ -235,10 +241,15 @@ export const ipc = {
       name: name ?? null,
       date: date ?? null,
     }),
-  getOfficialTournamentTeams: (name: string, date?: string | null) =>
+  getOfficialTournamentTeams: (
+    name: string,
+    date?: string | null,
+    division?: string | null,
+  ) =>
     call<OfficialTournamentTeams | null>("get_official_tournament_teams", {
       name,
       date: date ?? null,
+      division: division ?? null,
     }),
   getOfficialTournamentDetail: (name: string, date?: string | null) =>
     call<OfficialTournamentDetail | null>("get_official_tournament_detail", {

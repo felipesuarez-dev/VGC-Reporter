@@ -65,7 +65,7 @@ export type CoachConversation = { id: string, title: string, model: string, effo
 
 export type CoachConversationDetail = { conversation: CoachConversation, messages: Array<CoachMessage>, };
 
-export type CoachDelta = { conversation_id: string,
+export type CoachDelta = { conversation_id: string, 
 /**
  * `content` or `reasoning`.
  */
@@ -79,11 +79,13 @@ export type CoachMessage = { id: bigint, conversation_id: string, role: string, 
 
 export type CoachModel = { id: string, name: string, context: number | null, cost: number | null, supports_tools: boolean, supports_reasoning: boolean, efforts: Array<string>, };
 
-export type CoachStatus = { has_key: boolean,
+export type CoachProviderInfo = { id: string, name: string, base_url: string, models_url: string, usage_url: string | null, custom: boolean, connected: boolean, };
+
+export type CoachStatus = { has_key: boolean, 
 /**
- * `keychain`, `file` or `none`.
+ * `keychain`, `file`, `env` or `none`.
  */
-key_store: string, model: string | null, effort: string | null, usage: string | null, };
+key_store: string, provider: string, provider_name: string, providers: Array<CoachProviderInfo>, model: string | null, effort: string | null, usage: string | null, };
 
 export type CoachToolCall = { id: string, name: string, arguments: string, };
 
@@ -94,7 +96,12 @@ export type CoachToolCall = { id: string, name: string, arguments: string, };
  */
 export type CoreUsage = { members: Array<string>, teams: number, usage_percent: number, win_rate: number | null, top8: number | null, score: number | null, };
 
-export type DecklistPokemon = { id: string | null, name: string, item: string | null, ability: string | null, tera_type: string | null, moves: Array<string>, sprite_url: string, sprite_fallback_url: string | null, home_sprite_url: string | null, };
+export type DecklistPokemon = { id: string | null, name: string, item: string | null, ability: string | null, tera_type: string | null, moves: Array<string>, 
+/**
+ * `true` when the moves are the tournament's most-used aggregate rather
+ * than the exact four from an open team sheet.
+ */
+moves_estimated: boolean, sprite_url: string, sprite_fallback_url: string | null, home_sprite_url: string | null, };
 
 export type EntityDescriptions = { items: { [key in string]?: LocalizedDescription }, moves: { [key in string]?: LocalizedDescription }, abilities: { [key in string]?: LocalizedDescription }, };
 
@@ -205,6 +212,8 @@ export type OfficialStandingsPage = { standings: Array<OfficialStanding>, total_
  */
 source: string | null, source_url: string | null, };
 
+export type OfficialTournamentBuild = { slug: string, species: string, builds: number, items: Array<OfficialUsageCount>, abilities: Array<OfficialUsageCount>, moves: Array<OfficialUsageCount>, natures: Array<OfficialUsageCount>, };
+
 export type OfficialTournamentDetail = { source: string, source_url: string, tournament_name: string, tournament_date: string | null, swiss_rounds: number | null, top_cut: Array<TopCutRound>, 
 /**
  * Divisions published by the source. Empty when only Masters exists or
@@ -216,6 +225,12 @@ divisions: Array<string>,
  * page for this event.
  */
 teams: Array<OfficialTournamentTeam>, players: Array<OfficialPlayerMatches>, };
+
+export type OfficialTournamentDivision = { 
+/**
+ * `masters`, `senior` or `junior`.
+ */
+id: string, label: string, players: number, };
 
 export type OfficialTournamentMatch = { round: number, 
 /**
@@ -238,7 +253,31 @@ export type OfficialTournamentTeams = {
 /**
  * Community source that published the teams (`pokebase`).
  */
-source: string, source_url: string, tournament_name: string, tournament_date: string | null, teams: Array<OfficialTournamentTeam>, };
+source: string, source_url: string, tournament_name: string, tournament_date: string | null, teams: Array<OfficialTournamentTeam>, 
+/**
+ * Division of the payload. Defaults to Masters for older cached payloads.
+ */
+division: string, divisions: Array<OfficialTournamentDivision>, 
+/**
+ * Players listed in the selected division.
+ */
+participants: number, 
+/**
+ * Players with a recorded result (some list-only entries are excluded).
+ */
+recorded: number, usage: Array<OfficialTournamentUsage>, builds: Array<OfficialTournamentBuild>, };
+
+/**
+ * Per-species record inside one tournament. The Meta Map uses `teams` for the
+ * log share and `wins/losses/ties` for the win rate (ties count half).
+ */
+export type OfficialTournamentUsage = { slug: string, species: string, teams: number, wins: number, losses: number, ties: number, in_cut: number, best: number | null, sprite_url: string, };
+
+export type OfficialUsageCount = { name: string, count: number, 
+/**
+ * Share of the species' recorded builds that ran this option, 0..100.
+ */
+percent: number, };
 
 export type PikalyticsEntry = { species_id: string, species_display: string, sprite_url: string | null, usage_percent: number | null, common_items: Array<PikalyticsItem>, common_abilities: Array<PikalyticsItem>, common_moves: Array<PikalyticsItem>, common_teammates: Array<PikalyticsTeammate>, common_tera: Array<PikalyticsItem>, ev_spreads: Array<PikalyticsEvSpread>, source_url: string, };
 
@@ -335,7 +374,7 @@ export type RegulationChangeKind = "starts" | "ends";
 
 export type RegulationConfidence = "high" | "medium" | "low";
 
-export type RegulationInfo = { id: string, label: string, code: string, start_at: string, end_at: string | null, status: RegulationStatus, origin: RegulationOrigin, confidence: RegulationConfidence, seasons: Array<SeasonInfo>, active_season: SeasonInfo | null, eligible_count: number, new_species: Array<string>, new_megas: Array<string>, new_items: Array<string>, new_moves: Array<string>, sources: Array<RegulationSourceState>, warnings: Array<RegulationWarning>,
+export type RegulationInfo = { id: string, label: string, code: string, start_at: string, end_at: string | null, status: RegulationStatus, origin: RegulationOrigin, confidence: RegulationConfidence, seasons: Array<SeasonInfo>, active_season: SeasonInfo | null, eligible_count: number, new_species: Array<string>, new_megas: Array<string>, new_items: Array<string>, new_moves: Array<string>, sources: Array<RegulationSourceState>, warnings: Array<RegulationWarning>, 
 /**
  * Whether the eligible species list is official, inherited or unknown.
  */
@@ -396,25 +435,25 @@ matches_active_format: boolean, teams: number, tournaments: number, from_date: s
  * Share of the merged result attributable to this source, 0..1.
  * Filled in after the merge, so it is 0 until then.
  */
-weight: number,
+weight: number, 
 /**
  * When the payload behind this entry was fetched (RFC 3339).
  */
-fetched_at: string | null,
+fetched_at: string | null, 
 /**
  * What the source itself reports as sample size.
  */
-sample: SourceSample | null,
+sample: SourceSample | null, 
 /**
  * Non-fatal issues found while reading the source (parser warnings,
  * missing roster, anti-bot fallbacks). Surfaced in the processing card.
  */
-warnings: Array<string>,
+warnings: Array<string>, 
 /**
  * Whether the source answered at all. A missing/failed source is shown
  * as unavailable instead of silently disappearing.
  */
-available: boolean,
+available: boolean, 
 /**
  * Role played in the app (`tournament`, `teams`, `aggregate`, …).
  */

@@ -25,7 +25,7 @@ import type {
 import { emptyTeamMember } from "../../lib/types";
 import { Tooltip } from "../ui/Tooltip";
 import { useTeamBuilder } from "../../stores/teamBuilderStore";
-import { computeMissingFields } from "../team/TopTeamDetailModal";
+import { computeMissingFields } from "../../lib/teamFromTopTeam";
 import { PlacingBadge, TeamPokemonGrid } from "./TeamPokemonGrid";
 
 interface Props {

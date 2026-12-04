@@ -41,8 +41,8 @@ pub use pikalytics_client::PikalyticsClient;
 pub use pkmn_data_client::PkmnDataClient;
 pub use pokeapi_client::{LocalizedDescription, LocalizedName, PokeApiClient, TranslationTable};
 pub use pokebase_client::{
-    PokebaseClient, PokebasePage, PokebaseTeamCard, PokebaseTeamPokemon, PokebaseTournamentRef,
-    PokebaseTournamentTeam,
+    PokebaseBuild, PokebaseClient, PokebasePage, PokebaseTeamCard, PokebaseTeamPokemon,
+    PokebaseTournamentRef, PokebaseTournamentTeam,
 };
 pub use pokedata_client::{
     PokedataClient, PokedataDivision, PokedataEvent, PokedataStanding, PokedataStandings,

@@ -11,8 +11,13 @@ import {
 import { ipc, AppError } from "../lib/ipc";
 import { queryKeys } from "../lib/queryKeys";
 import type { BuildMode, Format, Violation } from "../lib/types";
-import { FALLBACK_FORMATS, canonicalSpeciesId, isAllowedName } from "../lib/types";
+import { canonicalSpeciesId, isAllowedName } from "../lib/types";
 import { evsToStatPoints, statPointsToEvs } from "../lib/champions";
+import {
+  fallbackFormatLabel,
+  fallbackFormatOptions,
+  regulationLabel,
+} from "../lib/regulations";
 import { useRegulationCatalog } from "../hooks/useRegulationCatalog";
 import { useTeamBuilder } from "../stores/teamBuilderStore";
 import { TeamMemberForm } from "../components/team/TeamMemberForm";
@@ -33,8 +38,7 @@ type BuilderTab =
   | "coverage"
   | "speed"
   | "legality"
-  | "notes"
-  | "paste";
+  | "notes";
 
 const BUILDER_TABS: { id: BuilderTab; labelKey: string }[] = [
   { id: "team", labelKey: "team_builder.tab_team" },
@@ -44,7 +48,6 @@ const BUILDER_TABS: { id: BuilderTab; labelKey: string }[] = [
   { id: "speed", labelKey: "team_builder.tab_speed" },
   { id: "legality", labelKey: "team_builder.tab_legality" },
   { id: "notes", labelKey: "team_builder.tab_notes" },
-  { id: "paste", labelKey: "team_builder.tab_paste" },
 ];
 
 export function TeamBuilder() {
@@ -64,8 +67,20 @@ export function TeamBuilder() {
   const [importMissing, setImportMissing] = useState<string[] | null>(null);
   const { options: regulationOptions, active: activeRegulation } =
     useRegulationCatalog();
-  const formatOptions =
-    regulationOptions.length > 0 ? regulationOptions : FALLBACK_FORMATS;
+  const formatOptions = useMemo(() => {
+    const options =
+      regulationOptions.length > 0
+        ? regulationOptions
+        : fallbackFormatOptions(t);
+    if (options.some((option) => option.value === team.format)) return options;
+    // A loaded or imported team can carry a format the live catalog no longer
+    // lists. Keep it visible instead of silently rendering an empty select.
+    const label =
+      activeRegulation?.id === team.format
+        ? regulationLabel(t, activeRegulation)
+        : fallbackFormatLabel(t, team.format);
+    return [...options, { value: team.format, label }];
+  }, [regulationOptions, team.format, activeRegulation, t]);
 
   const switchMode = (mode: BuildMode) => {
     if (mode === team.build_mode) return;
@@ -83,10 +98,10 @@ export function TeamBuilder() {
     );
     setTeam({ ...team, build_mode: mode, members });
   };
-  // A blank team starts on the active regulation. The guard makes it a
-  // one-time default: after the user picks a format (or an import provides
-  // one) the catalog must not keep changing it.
-  const formatInitializedRef = useRef(false);
+  // A blank, untouched team follows the live active regulation. Picking a
+  // format (or importing/loading a team) stops the automatic follow so the
+  // catalog never overwrites a deliberate choice.
+  const formatTouchedRef = useRef(false);
 
   const { data: pokedexAll = [] } = useQuery({
     queryKey: queryKeys.pokedex.all,
@@ -166,14 +181,13 @@ export function TeamBuilder() {
   }, [teamId, loaded, setTeam]);
 
   useEffect(() => {
-    if (teamId !== null || !activeRegulation || formatInitializedRef.current) return;
-    formatInitializedRef.current = true;
-    const blank = team.members.every((m) => !m.species);
-    if (
-      blank &&
-      team.format === "regulation-m-c" &&
-      activeRegulation.id !== team.format
-    ) {
+    if (teamId === null) formatTouchedRef.current = false;
+  }, [teamId]);
+
+  useEffect(() => {
+    if (teamId !== null || !activeRegulation || formatTouchedRef.current) return;
+    const blank = team.members.every((member) => !member.species);
+    if (blank && team.format !== activeRegulation.id) {
       setTeam({ ...team, format: activeRegulation.id });
     }
   }, [teamId, activeRegulation, team, setTeam]);
@@ -184,7 +198,12 @@ export function TeamBuilder() {
   // setup within the same instance, so the import runs exactly once per mount.
   const importConsumedRef = useRef(false);
   useEffect(() => {
-    if (teamId !== null) return;
+    if (teamId !== null) {
+      // Re-arm the latch when leaving the new-team route. Without this, a
+      // later "Nuevo equipo" kept the previously loaded team (often Classic).
+      importConsumedRef.current = false;
+      return;
+    }
     if (importConsumedRef.current) return;
     importConsumedRef.current = true;
     const state = useTeamBuilder.getState();
@@ -222,6 +241,7 @@ export function TeamBuilder() {
       const imported = await ipc.importShowdownText(importText);
       imported.name = team.name || imported.name;
       imported.notes = team.notes;
+      formatTouchedRef.current = true;
       setTeam(imported);
       setImportOpen(false);
       setImportText("");
@@ -341,7 +361,7 @@ export function TeamBuilder() {
             className="input mt-1"
             value={team.format}
             onChange={(e) => {
-              formatInitializedRef.current = true;
+              formatTouchedRef.current = true;
               setTeam({ ...team, format: e.target.value as Format });
             }}
           >
@@ -352,6 +372,14 @@ export function TeamBuilder() {
             ))}
           </select>
           <p className="mt-1 text-[10px]" style={{ color: "var(--text-dim)" }}>
+            {activeRegulation && (
+              <span style={{ color: "var(--accent)" }}>
+                {t("team_builder.active_now", {
+                  regulation: regulationLabel(t, activeRegulation),
+                })}
+                {" · "}
+              </span>
+            )}
             {t("team_builder.regulation_hint")}
           </p>
         </div>
@@ -405,23 +433,7 @@ export function TeamBuilder() {
           />
         </section>
       )}
-      {tab === "paste" && (
-        <section className="card space-y-3">
-          <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-            {t("team_builder.paste_hint")}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <button className="btn-ghost" onClick={() => setImportOpen(true)}>
-              <ClipboardPaste size={14} className="mr-1" />
-              {t("team_builder.import_showdown")}
-            </button>
-            <button className="btn-ghost" onClick={handleCopyShowdown}>
-              <ClipboardCopy size={14} className="mr-1" />
-              {t("team_builder.copy_showdown")}
-            </button>
-          </div>
-        </section>
-      )}
+
 
       <ImportCompletionModal
         open={importMissing !== null}

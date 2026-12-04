@@ -1,16 +1,18 @@
 use crate::adapters::sprite_resolver::{canonical_id, primary_sprite_url};
 use crate::adapters::{
     ChampionshipEvent, ChampionshipsClient, LimitlessClient, LimitlessTournamentSummary,
-    LimitlessUpcoming, OfficialEventClient, PokebaseClient, PokedataClient, PokedataEvent,
-    PokedataTeam, PokedataTeamPokemon,
+    LimitlessUpcoming, OfficialEventClient, PokebaseBuild, PokebaseClient, PokedataClient,
+    PokedataEvent, PokedataTeam, PokedataTeamPokemon,
 };
 use crate::domain::champions::{
     DecklistPokemon, OfficialPlayerMatches, OfficialStanding, OfficialStandingsPage,
-    OfficialTournamentDetail, OfficialTournamentMatch, OfficialTournamentTeam,
-    OfficialTournamentTeams, TopCutMatch, TopCutPlayer, TopCutRound,
+    OfficialTournamentBuild, OfficialTournamentDetail, OfficialTournamentDivision,
+    OfficialTournamentMatch, OfficialTournamentTeam, OfficialTournamentTeams,
+    OfficialTournamentUsage, OfficialUsageCount, TopCutMatch, TopCutPlayer, TopCutRound,
 };
 use crate::domain::{OfficialEventDetails, UpcomingTournament};
 use crate::error::AppError;
+use crate::services::usage_aggregator::prettify_public;
 use chrono::{Duration, NaiveDate, Utc};
 use std::collections::HashMap;
 
@@ -101,11 +103,69 @@ impl UpcomingTournamentsService {
         &self,
         name: &str,
         date: Option<NaiveDate>,
+        division: Option<&str>,
     ) -> Result<Option<OfficialTournamentTeams>, AppError> {
         let Some(tournament) = self.pokebase.find_tournament(name, date).await? else {
             return Ok(None);
         };
-        let teams = self.pokebase.tournament_top8(&tournament.id).await?;
+        let data = self
+            .pokebase
+            .tournament_data(&tournament.id, division)
+            .await?;
+        let report = data.report.as_ref();
+        let builds = report
+            .map(|value| {
+                value
+                    .builds
+                    .iter()
+                    .map(|(slug, build)| into_official_build(slug, build))
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        let build_by_slug = builds
+            .iter()
+            .map(|build| (build.slug.clone(), build.clone()))
+            .collect::<HashMap<_, _>>();
+        let usage = report
+            .map(|value| {
+                value
+                    .usage
+                    .iter()
+                    .map(|entry| {
+                        let species = prettify_public(&entry.slug);
+                        OfficialTournamentUsage {
+                            slug: entry.slug.clone(),
+                            species: species.clone(),
+                            teams: entry.teams,
+                            wins: entry.wins,
+                            losses: entry.losses,
+                            ties: entry.ties,
+                            in_cut: entry.in_cut,
+                            best: entry.best,
+                            sprite_url: primary_sprite_url(&species.replace(' ', "-")),
+                        }
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        let divisions = data
+            .divisions
+            .into_iter()
+            .map(|entry| OfficialTournamentDivision {
+                id: entry.id,
+                label: entry.label,
+                players: entry.players,
+            })
+            .collect::<Vec<_>>();
+        let participants = report
+            .and_then(|value| value.listed)
+            .unwrap_or_else(|| divisions.iter().map(|entry| entry.players).sum());
+        let recorded = report.and_then(|value| value.recorded).unwrap_or(0);
+        let selected_division = report
+            .and_then(|value| value.division.clone())
+            .or_else(|| division.map(ToString::to_string))
+            .unwrap_or_else(|| "masters".into());
+
         Ok(Some(OfficialTournamentTeams {
             source: "pokebase".into(),
             source_url: tournament.url,
@@ -114,7 +174,8 @@ impl UpcomingTournamentsService {
                 .date
                 .or(date)
                 .map(|value| value.format("%Y-%m-%d").to_string()),
-            teams: teams
+            teams: data
+                .teams
                 .into_iter()
                 .map(|team| OfficialTournamentTeam {
                     placing: team.placing,
@@ -125,20 +186,43 @@ impl UpcomingTournamentsService {
                     pokemon: team
                         .pokemon
                         .into_iter()
-                        .map(|pokemon| DecklistPokemon {
-                            id: Some(canonical_id(&pokemon.name)),
-                            name: pokemon.name.clone(),
-                            item: pokemon.item,
-                            ability: None,
-                            tera_type: None,
-                            moves: Vec::new(),
-                            sprite_fallback_url: Some(primary_sprite_url(&pokemon.name)),
-                            sprite_url: pokemon.sprite_url,
-                            home_sprite_url: None,
+                        .map(|pokemon| {
+                            let build = build_by_slug.get(&canonical_id(&pokemon.name));
+                            let estimated_moves = build
+                                .map(|value| {
+                                    value
+                                        .moves
+                                        .iter()
+                                        .take(4)
+                                        .map(|move_| move_.name.clone())
+                                        .collect::<Vec<_>>()
+                                })
+                                .unwrap_or_default();
+                            let ability = build
+                                .and_then(|value| value.abilities.first())
+                                .map(|entry| entry.name.clone());
+                            let item = pokemon.item.or_else(|| {
+                                build
+                                    .and_then(|value| value.items.first())
+                                    .map(|entry| entry.name.clone())
+                            });
+                            load_pokemon(
+                                pokemon.name,
+                                item,
+                                ability,
+                                estimated_moves,
+                                pokemon.sprite_url,
+                            )
                         })
                         .collect(),
                 })
                 .collect(),
+            division: selected_division,
+            divisions,
+            participants,
+            recorded,
+            usage,
+            builds,
         }))
     }
 
@@ -619,6 +703,63 @@ fn to_official_major(event: ChampionshipEvent) -> UpcomingTournament {
     }
 }
 
+fn usage_counts(values: &[(String, u32)], builds: u32) -> Vec<OfficialUsageCount> {
+    let mut out = values
+        .iter()
+        .map(|(name, count)| OfficialUsageCount {
+            name: prettify_public(name),
+            count: *count,
+            percent: if builds > 0 {
+                (*count as f64 / builds as f64) * 100.0
+            } else {
+                0.0
+            },
+        })
+        .collect::<Vec<_>>();
+    out.sort_by(|left, right| {
+        right
+            .count
+            .cmp(&left.count)
+            .then_with(|| left.name.cmp(&right.name))
+    });
+    out.truncate(8);
+    out
+}
+
+fn into_official_build(slug: &str, build: &PokebaseBuild) -> OfficialTournamentBuild {
+    OfficialTournamentBuild {
+        slug: slug.into(),
+        species: prettify_public(slug),
+        builds: build.builds,
+        items: usage_counts(&build.items, build.builds),
+        abilities: usage_counts(&build.abilities, build.builds),
+        moves: usage_counts(&build.moves, build.builds),
+        natures: usage_counts(&build.natures, build.builds),
+    }
+}
+
+fn load_pokemon(
+    name: String,
+    item: Option<String>,
+    ability: Option<String>,
+    moves: Vec<String>,
+    sprite_url: String,
+) -> DecklistPokemon {
+    let moves_estimated = !moves.is_empty();
+    DecklistPokemon {
+        id: Some(canonical_id(&name)),
+        name: name.clone(),
+        item,
+        ability,
+        tera_type: None,
+        moves,
+        moves_estimated,
+        sprite_url,
+        sprite_fallback_url: Some(primary_sprite_url(&name)),
+        home_sprite_url: None,
+    }
+}
+
 fn into_pokedata_pokemon(pokemon: PokedataTeamPokemon) -> DecklistPokemon {
     let display = pokemon.name;
     DecklistPokemon {
@@ -628,6 +769,7 @@ fn into_pokedata_pokemon(pokemon: PokedataTeamPokemon) -> DecklistPokemon {
         ability: None,
         tera_type: None,
         moves: pokemon.moves,
+        moves_estimated: false,
         sprite_url: pokemon.sprite_url,
         sprite_fallback_url: Some(primary_sprite_url(&display)),
         home_sprite_url: None,

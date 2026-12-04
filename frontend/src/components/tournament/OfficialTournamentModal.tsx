@@ -25,6 +25,11 @@ import { TournamentTierBadge } from "../dashboard/TournamentTierBadge";
 import { OfficialTeamsSection } from "./OfficialTeamsSection";
 import { PlayerMatchHistory } from "./PlayerMatchHistory";
 import { TopCutBracket } from "./TopCutBracket";
+import { MetaMap } from "../charts/MetaMap";
+import { buildMetaMapPointsFromTournament } from "../../lib/metaMap";
+import { enrichDecklist } from "../../lib/teamFromTopTeam";
+import { canonicalSpeciesId } from "../../lib/types";
+import { usePokedexStore } from "../../stores/pokedexStore";
 
 interface Props {
   tournament: ChampionsTournament | null;
@@ -73,8 +78,10 @@ function Detail({
 export function OfficialTournamentModal({ tournament, onClose }: Props) {
   const { t, i18n } = useTranslation();
   const localize = useLocalize();
+  const openDetail = usePokedexStore((state) => state.openDetail);
   const [visible, setVisible] = useState(16);
   const [pageSize, setPageSize] = useState(32);
+  const [division, setDivision] = useState("masters");
   const [expandedPlayers, setExpandedPlayers] = useState<Set<string>>(new Set());
   const tournamentName = tournament?.name ?? "";
   const tournamentDate = tournament?.date ?? null;
@@ -85,6 +92,7 @@ export function OfficialTournamentModal({ tournament, onClose }: Props) {
     if (!tournament) return;
     setVisible(16);
     setPageSize(32);
+    setDivision("masters");
     setExpandedPlayers(new Set());
     const handler = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -112,10 +120,20 @@ export function OfficialTournamentModal({ tournament, onClose }: Props) {
   });
 
   const teams = useQuery({
-    queryKey: queryKeys.officialTeams(tournamentName, tournamentDate),
-    queryFn: () => ipc.getOfficialTournamentTeams(tournamentName, tournamentDate),
+    queryKey: queryKeys.officialTeams(
+      tournamentName,
+      tournamentDate,
+      division,
+    ),
+    queryFn: () =>
+      ipc.getOfficialTournamentTeams(
+        tournamentName,
+        tournamentDate,
+        division,
+      ),
     enabled: Boolean(tournamentName && tournament?.source === "play-pokemon"),
     staleTime: 30 * 60 * 1000,
+    placeholderData: (previous) => previous,
   });
 
   const detail = useQuery({
@@ -129,6 +147,17 @@ export function OfficialTournamentModal({ tournament, onClose }: Props) {
     () => detail.data?.players ?? [],
     [detail.data],
   );
+  const metaPoints = useMemo(() => {
+    if (!teams.data) return [];
+    const total = teams.data.participants || tournament?.players || 0;
+    // Small divisions (Junior/Senior) cannot clear PokéBase's 14-team floor;
+    // scale the sample so their map is still readable, and label it as such.
+    const minTeams = total >= 100 ? 14 : Math.max(3, Math.ceil(total * 0.15));
+    return buildMetaMapPointsFromTournament(teams.data.usage, total, {
+      minTeams,
+    });
+  }, [teams.data, tournament?.players]);
+  const builds = teams.data?.builds ?? [];
 
   if (!tournament) return null;
 
@@ -151,9 +180,16 @@ export function OfficialTournamentModal({ tournament, onClose }: Props) {
           tournament_name: detailData.tournament_name,
           tournament_date: detailData.tournament_date,
           teams: detailData.teams,
+          division: "masters",
+          divisions: [],
+          participants: 0,
+          recorded: 0,
+          usage: [],
+          builds: [],
         }
       : null);
   const divisions = detailData?.divisions ?? [];
+  const divisionTabs = teams.data?.divisions ?? [];
   const noMasters =
     divisions.length > 0 &&
     !divisions.some((division) => division.toLowerCase().includes("master"));
@@ -299,6 +335,57 @@ export function OfficialTournamentModal({ tournament, onClose }: Props) {
             </div>
           </div>
 
+          {divisionTabs.length > 0 && (
+            <section className="mt-4 flex flex-wrap items-center gap-1.5">
+              <span
+                className="mr-1 text-[9px] font-semibold uppercase tracking-wide"
+                style={{ color: "var(--text-dim)" }}
+              >
+                {t("official.division")}
+              </span>
+              {divisionTabs.map((tab) => {
+                const active = tab.id === division;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setDivision(tab.id)}
+                    className="inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-semibold transition-colors"
+                    style={{
+                      borderColor: active ? "var(--accent)" : "var(--border)",
+                      backgroundColor: active
+                        ? "var(--accent-soft)"
+                        : "var(--bg)",
+                      color: active ? "var(--accent)" : "var(--text-muted)",
+                    }}
+                  >
+                    {tab.label}
+                    <span className="tabular-nums opacity-60">
+                      {tab.players}
+                    </span>
+                  </button>
+                );
+              })}
+              {teams.data && (
+                <span
+                  className="ml-auto text-[10px]"
+                  style={{ color: "var(--text-dim)" }}
+                >
+                  {t("official.participants", {
+                    count: teams.data.participants,
+                  })}
+                </span>
+              )}
+              {teams.isFetching && (
+                <Loader2
+                  size={11}
+                  className="animate-spin"
+                  style={{ color: "var(--text-dim)" }}
+                />
+              )}
+            </section>
+          )}
+
           {tournament.champion_team.length > 0 && (
             <section className="mt-4">
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--text)" }}>
@@ -340,6 +427,24 @@ export function OfficialTournamentModal({ tournament, onClose }: Props) {
                   </li>
                 ))}
               </ul>
+            </section>
+          )}
+
+          {metaPoints.length > 0 && (
+            <section
+              className="mt-4 rounded-xl border p-3"
+              style={{
+                borderColor: "var(--border)",
+                backgroundColor: "var(--bg)",
+              }}
+            >
+              <MetaMap
+                points={metaPoints}
+                height={360}
+                onSelect={(species) =>
+                  openDetail(canonicalSpeciesId(species))
+                }
+              />
             </section>
           )}
 
@@ -405,13 +510,27 @@ export function OfficialTournamentModal({ tournament, onClose }: Props) {
               <h3 className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--text)" }}>
                 {t(
                   standings.data?.source === "pokedata"
-                    ? "official.standings_pokedata"
+                    ? builds.length > 0
+                      ? "official.standings_pokedata_moves"
+                      : "official.standings_pokedata"
                     : "official.standings",
                 )}
               </h3>
               {standings.data?.total_count != null && (
                 <span className="text-[10px]" style={{ color: "var(--text-dim)" }}>
                   {standings.data.total_count}
+                </span>
+              )}
+              {builds.length > 0 && (
+                <span
+                  className="rounded-full border px-2 py-0.5 text-[9px]"
+                  style={{
+                    borderColor: "var(--border)",
+                    color: "var(--text-dim)",
+                    backgroundColor: "var(--bg)",
+                  }}
+                >
+                  {t("official.pokebase_moves")}
                 </span>
               )}
               {standings.data?.source === "pokedata" && (
@@ -473,8 +592,9 @@ export function OfficialTournamentModal({ tournament, onClose }: Props) {
                         row.place,
                       );
                       const isOpen = expandedPlayers.has(rowKey);
+                      const team = enrichDecklist(player?.team ?? [], builds);
                       const canExpand = Boolean(
-                        player?.matches.length || player?.team.length,
+                        player?.matches.length || team.length,
                       );
                       const displayName = player?.player_name ?? row.player_name;
                       const displayCountry = player?.country ?? row.country;
@@ -495,7 +615,7 @@ export function OfficialTournamentModal({ tournament, onClose }: Props) {
                                 <PlayerMatchHistory
                                   matches={player.matches}
                                   swissRounds={detailData?.swiss_rounds}
-                                  team={player.team}
+                                  team={team}
                                 />
                               </td>
                             </tr>
