@@ -62,6 +62,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             #[cfg(desktop)]
             app.handle()
@@ -95,6 +96,7 @@ pub fn run() {
             commands::meta::get_meta_overview,
             commands::coach::coach_status,
             commands::coach::coach_set_key,
+            commands::coach::coach_set_provider,
             commands::coach::coach_delete_key,
             commands::coach::coach_models,
             commands::coach::coach_usage,

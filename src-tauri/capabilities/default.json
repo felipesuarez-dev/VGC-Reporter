@@ -18,6 +18,7 @@
     "store:default",
     "dialog:allow-save",
     "updater:default",
-    "process:default"
+    "process:default",
+    "notification:default"
   ]
 }
