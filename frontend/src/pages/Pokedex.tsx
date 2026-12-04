@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { SegmentedControl } from "../components/ui/FormControls";
+import { SegmentedControl, ToggleSwitch } from "../components/ui/FormControls";
 import { Loader2 } from "lucide-react";
 import { ipc } from "../lib/ipc";
 import { queryKeys } from "../lib/queryKeys";
 import {
   ALL_TYPES,
+  canonicalSpeciesId,
   generationOf,
+  isAllowedName,
   type Pokemon,
   type PokemonType,
 } from "../lib/types";
@@ -16,6 +18,7 @@ import { PanelLoading } from "../components/ui/PanelLoading";
 import { SearchSelect } from "../components/ui/SearchSelect";
 import { MultiTypeSelect } from "../components/ui/MultiTypeSelect";
 import { typeLabel } from "../lib/labels";
+import { eligibleFirst } from "../lib/regulations";
 import { defensiveMultiplier, offensiveCoverage } from "../lib/typeChart";
 import { cn } from "../lib/cn";
 import { useDashboardStore } from "../stores/dashboardStore";
@@ -51,6 +54,8 @@ export function Pokedex() {
   const moveSummary = useMoveSummary();
   const sort = usePokedexStore((s) => s.sort);
   const setSort = usePokedexStore((s) => s.setSort);
+  const regulationFirst = usePokedexStore((s) => s.regulationFirst);
+  const setRegulationFirst = usePokedexStore((s) => s.setRegulationFirst);
   const [sorting, setSorting] = useState(false);
   const [pendingSort, setPendingSort] = useState<PokedexSort | null>(null);
   const format = useDashboardStore((s) => s.format);
@@ -66,7 +71,18 @@ export function Pokedex() {
     queryFn: () => ipc.getMetaStats(format),
   });
 
-  const { data: allMoves = [] } = useQuery({
+  const allowedSpecies = useQuery({
+    queryKey: queryKeys.allowedSpecies(format),
+    queryFn: () => ipc.getAllowedSpecies(format),
+    staleTime: Infinity,
+    enabled: regulationFirst,
+  });
+  const allowedKeys = useMemo(
+    () => new Set((allowedSpecies.data ?? []).map(canonicalSpeciesId)),
+    [allowedSpecies.data],
+  );
+
+  const { data: allMoves = [], isLoading: movesLoading } = useQuery({
     queryKey: queryKeys.moves.all,
     queryFn: () => ipc.listMoves(),
     staleTime: 24 * 60 * 60 * 1000,
@@ -164,8 +180,12 @@ export function Pokedex() {
     } else {
       list.sort((a, b) => a.num - b.num || a.name.localeCompare(b.name));
     }
-    return list;
-  }, [filtered, sort, usageMap]);
+    // Without the allow-list yet, isAllowedName would accept everything and
+    // the partition would be a no-op, which is the right fallback.
+    return regulationFirst && allowedKeys.size > 0
+      ? eligibleFirst(list, (p) => isAllowedName(p.name, allowedKeys))
+      : list;
+  }, [filtered, sort, usageMap, regulationFirst, allowedKeys]);
 
   const grouped = useMemo(() => {
     if (sort !== "generation") return null;
@@ -226,18 +246,17 @@ export function Pokedex() {
           </div>
           <div>
             <label className="label">{t("pokedex.filter_type")}</label>
-            <select
-              className="input mt-1"
-              value={type}
-              onChange={(e) => setType(e.target.value as PokemonType | "")}
-            >
-              <option value="">{t("common.all_types")}</option>
-              {ALL_TYPES.map((ty) => (
-                <option key={ty} value={ty}>
-                  {typeLabel(t, ty)}
-                </option>
-              ))}
-            </select>
+            <SearchSelect<PokemonType>
+              value={type || null}
+              options={ALL_TYPES}
+              onChange={(ty) => setType(ty ?? "")}
+              getOptionLabel={(ty) => typeLabel(t, ty)}
+              getOptionKey={(ty) => ty}
+              placeholder={t("common.all_types")}
+              allowClear
+              triggerClassName="h-9"
+              className="mt-1"
+            />
           </div>
           <div>
             <label className="label">{t("pokedex.filter_generation")}</label>
@@ -272,6 +291,7 @@ export function Pokedex() {
             <SearchSelect<string>
               value={move}
               options={allMoves}
+              loading={movesLoading}
               onChange={(m) => setMove(m)}
               getOptionLabel={(m) => localize("move", m)}
               placeholder={t("pokedex.filter_move_placeholder")}
@@ -331,6 +351,13 @@ export function Pokedex() {
               label={t("pokedex.sort_title")}
             />
           </div>
+          <ToggleSwitch
+            checked={regulationFirst}
+            onChange={setRegulationFirst}
+            label={t("pokedex.regulation_first")}
+            hint={t("pokedex.regulation_first_hint")}
+            className="max-w-sm"
+          />
         </div>
       </div>
 

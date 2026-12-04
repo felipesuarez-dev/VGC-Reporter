@@ -214,21 +214,16 @@ export function SpeedCalculator() {
           </div>
           <div>
             <label className="label">{t("calc.nature")}</label>
-            <select
-              className="input mt-1 h-9"
-              value={nature ?? ""}
-              onChange={(event) =>
-                setNature((event.target.value || null) as Nature | null)
+            <SearchSelect<Nature>
+              value={nature}
+              options={[...ALL_NATURES]}
+              onChange={setNature}
+              getOptionLabel={(value) =>
+                `${natureLabel(t, value)}${isSpeedNature(value) ? " +Spe" : ""}`
               }
-            >
-              <option value="">—</option>
-              {ALL_NATURES.map((value) => (
-                <option key={value} value={value}>
-                  {natureLabel(t, value)}
-                  {isSpeedNature(value) ? " +Spe" : ""}
-                </option>
-              ))}
-            </select>
+              placeholder={t("calc.speed_neutral_nature")}
+              className="mt-1"
+            />
             <div className="mt-2 text-[10px]" style={{ color: "var(--text-dim)" }}>
               {t("calc.speed_stats", { sp, base })}
             </div>

@@ -16,6 +16,7 @@ import {
   Info,
   Languages,
   LayoutGrid,
+  KeyRound,
   ListVideo,
   MonitorPlay,
   RefreshCw,
@@ -33,6 +34,7 @@ import { LanguageCombobox } from "../components/layout/LanguageCombobox";
 import { useDashboardStore } from "../stores/dashboardStore";
 import { useRegulationCatalog, useRegulationStatus } from "../hooks/useRegulationCatalog";
 import { regulationLabel } from "../lib/regulations";
+import { ensureNotificationPermission, notify } from "../lib/notifications";
 import { queryKeys } from "../lib/queryKeys";
 import { openExternal } from "../lib/openExternal";
 import { TimeZoneSelect } from "../components/layout/TimeZoneSelect";
@@ -47,7 +49,9 @@ import { useTypeLabStore } from "../stores/typeLabStore";
 import { usePlaybackStore } from "../stores/playbackStore";
 import { SyncSettings } from "../components/settings/SyncSettings";
 import { LiveScreensSettings } from "../components/settings/LiveScreensSettings";
+import { ProviderSettings } from "../components/settings/ProviderSettings";
 import { ShortcutRecorder } from "../components/settings/ShortcutRecorder";
+import { ContentWidthPreview } from "../components/settings/ContentWidthPreview";
 import {
   SegmentedControl,
   ToggleSwitch,
@@ -98,6 +102,7 @@ const SETTINGS_GROUP_IDS = [
   "widgets",
   "playback",
   "data",
+  "providers",
   "sync",
   "advanced",
 ] as const;
@@ -105,6 +110,7 @@ const SETTINGS_GROUP_IDS = [
 const SETTINGS_CARD_IDS = [
   "language",
   "font_size",
+  "content_width",
   "timezone",
   "home_country",
   "floating_widgets",
@@ -150,9 +156,18 @@ export function Settings() {
   const formatPinned = useDashboardStore((s) => s.formatPinned);
   const showArchived = useDashboardStore((s) => s.showArchived);
   const setShowArchived = useDashboardStore((s) => s.setShowArchived);
+  const regulationNotifications = useUiStore((s) => s.regulationNotifications);
+  const setRegulationNotifications = useUiStore(
+    (s) => s.setRegulationNotifications,
+  );
+  const [notificationNote, setNotificationNote] = useState<string | null>(null);
   const fontSizePx = useUiStore((s) => s.fontSizePx);
   const setFontSizePx = useUiStore((s) => s.setFontSizePx);
+  const contentWidth = useUiStore((s) => s.contentWidth);
+  const setContentWidth = useUiStore((s) => s.setContentWidth);
   const homeCountry = useUiStore((s) => s.homeCountry);
+  const autoCountryFilter = useUiStore((s) => s.autoCountryFilter);
+  const setAutoCountryFilter = useUiStore((s) => s.setAutoCountryFilter);
   const setHomeCountry = useUiStore((s) => s.setHomeCountry);
   const calendarMode = useUiStore((s) => s.calendarMode);
   const setCalendarMode = useUiStore((s) => s.setCalendarMode);
@@ -362,6 +377,18 @@ export function Settings() {
       </SettingsCard>
 
       <SettingsCard
+        id="content_width"
+        icon={<LayoutGrid size={15} />}
+        title={t("settings.content_width")}
+        hint={t("settings.content_width_hint")}
+      >
+        <ContentWidthPreview
+          value={contentWidth}
+          onChange={setContentWidth}
+        />
+      </SettingsCard>
+
+      <SettingsCard
         id="timezone"
         icon={<Clock size={15} />}
         title={t("settings.timezone")}
@@ -380,6 +407,13 @@ export function Settings() {
           value={homeCountry}
           onChange={setHomeCountry}
           className="w-full sm:w-80"
+        />
+        <ToggleSwitch
+          checked={autoCountryFilter}
+          onChange={setAutoCountryFilter}
+          label={t("settings.auto_country_filter")}
+          hint={t("settings.auto_country_filter_hint")}
+          className="mt-3"
         />
       </SettingsCard>
       </SettingsGroup>
@@ -668,6 +702,47 @@ export function Settings() {
             label={t("regulations.show_archived")}
           />
         </div>
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <ToggleSwitch
+            checked={regulationNotifications}
+            onChange={async (checked) => {
+              setNotificationNote(null);
+              if (!checked) {
+                setRegulationNotifications(false);
+                return;
+              }
+              // Ask now, while the user is looking at the option, instead of
+              // when the first regulation shows up (Android 13+ prompt).
+              const granted = await ensureNotificationPermission();
+              setRegulationNotifications(granted);
+              if (!granted) setNotificationNote(t("notifications.permission_denied"));
+            }}
+            label={t("notifications.new_regulation_setting")}
+            hint={t("notifications.new_regulation_setting_hint")}
+            className="min-w-0 flex-1"
+          />
+          <button
+            type="button"
+            className="btn-ghost h-8 text-xs"
+            disabled={!regulationNotifications}
+            onClick={async () => {
+              const shown = await notify(
+                t("notifications.test_title"),
+                t("notifications.test_body"),
+              );
+              setNotificationNote(
+                shown ? t("notifications.test_sent") : t("notifications.permission_denied"),
+              );
+            }}
+          >
+            {t("notifications.test")}
+          </button>
+        </div>
+        {notificationNote && (
+          <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+            {notificationNote}
+          </p>
+        )}
         {syncStatus?.calendar_pending && (
           <p className="text-[11px]" style={{ color: "var(--warning)" }}>
             {t("regulations.calendar_pending")}
@@ -841,6 +916,15 @@ export function Settings() {
           </div>
         </details>
       </SettingsCard>
+      </SettingsGroup>
+
+      <SettingsGroup
+        id="providers"
+        icon={<KeyRound size={15} />}
+        title={t("settings.group_providers")}
+        hint={t("settings.group_providers_hint")}
+      >
+        <ProviderSettings />
       </SettingsGroup>
 
       <SettingsGroup

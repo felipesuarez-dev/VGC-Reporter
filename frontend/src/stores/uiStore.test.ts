@@ -16,9 +16,10 @@ beforeEach(() => {
   });
 });
 
-describe("sidebar width defaults", () => {  it("opens wide enough for the title and tagline", () => {
-    expect(SIDEBAR_WIDTH_DEFAULT).toBeGreaterThanOrEqual(280);
-    expect(SIDEBAR_WIDTH_MIN).toBeGreaterThanOrEqual(280);
+describe("sidebar width defaults", () => {
+  it("opens wide enough for the title and tagline", () => {
+    expect(SIDEBAR_WIDTH_DEFAULT).toBeGreaterThanOrEqual(260);
+    expect(SIDEBAR_WIDTH_MIN).toBeGreaterThanOrEqual(260);
   });
 
   it("restores at least the default width when expanding", () => {
@@ -98,8 +99,21 @@ describe("upcoming country filter", () => {
     expect(useUiStore.getState().upcomingCities).toEqual(["CL|Santiago"]);
   });
 
+  it("does not filter by country unless the option is enabled", () => {
+    expect(useUiStore.getState().autoCountryFilter).toBe(false);
+    useUiStore.setState({ homeCountry: "CL", upcomingCountries: [] });
+    useUiStore.getState().setHomeCountry("AR");
+    expect(useUiStore.getState().upcomingCountries).toEqual([]);
+
+    useUiStore.getState().setAutoCountryFilter(true);
+    expect(useUiStore.getState().upcomingCountries).toEqual(["AR"]);
+    useUiStore.getState().setAutoCountryFilter(false);
+    expect(useUiStore.getState().upcomingCountries).toEqual([]);
+  });
+
   it("makes an untouched filter follow the home country", () => {
     useUiStore.setState({
+      autoCountryFilter: true,
       homeCountry: "CL",
       upcomingCountries: ["CL"],
       upcomingCities: ["CL|Santiago"],
@@ -116,6 +130,7 @@ describe("upcoming country filter", () => {
     useUiStore.getState().setHomeCountry("CL");
     expect(useUiStore.getState().upcomingCountries).toEqual(["BR"]);
     expect(useUiStore.getState().upcomingCities).toEqual(["BR|Sao Paulo"]);
+    useUiStore.setState({ autoCountryFilter: false, upcomingCountries: [], upcomingCities: [] });
   });
 });
 

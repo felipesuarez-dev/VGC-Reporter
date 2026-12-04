@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useUiStore } from "../stores/uiStore";
 
 /**
- * Country filters start on the local country configured in Settings when the
- * list actually contains data for it. If the local country has no rows (or too
- * few for a ranking view), the filter falls back to “all” so the screen is not
- * empty. An explicit user selection is always preserved.
+ * Country filters start on "all". With the automatic filter enabled in
+ * Settings they start on the local country instead, but only when the list
+ * actually contains data for it (or enough for a ranking view); otherwise they
+ * fall back to "all" so the screen is not empty. An explicit user selection is
+ * always preserved.
  */
 export function useHomeCountryFilter(
   available: string[] = [],
@@ -16,8 +17,9 @@ export function useHomeCountryFilter(
   homeCountry: string;
 } {
   const homeCountry = useUiStore((state) => state.homeCountry);
+  const auto = useUiStore((state) => state.autoCountryFilter);
   const [selected, setSelected] = useState<string[]>(() =>
-    homeCountry ? [homeCountry] : [],
+    auto && homeCountry ? [homeCountry] : [],
   );
   const touched = useRef(false);
   const availableKey = available.slice().sort().join(",");
@@ -30,8 +32,8 @@ export function useHomeCountryFilter(
   useEffect(() => {
     if (touched.current) return;
     const count = available.filter((code) => code === homeCountry).length;
-    setSelected(count >= minHome && homeCountry ? [homeCountry] : []);
-  }, [availableKey, homeCountry, minHome]); // eslint-disable-line react-hooks/exhaustive-deps
+    setSelected(auto && count >= minHome && homeCountry ? [homeCountry] : []);
+  }, [availableKey, homeCountry, minHome, auto]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return { selected, setSelected: choose, homeCountry };
 }

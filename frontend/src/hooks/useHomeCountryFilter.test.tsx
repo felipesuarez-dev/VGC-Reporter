@@ -6,12 +6,21 @@ import { useUiStore } from "../stores/uiStore";
 const initialHome = useUiStore.getState().homeCountry;
 
 afterEach(() => {
-  useUiStore.setState({ homeCountry: initialHome });
+  useUiStore.setState({ homeCountry: initialHome, autoCountryFilter: false });
 });
 
 describe("useHomeCountryFilter", () => {
+  it("shows every country by default", async () => {
+    useUiStore.setState({ homeCountry: "CL", autoCountryFilter: false });
+    const { result } = renderHook(() =>
+      useHomeCountryFilter(["CL", "CL", "CL", "US"], 3),
+    );
+    expect(result.current.selected).toEqual([]);
+    await waitFor(() => expect(result.current.selected).toEqual([]));
+  });
+
   it("falls back to all when the home country has too few rows", async () => {
-    useUiStore.setState({ homeCountry: "CL" });
+    useUiStore.setState({ homeCountry: "CL", autoCountryFilter: true });
     const { result } = renderHook(() =>
       useHomeCountryFilter(["US", "US", "CL"], 3),
     );
@@ -19,7 +28,7 @@ describe("useHomeCountryFilter", () => {
   });
 
   it("selects the home country with enough rows", async () => {
-    useUiStore.setState({ homeCountry: "CL" });
+    useUiStore.setState({ homeCountry: "CL", autoCountryFilter: true });
     const { result } = renderHook(() =>
       useHomeCountryFilter(["CL", "CL", "CL", "US"], 3),
     );
