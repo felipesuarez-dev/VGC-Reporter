@@ -31,7 +31,12 @@ export function TabPanels({ routes = appRoutes }: TabPanelsProps) {
   return (
     <>
       {views.map((tab) => (
-        <div key={tab.id} data-tab-id={tab.id} hidden={tab.id !== activeId}>
+        <div
+          key={tab.id}
+          data-tab-id={tab.id}
+          hidden={tab.id !== activeId}
+          className={tab.path.startsWith("/docs") ? "h-full min-h-0" : undefined}
+        >
           <PlaybackTabScope tabId={tab.id} active={tab.id === activeId}>
             <ErrorBoundary>
               <TabPanel tab={tab} routes={routes} />

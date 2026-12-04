@@ -134,6 +134,7 @@ export function CheckboxField({
 interface SegmentedOption<T extends string> {
   value: T;
   label: string;
+  disabled?: boolean;
 }
 
 interface SegmentedControlProps<T extends string> {
@@ -174,7 +175,7 @@ export function SegmentedControl<T extends string>({
         role="radiogroup"
         aria-label={label}
         className={cn(
-          "inline-flex h-9 max-w-full flex-wrap items-stretch gap-0.5 rounded-lg border p-0.5",
+          "inline-flex min-h-9 max-w-full flex-wrap items-stretch gap-0.5 rounded-lg border p-0.5",
           fullWidth && "flex w-full",
         )}
         style={{
@@ -190,10 +191,15 @@ export function SegmentedControl<T extends string>({
               type="button"
               role="radio"
               aria-checked={active}
-              onClick={() => onChange(option.value)}
+              aria-disabled={option.disabled || undefined}
+              disabled={option.disabled}
+              onClick={() => {
+                if (!option.disabled) onChange(option.value);
+              }}
               className={cn(
-                "flex items-center justify-center rounded-md px-3 text-[11px] font-semibold transition-colors",
+                "flex items-center justify-center rounded-md px-3 py-1 text-[11px] font-semibold transition-colors",
                 fullWidth && "flex-1",
+                option.disabled && "cursor-not-allowed opacity-40",
               )}
               style={{
                 backgroundColor: active ? "var(--accent-soft)" : "transparent",

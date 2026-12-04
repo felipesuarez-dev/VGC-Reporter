@@ -1,5 +1,5 @@
 import { Command } from "cmdk";
-import { Check, ChevronsUpDown, Star, X } from "lucide-react";
+import { Check, ChevronsUpDown, Loader2, Star, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/cn";
@@ -15,6 +15,8 @@ export interface SearchSelectProps<T> {
   emptyText?: string;
   allowClear?: boolean;
   disabled?: boolean;
+  /** Opens immediately and shows a spinner while the options are fetched. */
+  loading?: boolean;
   className?: string;
   triggerClassName?: string;
   /** Optional favorite/pinned option rendered with a star. */
@@ -34,6 +36,7 @@ export function SearchSelect<T>({
   emptyText,
   allowClear = true,
   disabled = false,
+  loading = false,
   className,
   triggerClassName,
   favorite = null,
@@ -119,6 +122,16 @@ export function SearchSelect<T>({
                 color: "var(--text)",
               }}
             />
+            {loading ? (
+              <div
+                className="flex items-center gap-2 px-3 py-4 text-sm"
+                style={{ color: "var(--text-dim)" }}
+                role="status"
+              >
+                <Loader2 className="h-4 w-4 animate-spin" />
+                {t("common.loading")}
+              </div>
+            ) : (
             <Command.List className="max-h-64 overflow-y-auto">
               <Command.Empty
                 className="px-3 py-4 text-center text-sm"
@@ -187,6 +200,7 @@ export function SearchSelect<T>({
                 );
               })}
             </Command.List>
+            )}
           </Command>
         </div>
       )}

@@ -73,7 +73,10 @@ export function FloatingWidgetDock() {
       <button
         key={id}
         type="button"
-        onClick={() => setOpen(id)}
+        onClick={() => {
+          setExpanded(false);
+          setOpen(id);
+        }}
         className="flex h-[42px] w-[42px] items-center justify-center rounded-full transition-colors hover:bg-[var(--accent-soft)]"
         style={{ color: "var(--accent)" }}
         title={label}
@@ -87,7 +90,15 @@ export function FloatingWidgetDock() {
   return (
     <>
       <div
-        className="fixed z-[40] flex w-[50px] flex-col items-center gap-1 rounded-full border p-1 shadow-lg"
+        className={cn(
+          "fixed z-[40] flex w-[50px] flex-col items-center gap-1 rounded-full border p-1 shadow-lg transition-opacity duration-200",
+          // Only an open widget keeps the rail fully opaque while it is in use.
+          // After closing or collapsing it, it returns to the idle translucency
+          // as soon as the pointer leaves.
+          open
+            ? "opacity-100"
+            : "opacity-60 hover:opacity-100 focus-within:opacity-100",
+        )}
         style={{
           right: corner === "bottom-left" ? undefined : 14,
           left: corner === "bottom-left" ? 14 : undefined,
