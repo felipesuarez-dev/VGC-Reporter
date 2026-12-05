@@ -18,6 +18,7 @@ export type TeamSource =
   | "saved"
   | "top"
   | "official"
+  | "threats"
   | "paste"
   | "manual";
 
@@ -57,6 +58,7 @@ const SOURCE_KEYS: { value: TeamSource; key: string }[] = [
   { value: "saved", key: "lab.source_saved" },
   { value: "top", key: "lab.source_top" },
   { value: "official", key: "lab.source_official" },
+  { value: "threats", key: "lab.source_threats" },
   { value: "paste", key: "lab.source_paste" },
   { value: "manual", key: "lab.source_manual" },
 ];
@@ -134,7 +136,7 @@ export function TeamSourceCard({
         </div>
       </header>
 
-      <div className="grid grid-cols-3 gap-1" role="group" aria-label={t("lab.team_source")}>
+      <div className="grid grid-cols-4 gap-1" role="group" aria-label={t("lab.team_source")}>
         {SOURCE_KEYS.map((source) => {
           const active = state.source === source.value;
           return (
@@ -250,6 +252,12 @@ export function TeamSourceCard({
               : t("lab.official_source", { teams: officialTeams.length })}
           </p>
         </div>
+      )}
+
+      {state.source === "threats" && (
+        <p className="text-[10px]" style={{ color: "var(--text-dim)" }}>
+          {t("lab.threats_hint", { count: team?.members.length ?? 0 })}
+        </p>
       )}
 
       {state.source === "paste" && (

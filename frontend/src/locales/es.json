@@ -723,7 +723,11 @@
     "coach_prompt": "Analiza este matchup del Laboratorio. El contexto ya está calculado: equipo propio, rival, campo, plan y matriz. No vuelvas a pedir estos datos; prioriza el plan de 4 + 2, los leads y los cambios defensivos.",
     "coach_context": "Contexto:",
     "ko_guaranteed": "KO seguro",
-    "ko_possible": "KO posible"
+    "ko_possible": "KO posible",
+    "source_threats": "Amenazas",
+    "threats_hint": "Los {{count}} Pokémon más usados de la regulación con su set más común (fusión de todas las fuentes). El reparto de SP es estimado.",
+    "rival_preview": "Lo que probablemente trae el rival",
+    "rival_preview_hint": "Estimación: matchup contra tu equipo + uso y compañeros en el meta"
   },
   "team_analysis": {
     "roles": "Roles",

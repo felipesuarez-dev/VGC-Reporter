@@ -6,7 +6,6 @@ import {
   AlertTriangle,
   ArrowLeftRight,
   FlaskConical,
-  Swords,
 } from "lucide-react";
 import type { Pokemon as CalcPokemon } from "@smogon/calc";
 import { ipc } from "../lib/ipc";
@@ -28,13 +27,14 @@ import {
   TeamSourceCard,
   type TeamSideState,
 } from "../components/lab/TeamSourceCard";
-import { PokemonSprite } from "../components/pokemon/PokemonSprite";
-import { showdownSpriteFor } from "../lib/spriteUrl";
 import { evsToStatPoints } from "../lib/champions";
 import { selectPlan } from "../lib/competitive/plan";
 import { buildMatrix, scoreCandidates } from "../lib/competitive/matchup";
 import { MatchupMatrix } from "../components/lab/MatchupMatrix";
 import { buildMegaStoneIndex } from "../lib/competitive/mega";
+import { buildThreatTeam } from "../lib/competitive/threats";
+import { predictRivalBring } from "../lib/competitive/preview";
+import { PlanPanel } from "../components/lab/PlanPanel";
 import { useMegaStones } from "../hooks/useMegaStones";
 import {
   buildMoveIndex,
@@ -56,6 +56,9 @@ import {
   type LabFieldState,
 } from "../lib/competitive/field";
 import type { EvSpread } from "../lib/types";
+
+/** The meta threats fill a full team: the six most used species. */
+const THREAT_COUNT = 6;
 
 const EMPTY_EVS: EvSpread = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
 
@@ -174,6 +177,7 @@ interface SideData {
   topTeams: TopTeam[];
   officialTeams: TopTeam[];
   manualTeam: Team | null;
+  threatTeam: Team | null;
   format: Team["format"];
 }
 
@@ -195,6 +199,8 @@ function resolveSideTeam(state: TeamSideState, data: SideData): Team | null {
       const top = data.officialTeams[state.officialIndex] ?? data.officialTeams[0];
       return top ? topTeamToTeam(top, data.format) : null;
     }
+    case "threats":
+      return data.threatTeam;
     case "paste":
       return state.pastedTeam;
     case "manual":
@@ -308,12 +314,35 @@ export function Lab() {
     format,
     t("lab.rival"),
   );
+  const usesThreats = mySide.source === "threats" || rivalSide.source === "threats";
+  const meta = useQuery({
+    queryKey: queryKeys.meta(format),
+    queryFn: () => ipc.getMetaStats(format),
+    staleTime: 5 * 60 * 1000,
+    // Also feeds the rival preview (usage and teammates).
+    enabled: usesThreats || rivalSide.source !== "draft",
+  });
+  const threatTeam = useMemo<Team | null>(() => {
+    const members = buildThreatTeam(meta.data?.pokemon ?? [], THREAT_COUNT);
+    if (members.length === 0) return null;
+    return {
+      id: null,
+      name: t("lab.source_threats"),
+      format,
+      build_mode: "champions",
+      notes: null,
+      members,
+      created_at: null,
+      updated_at: null,
+    };
+  }, [meta.data, format, t]);
   const sideData: SideData = {
     draft,
     teams,
     topTeams: topTeams?.teams ?? [],
     officialTeams,
     manualTeam: myManualTeam,
+    threatTeam,
     format,
   };
   const rivalData: SideData = { ...sideData, manualTeam: rivalManualTeam };
@@ -382,6 +411,18 @@ export function Lab() {
     () => selectPlan(scoreCandidates(myCalc, activeMatrix, megaIndex)),
     [myCalc, activeMatrix, megaIndex],
   );
+  // Team preview: which four the rival most likely brings against us.
+  const rivalPlan = useMemo(
+    () =>
+      activeRivalCalc.length > 4 && myCalc.length > 0
+        ? predictRivalBring(activeRivalCalc, activeMatrix, meta.data?.pokemon ?? [], megaIndex)
+        : null,
+    [activeRivalCalc, myCalc.length, activeMatrix, meta.data, megaIndex],
+  );
+  const rivalBring = activeRivalMembers
+    .map((rival, colIndex) => ({ rival, colIndex }))
+    .filter(({ rival }) => (rivalPlan ? rivalPlan.picks.includes(rival.species) : true))
+    .slice(0, 4);
 
   const incomplete =
     myMembers.some((m) => m.moves.filter((mv) => mv.trim()).length < 4) ||
@@ -1145,50 +1186,20 @@ export function Lab() {
               })}
             </div>
           )}
-          <section className="card space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="flex items-center gap-1.5 text-sm font-semibold" style={{ color: "var(--text)" }}>
-                <Swords size={14} />
-                {t("lab.plan_title")}
-              </h2>
-              <span className="text-[10px]" style={{ color: "var(--text-dim)" }}>
-                {t("lab.one_mega")}
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {plan.picks.map((species) => {
-                const member = myMembers.find((m) => m.species === species);
-                const lead = plan.leads.includes(species);
-                return (
-                  <div
-                    key={species}
-                    className="flex items-center gap-2 rounded-lg border px-2 py-1.5"
-                    style={{
-                      borderColor: lead ? "var(--accent)" : "var(--border)",
-                      backgroundColor: lead ? "var(--accent-soft)" : "var(--bg-elev)",
-                    }}
-                  >
-                    <PokemonSprite url={showdownSpriteFor(species)} name={species} size={28} />
-                    <span className="min-w-0">
-                      <span className="block truncate text-xs font-medium" style={{ color: "var(--text)" }}>
-                        {species}
-                      </span>
-                      <span className="block truncate text-[9px]" style={{ color: lead ? "var(--accent)" : "var(--text-dim)" }}>
-                        {lead
-                          ? `${t("lab.lead")} · ${localize("item", member?.item) || "—"}`
-                          : localize("item", member?.item) || "—"}
-                      </span>
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-            {plan.reserves.length > 0 && (
-              <p className="text-[10px]" style={{ color: "var(--text-dim)" }}>
-                {t("lab.reserves", { species: plan.reserves.join(", ") })}
-              </p>
-            )}
-          </section>
+          <PlanPanel
+            title={t("lab.plan_title")}
+            note={t("lab.one_mega")}
+            plan={plan}
+            members={myMembers}
+          />
+          {rivalPlan && (
+            <PlanPanel
+              title={t("lab.rival_preview")}
+              note={t("lab.rival_preview_hint")}
+              plan={rivalPlan}
+              members={activeRivalMembers}
+            />
+          )}
 
           <MatchupMatrix
             ours={myMembers}
@@ -1212,7 +1223,7 @@ export function Lab() {
               <tbody>
                 {plan.leads.map((species) => {
                   const rowIndex = myMembers.findIndex((m) => m.species === species);
-                  return activeRivalMembers.slice(0, 4).map((rival, colIndex) => {
+                  return rivalBring.map(({ rival, colIndex }) => {
                     const cell = activeMatrix[rowIndex]?.[colIndex];
                     if (!cell) return null;
                     return (
