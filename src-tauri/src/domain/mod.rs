@@ -30,7 +30,7 @@ pub use champions::{
 };
 pub use evs::{EvSpread, EV_MAX_PER_STAT, EV_MAX_TOTAL};
 pub use format::Format;
-pub use item::Item;
+pub use item::{Item, MegaStone};
 pub use ivs::{IvSpread, IV_MAX};
 pub use move_::{Move, MoveCategory, MoveSummary};
 pub use nature::Nature;

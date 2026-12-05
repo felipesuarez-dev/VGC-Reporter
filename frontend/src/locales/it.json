@@ -627,7 +627,7 @@
     "official_pick": "Scegli un team ufficiale",
     "official_source": "{{teams}} team degli ultimi tornei ufficiali.",
     "team_summary": "Team caricato",
-    "matrix_hint": "Verde: vinciamo lo scambio. Rosso: lo perdiamo. La freccia indica chi muove per primo; — significa un dato mancante, non 0%.",
+    "matrix_hint": "Verde: vinciamo lo scambio. Rosso: lo perdiamo. La freccia indica chi agisce per primo con il colpo migliore (priorità, poi Velocità); — indica un dato mancante, non 0 %.",
     "we_win": "Vinciamo",
     "they_win": "Perdiamo",
     "neutral": "Neutro",
@@ -716,7 +716,7 @@
     "immune": "Immune",
     "matrix_no_moves": "La matrice richiede le mosse di entrambe le squadre. Le squadre ufficiali o top possono arrivare senza mosse: attiva «Set probabili», cambia fonte o incolla un export.",
     "matrix_no_calc": "Impossibile calcolare: {{species}}. Controlla la specie o il set.",
-    "matrix_states_hint": "— dato mancante · 0× immune",
+    "matrix_states_hint": "— dati mancanti · 0× immune · KO sicuro: basta il tiro minimo · KO possibile: solo il massimo",
     "screens": "Schermi",
     "ally_context": "Contesto alleato",
     "advanced_field": "Aura ed effetti globali",
@@ -724,7 +724,11 @@
     "aurora_needs_snow": "Richiede neve sul campo.",
     "helping_hand_hint": "Presuppone un alleato che usa la mossa per potenziare questo attacco.",
     "friend_guard_hint": "Solo se questo lato ha un alleato con l’abilità.",
-    "intimidate_hint": "Presuppone che entri in campo e abbassi l’Attacco dell’altro lato."
+    "intimidate_hint": "Presuppone che entri in campo e abbassi l’Attacco dell’altro lato.",
+    "coach_prompt": "Analizza questo matchup del Laboratorio. Il contesto è già calcolato: la mia squadra, il rivale, il campo, il piano e la matrice. Non chiedere di nuovo questi dati; concentrati sul piano 4 + 2, i lead e i cambi difensivi.",
+    "coach_context": "Contesto:",
+    "ko_guaranteed": "KO sicuro",
+    "ko_possible": "KO possibile"
   },
   "team_analysis": {
     "roles": "Ruoli",

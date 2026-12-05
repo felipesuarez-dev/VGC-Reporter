@@ -2,6 +2,7 @@ use crate::adapters::showdown_client::EntityDescriptions;
 use crate::domain::move_::MoveSummary;
 use crate::domain::pokemon::{Pokemon, PokemonType};
 use crate::domain::sets::SetsBundle;
+use crate::domain::MegaStone;
 use crate::error::AppError;
 use crate::state::AppState;
 use std::collections::HashMap;
@@ -37,6 +38,12 @@ pub async fn get_pokemon(state: State<'_, AppState>, id: String) -> Result<Pokem
 #[tracing::instrument(skip_all, err(Debug))]
 pub async fn list_items(state: State<'_, AppState>) -> Result<Vec<String>, AppError> {
     state.pokedex.list_items().await
+}
+
+#[tauri::command]
+#[tracing::instrument(skip_all, err(Debug))]
+pub async fn list_mega_stones(state: State<'_, AppState>) -> Result<Vec<MegaStone>, AppError> {
+    state.pokedex.mega_stones().await
 }
 
 #[tauri::command]

@@ -9,6 +9,7 @@ import type {
   CoachStatus,
   EntityDescriptions,
   Format,
+  MegaStone,
   MetaOverview,
   MetaSnapshot,
   MoveSummary,
@@ -191,6 +192,7 @@ export const ipc = {
   saveTopTeamsMarkdown: (format: Format, limit: number, path: string) =>
     call<void>("save_top_teams_markdown", { format, limit, path }),
   listItems: () => call<string[]>("list_items"),
+  listMegaStones: () => call<MegaStone[]>("list_mega_stones"),
   listMoves: () => call<string[]>("list_moves"),
   listAbilities: () => call<string[]>("list_abilities"),
   listMovesForSpecies: (species: string) =>

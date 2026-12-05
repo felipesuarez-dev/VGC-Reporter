@@ -58,6 +58,7 @@ export const queryKeys = {
       to ?? "auto",
     ] as const,
   items: { all: ["items", "all"] as const },
+  megaStones: ["items", "mega-stones"] as const,
   moves: { all: ["moves", "all"] as const },
   learnsetsIndex: () => ["learnsets-index"] as const,
   moveCatalog: () => ["move-catalog"] as const,

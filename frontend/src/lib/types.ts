@@ -32,6 +32,7 @@ export type {
   EvSpread,
   Format,
   Item,
+  MegaStone,
   LocalizedDescription,
   LocalizedName,
   MetaOverview,

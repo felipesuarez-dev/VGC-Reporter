@@ -81,7 +81,6 @@ export function TeamSourceCard({
   onSwap,
 }: TeamSourceCardProps) {
   const { t } = useTranslation();
-  const localize = useLocalize();
   const selectedTeam = teams.find((entry) => String(entry.id) === state.savedId) ?? teams[0] ?? null;
   const selectedTop = topTeams[state.topIndex] ?? topTeams[0] ?? null;
   const selectedOfficial = officialTeams[state.officialIndex] ?? officialTeams[0] ?? null;

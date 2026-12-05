@@ -113,6 +113,7 @@ pub fn run() {
             commands::pokedex::search_pokemon,
             commands::pokedex::get_pokemon,
             commands::pokedex::list_items,
+            commands::pokedex::list_mega_stones,
             commands::pokedex::list_moves,
             commands::pokedex::list_abilities,
             commands::pokedex::list_moves_for_species,

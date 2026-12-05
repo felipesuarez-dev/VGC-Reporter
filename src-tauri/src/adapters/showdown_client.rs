@@ -6,6 +6,7 @@ use crate::adapters::HttpClient;
 use crate::config;
 use crate::domain::move_::{MoveCategory, MoveSummary};
 use crate::domain::pokemon::{Pokemon, PokemonType, Stats};
+use crate::domain::MegaStone;
 use crate::error::AppError;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
@@ -119,6 +120,25 @@ impl ShowdownClient {
             ));
         }
         Ok(names)
+    }
+
+    /// Every Mega Stone with the species it evolves, from `items.js`
+    /// (`heatranite:{name:"Heatranite",…,megaStone:{Heatran:"Heatran-Mega"}`).
+    /// Lets the app tell a real stone from items that merely end in "-ite"
+    /// (Eviolite) and check that a stone matches its holder.
+    pub async fn fetch_mega_stones(&self) -> Result<Vec<MegaStone>, AppError> {
+        let url = format!("{}/items.js", config::SHOWDOWN_DATA);
+        let bytes = self
+            .http
+            .get_cached(&url, config::TTL_SHOWDOWN_DATA)
+            .await?;
+        let stones = extract_mega_stones(&String::from_utf8_lossy(&bytes));
+        if stones.is_empty() {
+            return Err(AppError::Internal(
+                "no megaStone entries in Showdown items.js".into(),
+            ));
+        }
+        Ok(stones)
     }
 
     /// Returns the deduplicated, alphabetised list of every move display name
@@ -242,6 +262,29 @@ fn extract_js_names(body: &str) -> Vec<String> {
     names.sort();
     names.dedup();
     names
+}
+
+/// Regex-based like the other extractors: the fields between `name` and
+/// `megaStone` are plain scalars, so `[^{}]*` cannot run into the next item.
+fn extract_mega_stones(body: &str) -> Vec<MegaStone> {
+    static ITEM_RE: once_cell::sync::Lazy<Regex> = once_cell::sync::Lazy::new(|| {
+        Regex::new(r#"name\s*:\s*"([^"]+)"[^{}]*?megaStone\s*:\s*\{([^}]*)\}"#).unwrap()
+    });
+    static PAIR_RE: once_cell::sync::Lazy<Regex> = once_cell::sync::Lazy::new(|| {
+        Regex::new(r#""?([A-Za-z0-9 .'\-]+?)"?\s*:\s*"([^"]+)""#).unwrap()
+    });
+    let mut out = Vec::new();
+    for item in ITEM_RE.captures_iter(body) {
+        let name = item[1].to_string();
+        for pair in PAIR_RE.captures_iter(&item[2]) {
+            out.push(MegaStone {
+                item: name.clone(),
+                species: pair[1].to_string(),
+                mega: pair[2].to_string(),
+            });
+        }
+    }
+    out
 }
 
 /// Pairs each `name:"..."` in a Showdown JS data file with the `shortDesc` (or
@@ -374,6 +417,36 @@ struct RawStats {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn extract_mega_stones_reads_every_species_of_a_stone() {
+        let body = r#"exports.BattleItems = {
+            charizarditex:{name:"Charizardite X",spritenum:585,megaStone:{Charizard:"Charizard-Mega-X"},num:660},
+            eviolite:{name:"Eviolite",spritenum:130,fling:{basePower:40},num:538},
+            tatsugirinite:{name:"Tatsugirinite",spritenum:513,megaStone:{Tatsugiri:"Tatsugiri-Curly-Mega","Tatsugiri-Droopy":"Tatsugiri-Droopy-Mega"},num:1}
+        };"#;
+        let stones = extract_mega_stones(body);
+        assert_eq!(
+            stones,
+            vec![
+                MegaStone {
+                    item: "Charizardite X".into(),
+                    species: "Charizard".into(),
+                    mega: "Charizard-Mega-X".into()
+                },
+                MegaStone {
+                    item: "Tatsugirinite".into(),
+                    species: "Tatsugiri".into(),
+                    mega: "Tatsugiri-Curly-Mega".into()
+                },
+                MegaStone {
+                    item: "Tatsugirinite".into(),
+                    species: "Tatsugiri-Droopy".into(),
+                    mega: "Tatsugiri-Droopy-Mega".into()
+                },
+            ]
+        );
+    }
 
     #[test]
     fn extract_js_names_pulls_items_from_js_body() {

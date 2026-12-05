@@ -622,7 +622,7 @@
     "official_pick": "Elige un equipo oficial",
     "official_source": "{{teams}} equipos de los últimos torneos oficiales.",
     "team_summary": "Equipo cargado",
-    "matrix_hint": "Verde: ganamos el intercambio. Rojo: lo perdemos. La flecha indica quién mueve primero; — significa que falta un dato, no 0 %.",
+    "matrix_hint": "Verde: ganamos el intercambio. Rojo: lo perdemos. La flecha indica quién mueve primero con su mejor golpe (prioridad, luego velocidad); — significa que falta un dato, no 0 %.",
     "we_win": "Ganamos",
     "they_win": "Perdemos",
     "neutral": "Neutro",
@@ -711,7 +711,7 @@
     "immune": "Inmune",
     "matrix_no_moves": "La matriz necesita movimientos en ambos equipos. Los equipos oficiales o top pueden venir sin movimientos: activa «Sets probables», cambia de fuente o pega un export.",
     "matrix_no_calc": "No se pudo calcular: {{species}}. Revisa la especie o el set.",
-    "matrix_states_hint": "— faltan datos · 0× inmune",
+    "matrix_states_hint": "— faltan datos · 0× inmune · KO seguro: la tirada mínima tumba · KO posible: solo la máxima",
     "screens": "Pantallas",
     "ally_context": "Contexto de aliado",
     "advanced_field": "Auras y efectos globales",
@@ -719,7 +719,11 @@
     "aurora_needs_snow": "Requiere nieve en el campo.",
     "helping_hand_hint": "Asume que un aliado usa el movimiento para potenciar este ataque.",
     "friend_guard_hint": "Solo si este lado tiene un aliado con la habilidad.",
-    "intimidate_hint": "Asume que entra al campo y baja el Ataque del otro lado."
+    "intimidate_hint": "Asume que entra al campo y baja el Ataque del otro lado.",
+    "coach_prompt": "Analiza este matchup del Laboratorio. El contexto ya está calculado: equipo propio, rival, campo, plan y matriz. No vuelvas a pedir estos datos; prioriza el plan de 4 + 2, los leads y los cambios defensivos.",
+    "coach_context": "Contexto:",
+    "ko_guaranteed": "KO seguro",
+    "ko_possible": "KO posible"
   },
   "team_analysis": {
     "roles": "Roles",

@@ -38,12 +38,20 @@ export type DamageState =
   | "no-damage"
   | "unknown";
 
+export type KoClass = "guaranteed" | "possible" | "none";
+
 export interface DamageResult {
+  /** Highest roll (or the average, in average mode) as % of the target's HP. */
   pct: number | null;
+  /** Lowest roll of the same move, for the guaranteed/possible KO split. */
+  minPct: number | null;
   move: string | null;
   moveType: PokemonType | null;
   state: DamageState;
   ko: string | null;
+  koClass: KoClass | null;
+  /** Priority bracket of the chosen move; 0 when nothing lands. */
+  priority: number;
 }
 
 const SPEED_ABILITY_IDS: Record<string, SpeedAbility> = {
@@ -182,6 +190,17 @@ function damageRolls(damage: number | number[] | unknown[]): number[] {
     .filter((value): value is number => typeof value === "number");
 }
 
+const EMPTY_RESULT: DamageResult = {
+  pct: null,
+  minPct: null,
+  move: null,
+  moveType: null,
+  state: "unknown",
+  ko: null,
+  koClass: null,
+  priority: 0,
+};
+
 export function koLabel(pct: number | null): string | null {
   if (pct === null || pct <= 0) return null;
   if (pct >= 100) return "KO";
@@ -189,19 +208,64 @@ export function koLabel(pct: number | null): string | null {
   return hits <= 4 ? `${hits}HKO` : null;
 }
 
-function withAtkStage<T>(
+/** Stage changes Intimidate causes on the target, by the target's ability. */
+export function intimidateBoosts(ability: string | undefined): { atk: number; spa: number } {
+  switch (canonicalSpeciesId(ability ?? "")) {
+    // Blocked outright (Gen 8+ also blocks Inner Focus, Oblivious, Own Tempo
+    // and Scrappy). Mirror Armor bounces the drop back.
+    case "clearbody":
+    case "whitesmoke":
+    case "fullmetalbody":
+    case "hypercutter":
+    case "innerfocus":
+    case "oblivious":
+    case "owntempo":
+    case "scrappy":
+    case "mirrorarmor":
+      return { atk: 0, spa: 0 };
+    case "guarddog":
+      return { atk: 1, spa: 0 };
+    case "defiant":
+      return { atk: 1, spa: 0 };
+    case "competitive":
+      return { atk: -1, spa: 2 };
+    case "contrary":
+      return { atk: 1, spa: 0 };
+    case "simple":
+      return { atk: -2, spa: 0 };
+    default:
+      return { atk: -1, spa: 0 };
+  }
+}
+
+function withBoosts<T>(
   pokemon: CalcPokemon,
-  stage: number,
+  boosts: { atk: number; spa: number },
   run: () => T,
 ): T {
-  if (!stage) return run();
-  const original = pokemon.boosts.atk;
-  pokemon.boosts.atk = Math.max(-6, Math.min(6, original + stage));
+  if (!boosts.atk && !boosts.spa) return run();
+  const { atk, spa } = pokemon.boosts;
+  pokemon.boosts.atk = Math.max(-6, Math.min(6, atk + boosts.atk));
+  pokemon.boosts.spa = Math.max(-6, Math.min(6, spa + boosts.spa));
   try {
     return run();
   } finally {
-    pokemon.boosts.atk = original;
+    pokemon.boosts.atk = atk;
+    pokemon.boosts.spa = spa;
   }
+}
+
+export function koClass(minPct: number | null, maxPct: number | null): KoClass | null {
+  if (minPct === null || maxPct === null) return null;
+  if (minPct >= 100) return "guaranteed";
+  if (maxPct >= 100) return "possible";
+  return "none";
+}
+
+function movePriority(move: CalcMove, field: Field): number {
+  // Grassy Glide gains priority only on Grassy Terrain; the data lists 0.
+  if (move.named("Grassy Glide") && field.terrain === "Grassy") return 1;
+  return move.priority ?? 0;
 }
 
 /**
@@ -216,27 +280,17 @@ export function bestDamage(
   moveIndex: MoveIndex,
   mode: DamageMode = "max",
   crit = false,
-  attackerAtkStage = 0,
+  /** The target side has an Intimidate user on the field. */
+  intimidated = false,
 ): DamageResult {
   const useful = moves.filter((move) => move.trim().length > 0);
   if (useful.length === 0) {
-    return {
-      pct: null,
-      move: null,
-      moveType: null,
-      state: "no-moves",
-      ko: null,
-    };
+    return { ...EMPTY_RESULT, state: "no-moves" };
   }
 
-  return withAtkStage(attacker, attackerAtkStage, () => {
-    let best: DamageResult = {
-      pct: null,
-      move: null,
-      moveType: null,
-      state: "no-damage",
-      ko: null,
-    };
+  const boosts = intimidated ? intimidateBoosts(attacker.ability) : { atk: 0, spa: 0 };
+  return withBoosts(attacker, boosts, () => {
+    let best: DamageResult = { ...EMPTY_RESULT, state: "no-damage" };
     let recognized = 0;
     let damaging = 0;
 
@@ -263,6 +317,7 @@ export function bestDamage(
           : max;
       const hp = defender.maxHP();
       const pct = hp > 0 ? (value / hp) * 100 : 0;
+      const minPct = hp > 0 ? (Math.min(...rolls) / hp) * 100 : 0;
       const state: DamageState = max === 0 ? "immune" : "ok";
       if (
         best.pct === null ||
@@ -272,10 +327,13 @@ export function bestDamage(
         if (best.pct === null || pct > best.pct) {
           best = {
             pct,
+            minPct,
             move: move.name,
             moveType: move.type as PokemonType,
             state,
             ko: koLabel(pct),
+            koClass: state === "ok" ? koClass(minPct, Math.max(...rolls) / hp * 100) : null,
+            priority: state === "ok" ? movePriority(move, field) : 0,
           };
         }
       }
@@ -285,13 +343,13 @@ export function bestDamage(
   }
 
   if (recognized === 0) {
-    return { ...best, pct: null, state: "unknown", ko: null };
+    return { ...EMPTY_RESULT, move: best.move, moveType: best.moveType, state: "unknown" };
   }
   if (damaging === 0) {
-    return { ...best, pct: null, state: "no-damage", ko: null };
+    return { ...EMPTY_RESULT, move: best.move, moveType: best.moveType, state: "no-damage" };
   }
     if (best.pct === null) {
-      return { ...best, pct: null, state: "unknown", ko: null };
+      return { ...EMPTY_RESULT, move: best.move, moveType: best.moveType, state: "unknown" };
     }
     return best;
   });

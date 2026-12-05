@@ -627,7 +627,7 @@
     "official_pick": "Escolha um time oficial",
     "official_source": "{{teams}} times dos últimos torneios oficiais.",
     "team_summary": "Time carregado",
-    "matrix_hint": "Verde: vencemos a troca. Vermelho: perdemos. A flecha indica quem se move primeiro; — significa dado faltando, não 0%.",
+    "matrix_hint": "Verde: ganhamos a troca. Vermelho: perdemos. A seta indica quem age primeiro com o melhor golpe (prioridade, depois Velocidade); — significa dado em falta, não 0 %.",
     "we_win": "Ganhamos",
     "they_win": "Perdemos",
     "neutral": "Neutro",
@@ -716,7 +716,7 @@
     "immune": "Imune",
     "matrix_no_moves": "A matriz precisa de movimentos nos dois times. Times oficiais ou top podem vir sem movimentos: ative «Sets prováveis», troque a fonte ou cole um export.",
     "matrix_no_calc": "Não foi possível calcular: {{species}}. Confira a espécie ou o set.",
-    "matrix_states_hint": "— dado faltando · 0× imune",
+    "matrix_states_hint": "— faltam dados · 0× imune · KO garantido: a rolagem mínima derruba · KO possível: só a máxima",
     "screens": "Telas",
     "ally_context": "Contexto de aliado",
     "advanced_field": "Auras e efeitos globais",
@@ -724,7 +724,11 @@
     "aurora_needs_snow": "Requer neve no campo.",
     "helping_hand_hint": "Assume que um aliado usa o movimento para reforçar este ataque.",
     "friend_guard_hint": "Só se este lado tiver um aliado com a habilidade.",
-    "intimidate_hint": "Assume que entra em campo e reduz o Ataque do outro lado."
+    "intimidate_hint": "Assume que entra em campo e reduz o Ataque do outro lado.",
+    "coach_prompt": "Analise este matchup do Laboratório. O contexto já está calculado: minha equipe, o rival, o campo, o plano e a matriz. Não peça esses dados de novo; priorize o plano 4 + 2, os leads e as trocas defensivas.",
+    "coach_context": "Contexto:",
+    "ko_guaranteed": "KO garantido",
+    "ko_possible": "KO possível"
   },
   "team_analysis": {
     "roles": "Funções",

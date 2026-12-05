@@ -4,19 +4,15 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
-  ArrowLeft,
   ArrowLeftRight,
-  ArrowRight,
   FlaskConical,
   Swords,
 } from "lucide-react";
-import { Field, type Pokemon as CalcPokemon } from "@smogon/calc";
+import type { Pokemon as CalcPokemon } from "@smogon/calc";
 import { ipc } from "../lib/ipc";
 import { queryKeys } from "../lib/queryKeys";
 import {
   emptyTeamMember,
-  type Nature,
-  type Pokemon,
   type Team,
   type TeamMember,
   type TopTeam,
@@ -35,16 +31,15 @@ import {
 import { PokemonSprite } from "../components/pokemon/PokemonSprite";
 import { showdownSpriteFor } from "../lib/spriteUrl";
 import { evsToStatPoints } from "../lib/champions";
-import { speedOrder } from "../lib/competitive/speed";
 import { selectPlan } from "../lib/competitive/plan";
+import { buildMatrix, scoreCandidates } from "../lib/competitive/matchup";
+import { MatchupMatrix } from "../components/lab/MatchupMatrix";
+import { buildMegaStoneIndex } from "../lib/competitive/mega";
+import { useMegaStones } from "../hooks/useMegaStones";
 import {
-  bestDamage,
   buildMoveIndex,
   buildPokedexIndex,
-  koLabel,
-  speedFor,
   toCalcPokemon,
-  type DamageState,
   type PokedexIndex,
 } from "../lib/competitive/calc";
 import {
@@ -70,15 +65,6 @@ interface LabMember {
   error: "species" | null;
 }
 
-interface Cell {
-  out: number | null;
-  outMove: string | null;
-  outState: DamageState;
-  incoming: number | null;
-  incomingMove: string | null;
-  incomingState: DamageState;
-  order: "first" | "tie" | "second";
-}
 
 function toCalc(
   member: TeamMember,
@@ -217,7 +203,7 @@ function resolveSideTeam(state: TeamSideState, data: SideData): Team | null {
 }
 
 export function Lab() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const localize = useLocalize();
   const navigate = useNavigate();
   const location = useLocation();
@@ -383,140 +369,19 @@ export function Lab() {
     );
   }, [activeField]);
 
-  const baseField = useMemo(
-    () => ({
-      weather: activeField.weather ?? undefined,
-      terrain: activeField.terrain ?? undefined,
-      isGravity: activeField.gravity,
-      isFairyAura: activeField.fairyAura,
-      isDarkAura: activeField.darkAura,
-      isAuraBreak: activeField.auraBreak,
-      isBeadsOfRuin: activeField.beadsOfRuin,
-      isSwordOfRuin: activeField.swordOfRuin,
-      isTabletsOfRuin: activeField.tabletsOfRuin,
-      isVesselOfRuin: activeField.vesselOfRuin,
-    }),
-    [
-      activeField.weather,
-      activeField.terrain,
-      activeField.gravity,
-      activeField.fairyAura,
-      activeField.darkAura,
-      activeField.auraBreak,
-      activeField.beadsOfRuin,
-      activeField.swordOfRuin,
-      activeField.tabletsOfRuin,
-      activeField.vesselOfRuin,
-    ],
+  const megaStones = useMegaStones();
+  const megaIndex = useMemo(
+    () => buildMegaStoneIndex(megaStones.data ?? []),
+    [megaStones.data],
   );
-
-  const activeMatrix = useMemo<Cell[][]>(() => {
-    return myCalc.map((ours) =>
-      activeRivalCalc.map((theirs) => {
-        if (!ours.calc || !theirs.calc) {
-          return {
-            out: null,
-            outMove: null,
-            outState: "unknown" as const,
-            incoming: null,
-            incomingMove: null,
-            incomingState: "unknown" as const,
-            order: "tie" as const,
-          };
-        }
-        const ourField = new Field(baseField);
-        ourField.attackerSide.isHelpingHand = activeField.helpingHandMine;
-        ourField.defenderSide.isReflect = activeField.reflectRival;
-        ourField.defenderSide.isLightScreen = activeField.lightScreenRival;
-        ourField.defenderSide.isAuroraVeil = activeField.auroraVeilRival;
-        ourField.defenderSide.isFriendGuard = activeField.friendGuardRival;
-
-        const theirField = new Field(baseField);
-        theirField.attackerSide.isHelpingHand = activeField.helpingHandRival;
-        theirField.defenderSide.isReflect = activeField.reflectMine;
-        theirField.defenderSide.isLightScreen = activeField.lightScreenMine;
-        theirField.defenderSide.isAuroraVeil = activeField.auroraVeilMine;
-        theirField.defenderSide.isFriendGuard = activeField.friendGuardMine;
-
-        const out = bestDamage(
-          ours.calc,
-          theirs.calc,
-          ours.member.moves,
-          ourField,
-          moveIndex,
-          activeField.damageMode,
-          activeField.crit,
-          activeField.intimidateRival ? -1 : 0,
-        );
-        const incoming = bestDamage(
-          theirs.calc,
-          ours.calc,
-          theirs.member.moves,
-          theirField,
-          moveIndex,
-          activeField.damageMode,
-          activeField.crit,
-          activeField.intimidateMine ? -1 : 0,
-        );
-        const ourSpeed = speedFor(
-          ours.calc,
-          ours.member,
-          activeField,
-          "mine",
-        );
-        const theirSpeed = speedFor(
-          theirs.calc,
-          theirs.member,
-          activeField,
-          "rival",
-        );
-        return {
-          out: out.pct,
-          outMove: out.move,
-          outState: out.state,
-          incoming: incoming.pct,
-          incomingMove: incoming.move,
-          incomingState: incoming.state,
-          order: speedOrder(ourSpeed, theirSpeed, activeField.trickRoom),
-        };
-      }),
-    );
-  }, [
-    myCalc,
-    activeRivalCalc,
-    baseField,
-    moveIndex,
-    activeField,
-  ]);
-
-  const plan = useMemo(() => {
-    const candidates = myCalc.map((entry, index) => {
-      const row = activeMatrix[index] ?? [];
-      const valid = row.filter(
-        (cell) => cell.out !== null && cell.incoming !== null,
-      );
-      const out = valid.length
-        ? valid.reduce((sum, cell) => sum + (cell.out ?? 0), 0) / valid.length
-        : 0;
-      const incoming = valid.length
-        ? valid.reduce((sum, cell) => sum + (cell.incoming ?? 0), 0) /
-          valid.length
-        : 0;
-      const speedWins = row.filter((cell) => cell.order === "first").length;
-      const item = (entry.member.item ?? "").toLowerCase();
-      const isMega =
-        entry.member.species.toLowerCase().includes("mega") ||
-        item.endsWith("ite") ||
-        item.endsWith("ite-x") ||
-        item.endsWith("ite-y");
-      return {
-        id: entry.member.species,
-        score: out - incoming * 0.8 + speedWins * 3,
-        mega: isMega,
-      };
-    });
-    return selectPlan(candidates);
-  }, [myCalc, activeMatrix]);
+  const activeMatrix = useMemo(
+    () => buildMatrix(myCalc, activeRivalCalc, activeField, moveIndex),
+    [myCalc, activeRivalCalc, activeField, moveIndex],
+  );
+  const plan = useMemo(
+    () => selectPlan(scoreCandidates(myCalc, activeMatrix, megaIndex)),
+    [myCalc, activeMatrix, megaIndex],
+  );
 
   const incomplete =
     myMembers.some((m) => m.moves.filter((mv) => mv.trim()).length < 4) ||
@@ -589,9 +454,9 @@ export function Lab() {
       ),
     };
     const prompt = [
-      "Analiza este matchup del Laboratorio. El contexto ya está calculado: equipo propio, rival, campo, plan y matriz. No vuelvas a pedir estos datos; prioriza el plan de 4 + 2, los leads y los cambios defensivos.",
+      t("lab.coach_prompt"),
       "",
-      "Contexto:",
+      t("lab.coach_context"),
       "```json",
       JSON.stringify(context, null, 2),
       "```",
@@ -1385,211 +1250,5 @@ export function Lab() {
         </>
       )}
     </div>
-  );
-}
-
-function MatchupMatrix({
-  ours,
-  theirs,
-  matrix,
-}: {
-  ours: TeamMember[];
-  theirs: TeamMember[];
-  matrix: Cell[][];
-}) {
-  const { t } = useTranslation();
-  const localize = useLocalize();
-
-  const formatDamage = (value: number | null, state: DamageState) => {
-    if (value === null) return "—";
-    if (state === "immune") return "0×";
-    if (value > 0 && value < 1) return "<1%";
-    return `${value.toFixed(0)}%`;
-  };
-
-  const stateText = (state: DamageState, move: string | null) => {
-    if (state === "immune") return t("lab.immune");
-    if (state === "no-moves") return t("lab.no_moves");
-    if (state === "no-damage") return t("lab.no_damage_moves");
-    if (state === "unknown") return t("lab.calc_unknown");
-    return localize("move", move) || "—";
-  };
-
-  return (
-    <section className="card space-y-3 p-0">
-      <div className="flex flex-wrap items-end justify-between gap-3 px-4 pt-4">
-        <div>
-          <h2 className="text-sm font-semibold" style={{ color: "var(--text)" }}>
-            {t("lab.matrix_title")}
-          </h2>
-          <p className="mt-0.5 text-[10px]" style={{ color: "var(--text-dim)" }}>
-            {t("lab.matrix_hint")}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3 text-[9px]" style={{ color: "var(--text-dim)" }}>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: "var(--success)" }} />
-            {t("lab.we_win")}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: "var(--danger)" }} />
-            {t("lab.they_win")}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: "var(--warning)" }} />
-            {t("lab.neutral")}
-          </span>
-          <span>{t("lab.matrix_states_hint")}</span>
-        </div>
-      </div>
-
-      <div className="overflow-x-auto px-4 pb-4">
-        <table className="w-full min-w-[46rem] border-separate border-spacing-0 text-left text-[10px]">
-          <thead>
-            <tr style={{ color: "var(--text-dim)" }}>
-              <th
-                className="sticky left-0 z-10 border-b px-2 py-2 font-medium"
-                style={{ backgroundColor: "var(--bg-elev)", borderColor: "var(--border)" }}
-              >
-                {t("lab.ours_theirs")}
-              </th>
-              {theirs.map((member) => (
-                <th
-                  key={member.species}
-                  className="border-b px-1 py-2 text-center font-medium"
-                  style={{ borderColor: "var(--border)" }}
-                >
-                  <span className="flex flex-col items-center gap-0.5">
-                    <PokemonSprite
-                      url={showdownSpriteFor(member.species)}
-                      name={member.species}
-                      size={26}
-                    />
-                    <span className="max-w-[5.5rem] truncate">{member.species}</span>
-                  </span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {ours.map((member, row) => (
-              <tr key={member.species}>
-                <th
-                  className="sticky left-0 z-10 border-b px-2 py-1.5 text-left font-medium"
-                  style={{
-                    backgroundColor: "var(--bg-elev)",
-                    borderColor: "var(--border)",
-                    color: "var(--text)",
-                  }}
-                >
-                  <span className="flex items-center gap-1.5">
-                    <PokemonSprite
-                      url={showdownSpriteFor(member.species)}
-                      name={member.species}
-                      size={24}
-                    />
-                    <span className="max-w-[6rem] truncate">{member.species}</span>
-                  </span>
-                </th>
-                {theirs.map((rival, col) => {
-                  const cell = matrix[row]?.[col];
-                  if (!cell) {
-                    return (
-                      <td
-                        key={rival.species}
-                        className="border-b"
-                        style={{ borderColor: "var(--border)" }}
-                      />
-                    );
-                  }
-                  const known =
-                    cell.out !== null && cell.incoming !== null;
-                  const compare = known
-                    ? cell.out! > cell.incoming!
-                      ? "win"
-                      : cell.out! < cell.incoming!
-                        ? "lose"
-                        : "tie"
-                    : null;
-                  const tone =
-                    compare === "win"
-                      ? "var(--success)"
-                      : compare === "lose"
-                        ? "var(--danger)"
-                        : compare === "tie"
-                          ? "var(--warning)"
-                          : "var(--text-dim)";
-                  const background =
-                    compare === "win"
-                      ? "color-mix(in srgb, var(--success) 9%, transparent)"
-                      : compare === "lose"
-                        ? "color-mix(in srgb, var(--danger) 8%, transparent)"
-                        : "color-mix(in srgb, var(--bg-elev-strong) 70%, transparent)";
-                  const outLabel = stateText(cell.outState, cell.outMove);
-                  const inLabel = stateText(
-                    cell.incomingState,
-                    cell.incomingMove,
-                  );
-                  const ko = koLabel(cell.out);
-                  return (
-                    <td
-                      key={rival.species}
-                      className="border-b p-1"
-                      style={{ borderColor: "var(--border)" }}
-                    >
-                      <div
-                        className="rounded-lg border px-1.5 py-1 text-center"
-                        title={`${outLabel} (${formatDamage(cell.out, cell.outState)}) · ${inLabel} (${formatDamage(cell.incoming, cell.incomingState)})${ko ? ` · ${ko}` : ""}`}
-                        style={{
-                          borderColor:
-                            compare === "win"
-                              ? "color-mix(in srgb, var(--success) 35%, var(--border))"
-                              : compare === "lose"
-                                ? "color-mix(in srgb, var(--danger) 35%, var(--border))"
-                                : "var(--border)",
-                          backgroundColor: background,
-                        }}
-                      >
-                        <div className="flex items-baseline justify-center gap-1 tabular-nums">
-                          <span className="text-[12px] font-bold" style={{ color: tone }}>
-                            {formatDamage(cell.out, cell.outState)}
-                          </span>
-                          <span className="text-[9px]" style={{ color: "var(--text-dim)" }}>
-                            / {formatDamage(cell.incoming, cell.incomingState)}
-                          </span>
-                        </div>
-                        <div
-                          className="mt-0.5 flex items-center justify-center gap-0.5 text-[8.5px]"
-                          style={{
-                            color:
-                              cell.order === "first"
-                                ? "var(--success)"
-                                : cell.order === "second"
-                                  ? "var(--danger)"
-                                  : "var(--warning)",
-                          }}
-                        >
-                          {cell.order === "first" ? (
-                            <ArrowRight size={8} />
-                          ) : cell.order === "second" ? (
-                            <ArrowLeft size={8} />
-                          ) : (
-                            "="
-                          )}
-                          <span className="max-w-[5.5rem] truncate">
-                            {outLabel}
-                            {ko && cell.outState === "ok" ? ` · ${ko}` : ""}
-                          </span>
-                        </div>
-                      </div>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
   );
 }

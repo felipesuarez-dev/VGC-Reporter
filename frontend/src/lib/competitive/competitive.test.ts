@@ -6,6 +6,7 @@ import {
   minSpeed,
   spNeeded,
   speedOrder,
+  turnOrder,
 } from "./speed";
 import { selectPlan } from "./plan";
 import { auditTeam, rolesForMember } from "./audit";
@@ -87,6 +88,18 @@ describe("speed order", () => {
     expect(speedOrder(150, 140)).toBe("first");
     expect(speedOrder(150, 140, true)).toBe("second");
     expect(speedOrder(140, 150, true)).toBe("first");
+  });
+
+  it("a higher-priority move goes first regardless of Speed or Trick Room", () => {
+    expect(turnOrder({ speed: 50, priority: 3 }, { speed: 200, priority: 0 })).toBe("first");
+    expect(turnOrder({ speed: 200, priority: 0 }, { speed: 50, priority: 1 })).toBe("second");
+    expect(turnOrder({ speed: 50, priority: 3 }, { speed: 200, priority: 0 }, true)).toBe("first");
+  });
+
+  it("same priority falls back to Speed and Trick Room", () => {
+    expect(turnOrder({ speed: 150, priority: 0 }, { speed: 140, priority: 0 })).toBe("first");
+    expect(turnOrder({ speed: 150, priority: 0 }, { speed: 140, priority: 0 }, true)).toBe("second");
+    expect(turnOrder({ speed: 90, priority: 1 }, { speed: 100, priority: 1 })).toBe("second");
   });
 
   it("max and min helpers bracket the legal range", () => {

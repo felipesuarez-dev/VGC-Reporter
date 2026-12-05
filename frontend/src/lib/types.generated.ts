@@ -140,6 +140,13 @@ export type LocalizedDescription = { en: string, es: string, pt: string, it: str
 export type LocalizedName = { en: string, es: string, pt: string, it: string, fr: string, };
 
 /**
+ * One species a Mega Stone evolves: `Charizardite X` → `Charizard` →
+ * `Charizard-Mega-X`. A stone can list several species (Tatsugirinite covers
+ * each Tatsugiri form), so it yields one entry per pair.
+ */
+export type MegaStone = { item: string, species: string, mega: string, };
+
+/**
  * Everything the Meta page needs in one call: the merged snapshot plus one
  * `SourceView` per provider that answered, and the real analyzed range.
  */

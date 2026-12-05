@@ -6,6 +6,7 @@ use crate::adapters::{LocalizedDescription, PokeApiClient, ShowdownClient};
 use crate::config;
 use crate::domain::move_::MoveSummary;
 use crate::domain::pokemon::{Pokemon, PokemonType};
+use crate::domain::MegaStone;
 use crate::error::AppError;
 use crate::storage::CacheRepo;
 use std::collections::HashMap;
@@ -190,6 +191,19 @@ impl PokedexService {
         let list = self.showdown.fetch_items().await?;
         let bytes = serde_json::to_vec(&list)?;
         self.cache.put(KEY, &bytes, config::TTL_SHOWDOWN_DATA)?;
+        Ok(list)
+    }
+
+    pub async fn mega_stones(&self) -> Result<Vec<MegaStone>, AppError> {
+        const KEY: &str = "showdown::mega_stones::v1";
+        if let Some(bytes) = self.cache.get(KEY)? {
+            if let Ok(list) = serde_json::from_slice::<Vec<MegaStone>>(&bytes) {
+                return Ok(list);
+            }
+        }
+        let list = self.showdown.fetch_mega_stones().await?;
+        self.cache
+            .put(KEY, &serde_json::to_vec(&list)?, config::TTL_SHOWDOWN_DATA)?;
         Ok(list)
     }
 

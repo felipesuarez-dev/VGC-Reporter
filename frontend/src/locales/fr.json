@@ -627,7 +627,7 @@
     "official_pick": "Choisir une équipe officielle",
     "official_source": "{{teams}} équipes des derniers tournois officiels.",
     "team_summary": "Équipe chargée",
-    "matrix_hint": "Vert : on gagne l’échange. Rouge : on le perd. La flèche indique qui bouge en premier ; — signale une donnée manquante, pas 0 %.",
+    "matrix_hint": "Vert : on gagne l'échange. Rouge : on le perd. La flèche indique qui agit en premier avec son meilleur coup (priorité, puis Vitesse) ; — signifie une donnée manquante, pas 0 %.",
     "we_win": "Nous gagnons",
     "they_win": "Nous perdons",
     "neutral": "Neutre",
@@ -716,7 +716,7 @@
     "immune": "Immunisé",
     "matrix_no_moves": "La matrice a besoin des attaques des deux équipes. Les équipes officielles ou top peuvent arriver sans attaques : active « Sets probables », change de source ou colle un export.",
     "matrix_no_calc": "Calcul impossible : {{species}}. Vérifie l’espèce ou le set.",
-    "matrix_states_hint": "— donnée manquante · 0× immunisé",
+    "matrix_states_hint": "— données manquantes · 0× immunisé · KO assuré : le jet minimum suffit · KO possible : seulement le maximum",
     "screens": "Écrans",
     "ally_context": "Contexte d’allié",
     "advanced_field": "Auras et effets globaux",
@@ -724,7 +724,11 @@
     "aurora_needs_snow": "Nécessite la neige sur le terrain.",
     "helping_hand_hint": "Suppose qu’un allié utilise la capacité pour booster cette attaque.",
     "friend_guard_hint": "Seulement si ce camp a un allié avec la capacité.",
-    "intimidate_hint": "Suppose qu’il entre sur le terrain et baisse l’Attaque de l’autre camp."
+    "intimidate_hint": "Suppose qu’il entre sur le terrain et baisse l’Attaque de l’autre camp.",
+    "coach_prompt": "Analyse ce matchup du Laboratoire. Le contexte est déjà calculé : mon équipe, l'adversaire, le terrain, le plan et la matrice. Ne redemande pas ces données ; concentre-toi sur le plan 4 + 2, les leads et les changements défensifs.",
+    "coach_context": "Contexte :",
+    "ko_guaranteed": "KO assuré",
+    "ko_possible": "KO possible"
   },
   "team_analysis": {
     "roles": "Rôles",

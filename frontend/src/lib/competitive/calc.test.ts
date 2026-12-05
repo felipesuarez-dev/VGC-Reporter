@@ -4,6 +4,7 @@ import {
   bestDamage,
   buildMoveIndex,
   buildPokedexIndex,
+  koClass,
   koLabel,
   speedFor,
   toCalcPokemon,
@@ -313,7 +314,7 @@ describe("bestDamage", () => {
       index,
       "max",
       false,
-      -1,
+      true,
     );
     expect(intimidated.pct!).toBeLessThan(physical.pct!);
 
@@ -326,10 +327,59 @@ describe("bestDamage", () => {
       index,
       "max",
       false,
-      -1,
+      true,
     );
     expect(specialIntimidated.pct!).toBe(special.pct!);
   });
+
+  const attacker = (species: string, ability: string, moves: string[], nature: TeamMember["nature"] = "Adamant") =>
+    toCalcPokemon(
+      member(species, {
+        ability,
+        nature,
+        stat_points: { hp: 32, atk: 32, def: 0, spa: 32, spd: 0, spe: 2 },
+        moves,
+      }),
+      "champions",
+      pokedex,
+    ).pokemon!;
+
+  it("ignores Intimidate on Clear Body, Inner Focus and friends", () => {
+    const metagross = attacker("Metagross", "Clear Body", ["Iron Head"]);
+    const plain = bestDamage(metagross, rillaboom, ["Iron Head"], field, index);
+    const hit = bestDamage(metagross, rillaboom, ["Iron Head"], field, index, "max", false, true);
+    expect(hit.pct).toBe(plain.pct);
+  });
+
+  it("Defiant turns Intimidate into a net Attack boost", () => {
+    const kingambit = attacker("Kingambit", "Defiant", ["Kowtow Cleave"]);
+    const plain = bestDamage(kingambit, rillaboom, ["Kowtow Cleave"], field, index);
+    const hit = bestDamage(kingambit, rillaboom, ["Kowtow Cleave"], field, index, "max", false, true);
+    expect(hit.pct!).toBeGreaterThan(plain.pct!);
+  });
+
+  it("Competitive raises Special Attack when intimidated", () => {
+    const milotic = attacker("Milotic", "Competitive", ["Scald"], "Modest");
+    const plain = bestDamage(milotic, incineroar, ["Scald"], field, index);
+    const hit = bestDamage(milotic, incineroar, ["Scald"], field, index, "max", false, true);
+    expect(hit.pct!).toBeGreaterThan(plain.pct!);
+  });
+
+  it("reports the minimum roll and the KO class of the chosen move", () => {
+    const result = bestDamage(incineroar, rillaboom, ["Flare Blitz"], field, index);
+    expect(result.minPct!).toBeGreaterThan(0);
+    expect(result.minPct!).toBeLessThanOrEqual(result.pct!);
+    expect(result.koClass).toBe(koClass(result.minPct, result.pct));
+  });
+
+  it("reports the priority of the chosen move", () => {
+    expect(bestDamage(incineroar, gengar, ["Fake Out"], field, index).priority).toBe(0);
+    expect(bestDamage(incineroar, rillaboom, ["Fake Out"], field, index).priority).toBe(3);
+    const grassy = new Field({ terrain: "Grassy" });
+    expect(bestDamage(rillaboom, incineroar, ["Grassy Glide"], grassy, index).priority).toBe(1);
+    expect(bestDamage(rillaboom, incineroar, ["Grassy Glide"], field, index).priority).toBe(0);
+  });
+
 
   it("supports average damage for variance", () => {
     const max = bestDamage(incineroar, rillaboom, ["Flare Blitz"], field, index);
@@ -398,5 +448,14 @@ describe("speedFor", () => {
       "mine",
     );
     expect(ours).toBe(pokemon.stats.spe);
+  });
+});
+
+describe("koClass", () => {
+  it("is guaranteed only when the lowest roll reaches 100%", () => {
+    expect(koClass(100, 118)).toBe("guaranteed");
+    expect(koClass(92, 108)).toBe("possible");
+    expect(koClass(40, 48)).toBe("none");
+    expect(koClass(null, null)).toBeNull();
   });
 });

@@ -622,7 +622,7 @@
     "official_pick": "Pick an official team",
     "official_source": "{{teams}} teams from the latest official tournaments.",
     "team_summary": "Loaded team",
-    "matrix_hint": "Green: we win the trade. Red: we lose it. The arrow shows who moves first; — means a missing value, not 0%.",
+    "matrix_hint": "Green: we win the trade. Red: we lose it. The arrow shows who moves first with their best hit (priority, then Speed); — means a missing value, not 0%.",
     "we_win": "We win",
     "they_win": "We lose",
     "neutral": "Neutral",
@@ -711,7 +711,7 @@
     "immune": "Immune",
     "matrix_no_moves": "The matrix needs moves on both teams. Official or top teams may come without moves: enable “Probable sets”, switch source, or paste an export.",
     "matrix_no_calc": "Could not calculate: {{species}}. Check the species or the set.",
-    "matrix_states_hint": "— missing data · 0× immune",
+    "matrix_states_hint": "— missing data · 0× immune · Sure KO: the lowest roll knocks out · Possible KO: only the highest",
     "screens": "Screens",
     "ally_context": "Ally context",
     "advanced_field": "Auras and global effects",
@@ -719,7 +719,11 @@
     "aurora_needs_snow": "Requires snow on the field.",
     "helping_hand_hint": "Assumes an ally uses the move to boost this attack.",
     "friend_guard_hint": "Only if this side has an ally with the ability.",
-    "intimidate_hint": "Assumes it enters the field and lowers the other side's Attack."
+    "intimidate_hint": "Assumes it enters the field and lowers the other side's Attack.",
+    "coach_prompt": "Analyse this Lab matchup. The context is already computed: my team, the rival, the field, the plan and the matrix. Do not ask for this data again; focus on the 4 + 2 plan, the leads and the defensive switches.",
+    "coach_context": "Context:",
+    "ko_guaranteed": "Sure KO",
+    "ko_possible": "Possible KO"
   },
   "team_analysis": {
     "roles": "Roles",

@@ -122,3 +122,24 @@ export function speedOrder(
   const first = trickRoom ? !faster : faster;
   return first ? "first" : "second";
 }
+
+export interface TurnActor {
+  speed: number;
+  /** Priority bracket of the move used this turn (Fake Out +3, Protect +4…). */
+  priority: number;
+}
+
+/**
+ * Who acts first this turn. Priority brackets come before Speed; Trick Room
+ * only reverses the order inside a bracket, never across brackets.
+ */
+export function turnOrder(
+  ours: TurnActor,
+  theirs: TurnActor,
+  trickRoom = false,
+): SpeedOrder {
+  if (ours.priority !== theirs.priority) {
+    return ours.priority > theirs.priority ? "first" : "second";
+  }
+  return speedOrder(ours.speed, theirs.speed, trickRoom);
+}
