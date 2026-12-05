@@ -18,6 +18,8 @@ import { useViewTabActions } from "../../hooks/useViewTabActions";
 import { useModalBack } from "../../hooks/useModalBack";
 import { NAV_SECTIONS, sectionForPath } from "../../lib/navSections";
 import { cn } from "../../lib/cn";
+import { useIdleFade } from "../../hooks/useIdleFade";
+import { clampToSafeViewport, readSafeAreaInsets } from "../../lib/safeArea";
 
 /**
  * Sheet with the open views and the quick sections. Shared by the floating
@@ -271,6 +273,10 @@ export function MobileNavDock() {
     width: number;
     height: number;
   } | null>(null);
+  // Insets do not change while the app runs; a position saved before this
+  // clamp existed may still sit under the status bar, so it is clamped too.
+  const [insets] = useState(readSafeAreaInsets);
+  const fade = useIdleFade({ active: sheetOpen || dragging });
 
   if (placement === "titlebar") return null;
 
@@ -303,15 +309,15 @@ export function MobileNavDock() {
   const moveDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
     const drag = dragRef.current;
     if (!drag) return;
-    const x = Math.min(
-      Math.max(6, event.clientX - drag.dx),
-      window.innerWidth - drag.width - 6,
+    setDragPosition(
+      clampToSafeViewport(
+        event.clientX - drag.dx,
+        event.clientY - drag.dy,
+        drag,
+        { width: window.innerWidth, height: window.innerHeight },
+        insets,
+      ),
     );
-    const y = Math.min(
-      Math.max(6, event.clientY - drag.dy),
-      window.innerHeight - drag.height - 6,
-    );
-    setDragPosition({ x, y });
   };
 
   const endDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
@@ -326,7 +332,7 @@ export function MobileNavDock() {
     effectivePosition != null
       ? {
           left: effectivePosition.x,
-          top: effectivePosition.y,
+          top: Math.max(effectivePosition.y, 6 + insets.top),
           bottom: "auto",
         }
       : {
@@ -340,9 +346,11 @@ export function MobileNavDock() {
       <div
         ref={dockRef}
         className={cn(
-          "fixed z-[41] flex items-center gap-0 rounded-full border p-[3px]",
+          "fixed z-[41] flex items-center gap-0 rounded-full border p-[3px] transition-opacity duration-300",
           dragging ? "cursor-grabbing select-none" : "",
+          fade.idle ? "opacity-60" : "opacity-100",
         )}
+        {...fade.handlers}
         style={{
           ...dockStyle,
           backgroundColor: "rgba(18,18,22,.94)",

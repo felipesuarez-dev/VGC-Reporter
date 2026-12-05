@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { Docs } from "./Docs";
 
@@ -37,5 +37,13 @@ describe("Docs", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "v0.8.0" }),
     ).toBeInTheDocument();
+  });
+
+  it("closes the mobile docs drawer with Escape (Android back path)", () => {
+    renderAt("/docs");
+    fireEvent.click(screen.getByRole("button", { name: "docs.menu" }));
+    expect(screen.getByTestId("docs-mobile-nav")).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("docs-mobile-nav")).not.toBeInTheDocument();
   });
 });

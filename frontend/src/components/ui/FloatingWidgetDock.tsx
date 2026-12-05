@@ -9,6 +9,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useUiStore } from "../../stores/uiStore";
 import { useRegulationCatalog } from "../../hooks/useRegulationCatalog";
+import { useIdleFade } from "../../hooks/useIdleFade";
 import { useModalBack } from "../../hooks/useModalBack";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { QuickTables } from "./QuickTables";
@@ -37,6 +38,9 @@ export function FloatingWidgetDock() {
   const [expanded, setExpanded] = useState(false);
   const [showScroll, setShowScroll] = useState(false);
   useModalBack(Boolean(open), () => setOpen(null));
+  // Only an open widget panel keeps the rail opaque; an expanded group that is
+  // not being touched fades back like the rest.
+  const fade = useIdleFade({ active: Boolean(open) });
 
   useEffect(() => {
     const el = document.getElementById("app-main");
@@ -91,14 +95,10 @@ export function FloatingWidgetDock() {
     <>
       <div
         className={cn(
-          "fixed z-[40] flex w-[50px] flex-col items-center gap-1 rounded-full border p-1 shadow-lg transition-opacity duration-200",
-          // Only an open widget keeps the rail fully opaque while it is in use.
-          // After closing or collapsing it, it returns to the idle translucency
-          // as soon as the pointer leaves.
-          open
-            ? "opacity-100"
-            : "opacity-60 hover:opacity-100 focus-within:opacity-100",
+          "fixed z-[40] flex w-[50px] flex-col items-center gap-1 rounded-full border p-1 shadow-lg transition-opacity duration-300",
+          fade.idle ? "opacity-60 hover:opacity-100" : "opacity-100",
         )}
+        {...fade.handlers}
         style={{
           right: corner === "bottom-left" ? undefined : 14,
           left: corner === "bottom-left" ? 14 : undefined,

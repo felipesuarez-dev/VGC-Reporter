@@ -15,6 +15,7 @@ import { useNavHistorySync } from "../../hooks/useNavHistorySync";
 import { useViewTabsSync } from "../../hooks/useViewTabsSync";
 import { useAutoUpdate } from "../../hooks/useAutoUpdate";
 import { useRegulationNotifications } from "../../hooks/useRegulationNotifications";
+import { useMobileDrawerAutoClose } from "../../hooks/useMobileDrawerAutoClose";
 import { NAV_GROUPS, NAV_SECTIONS } from "../../lib/navSections";
 import { PokemonDetailModal } from "../pokemon/PokemonDetailModal";
 import { UpdaterModal } from "./UpdaterModal";
@@ -52,9 +53,7 @@ export function AppShell() {
   const [hoverHandle, setHoverHandle] = useState(false);
   const asideRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
-    if (isMobile) useUiStore.getState().setSidebarCollapsed(true);
-  }, [isMobile]);
+  useMobileDrawerAutoClose(isMobile);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -135,11 +134,12 @@ export function AppShell() {
       className="flex h-[100dvh] w-full flex-col overflow-hidden"
       style={{ backgroundColor: "var(--bg)", color: "var(--text)" }}
     >
-      {isMobile ? <MobileTopbar /> : <Titlebar />}
+      {isMobile ? !docsMode && <MobileTopbar /> : <Titlebar />}
       <UpdaterErrorBanner />
       <div className="flex min-h-0 flex-1">
-      {isMobile && !collapsed && (
+      {isMobile && !collapsed && !docsMode && (
         <div
+          data-testid="sidebar-scrim"
           className="fixed inset-0 z-30 bg-black/50"
           onClick={() => useUiStore.getState().setSidebarCollapsed(true)}
         />

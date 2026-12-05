@@ -30,6 +30,7 @@ import {
 import { openExternal } from "../lib/openExternal";
 import { APP_VERSION, shortVersion } from "../lib/version";
 import { MermaidDiagram } from "../components/docs/MermaidDiagram";
+import { useModalBack } from "../hooks/useModalBack";
 import {
   CHANGELOG,
   type ChangelogEntry,
@@ -107,6 +108,7 @@ export function Docs() {
   const changelog = slug === "changelog";
   const [query, setQuery] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
+  useModalBack(mobileNav, () => setMobileNav(false));
   const mainRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const searching = query.trim().length >= 2;
@@ -152,6 +154,9 @@ export function Docs() {
         style={{
           borderColor: "var(--border)",
           backgroundColor: "color-mix(in srgb, var(--bg) 88%, transparent)",
+          // On mobile this header replaces the app topbar, so it owns the
+          // status-bar inset (inline: viewport-fit only honours inline env()).
+          paddingTop: "env(safe-area-inset-top, 0px)",
         }}
       >
         <div className="flex w-full flex-wrap items-center gap-2 px-3 py-2.5 md:px-5 lg:px-7">
@@ -262,8 +267,14 @@ export function Docs() {
             onClick={() => setMobileNav(false)}
           />
           <aside
+            data-testid="docs-mobile-nav"
             className="absolute inset-y-0 left-0 flex w-[300px] max-w-[86vw] flex-col border-r shadow-2xl"
-            style={{ borderColor: "var(--border)", backgroundColor: "var(--bg-elev)" }}
+            style={{
+              borderColor: "var(--border)",
+              backgroundColor: "var(--bg-elev)",
+              paddingTop: "env(safe-area-inset-top, 0px)",
+              paddingBottom: "env(safe-area-inset-bottom, 0px)",
+            }}
           >
             <div
               className="flex items-center gap-2 border-b px-4 py-3"
