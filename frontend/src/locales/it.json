@@ -1515,8 +1515,9 @@
     "loading_video": "Caricamento video…",
     "watch_stream": "Guarda lo stream",
     "stream_fallback": "Impossibile caricare lo stream",
-    "only_new_species": "Solo i nuovi di questo regolamento ({{count}})",
-    "only_new_species_hint": "Pokémon che non erano idonei nel regolamento precedente. Disattivalo per vedere il roster completo."
+    "only_new_species": "Solo i nuovi ingressi di {{code}} ({{count}})",
+    "only_new_species_hint": "Pokémon e Mega che non erano idonei nel regolamento precedente. Disattivalo per vedere tutto.",
+    "no_new_megas": "Questo regolamento non aggiunge nuove Mega."
   },
   "item_detail": {
     "effect": "Effetto",

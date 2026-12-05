@@ -1510,8 +1510,9 @@
     "loading_video": "Cargando video…",
     "watch_stream": "Ver transmisión",
     "stream_fallback": "No se pudo cargar la transmisión",
-    "only_new_species": "Solo nuevos en esta regulación ({{count}})",
-    "only_new_species_hint": "Pokémon que no eran elegibles en la regulación anterior. Desactívalo para ver el roster completo."
+    "only_new_species": "Solo los que entran en {{code}} ({{count}})",
+    "only_new_species_hint": "Pokémon y Megas que no eran elegibles en la regulación anterior. Desactívalo para ver todo.",
+    "no_new_megas": "Esta regulación no añade Megas nuevas."
   },
   "item_detail": {
     "effect": "Efecto",

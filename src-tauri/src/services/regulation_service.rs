@@ -719,6 +719,20 @@ fn new_species_since(species: &[String], previous: &[String]) -> Vec<String> {
         .collect()
 }
 
+/// Mega formes of `megas` that `previous` did not have, spelled like `megas`
+/// (`Heatran-Mega`), so the UI can filter one list by the other. The official
+/// notice spells them `Mega Heatran` and can fail to parse; the difference
+/// between the two sets is the reliable answer.
+fn new_megas_since(megas: &[String], previous: &[String]) -> Vec<String> {
+    let previous: std::collections::HashSet<String> =
+        previous.iter().map(|name| canonical(name)).collect();
+    megas
+        .iter()
+        .filter(|mega| !previous.contains(&canonical(mega)))
+        .cloned()
+        .collect()
+}
+
 /// Builds a catalog entry for a regulation this build never heard of.
 ///
 /// The official calendar is the source of truth, so a new code (M-D, M-E, …)
@@ -797,7 +811,7 @@ fn dynamic_snapshot(
             active_season: None,
             eligible_count: species.len(),
             new_species,
-            new_megas: reg.new_megas.clone(),
+            new_megas: new_megas_since(&megas, &inherited_megas),
             new_items: Vec::new(),
             new_moves: Vec::new(),
             sources: source_states_for(&code, None, false),
@@ -865,7 +879,6 @@ fn apply_official(
     snap.info.end_at = Some(reg.end_at.to_rfc3339());
     snap.info.origin = RegulationOrigin::Official;
     snap.info.confidence = RegulationConfidence::High;
-    snap.info.new_megas = reg.new_megas.clone();
 
     if let Some(names) = lists.roster() {
         // The official eligible page is authoritative: replace the
@@ -907,6 +920,9 @@ fn apply_official(
     }
     if let Some(items) = lists.items() {
         snap.items = items.to_vec();
+    }
+    if let Some(previous) = &previous {
+        snap.info.new_megas = new_megas_since(&snap.megas, &previous.megas);
     }
     snap.info.eligible_count = snap.species.len();
     snap.data_start = Some(reg.start_at.date_naive().format("%Y-%m-%d").to_string());
@@ -1033,6 +1049,42 @@ fn offline_screen(
 mod tests {
     use super::*;
     use crate::domain::format::Format;
+
+    /// Live diagnostic: prints what the official M-D notice and roster
+    /// produce today. Run with `cargo test --lib live_md_newcomers -- --ignored
+    /// --nocapture`. Never part of the normal suite (network).
+    #[tokio::test]
+    #[ignore]
+    async fn live_md_newcomers() {
+        let dir = std::env::temp_dir().join("vgc-live-md");
+        std::fs::create_dir_all(&dir).unwrap();
+        let pool = crate::storage::init_pool(&dir.join("live.sqlite")).unwrap();
+        let cache = std::sync::Arc::new(crate::storage::CacheRepo::new(pool));
+        let http =
+            std::sync::Arc::new(crate::adapters::http_client::HttpClient::new(cache).unwrap());
+        let service = RegulationService::new(
+            OfficialRegulationClient::new(http.clone()),
+            OfficialStreamClient::new(http.clone()),
+            LabmausClient::new(http),
+        );
+        service.ensure_fresh(true).await.unwrap();
+        let md = regulation::snapshots()
+            .into_iter()
+            .find(|s| s.info.code == "M-D")
+            .expect("M-D");
+        println!("roster_status = {:?}", md.info.roster_status);
+        println!("species = {}  megas = {}", md.species.len(), md.megas.len());
+        println!(
+            "new_species ({}) = {:?}",
+            md.info.new_species.len(),
+            md.info.new_species
+        );
+        println!(
+            "new_megas ({}) = {:?}",
+            md.info.new_megas.len(),
+            md.info.new_megas
+        );
+    }
 
     fn official_md() -> crate::adapters::official_regulation_client::OfficialRegulation {
         use chrono::TimeZone;
@@ -1163,7 +1215,79 @@ mod tests {
         assert_eq!(added.items, previous.items);
         assert_eq!(added.moves, previous.moves);
         assert_eq!(added.max_restricted, previous.max_restricted);
-        assert_eq!(added.info.new_megas, vec!["Mega Heatran"]);
+        // Same spelling as `megas`, so the UI can filter one list by the other.
+        assert_eq!(added.info.new_megas, vec!["Heatran-Mega"]);
+        assert!(added.megas.iter().any(|m| m == "Heatran-Mega"));
+    }
+
+    #[test]
+    fn new_megas_are_the_megas_the_previous_set_did_not_have() {
+        let mut snapshots = static_snapshots();
+        let previous = snapshots
+            .iter()
+            .find(|s| s.info.code == "M-C")
+            .cloned()
+            .expect("M-C");
+        let mut notice = official_md();
+        // A notice the parser could not read must not erase the difference.
+        notice.new_megas = Vec::new();
+        notice.new_species = vec!["Heatran".into()];
+        apply_official(&mut snapshots, &notice, None, OfficialLists::default());
+        let md = snapshots
+            .iter()
+            .find(|s| s.info.code == "M-D")
+            .expect("M-D");
+        for mega in &md.info.new_megas {
+            assert!(
+                md.megas.contains(mega),
+                "{mega} must be one of the set's Megas"
+            );
+            assert!(
+                !previous
+                    .megas
+                    .iter()
+                    .any(|old| canonical(old) == canonical(mega)),
+                "{mega} was already legal in M-C"
+            );
+        }
+        // Inherited Megas are never reported as new.
+        assert!(md.info.new_megas.is_empty());
+    }
+
+    #[test]
+    fn new_megas_follow_the_published_roster() {
+        let mut snapshots = static_snapshots();
+        let mc = snapshots
+            .iter()
+            .find(|s| s.info.code == "M-C")
+            .cloned()
+            .expect("M-C");
+        let mut roster: Vec<String> = mc
+            .species
+            .iter()
+            .filter(|s| !is_mega_form(s))
+            .cloned()
+            .collect();
+        roster.extend(["Heatran".to_string(), "Tatsugiri".to_string()]);
+        let mut notice = official_md();
+        notice.new_megas = vec!["Mega Heatran".into(), "Mega Tatsugiri".into()];
+        apply_official(
+            &mut snapshots,
+            &notice,
+            None,
+            OfficialLists {
+                roster: Some(&roster),
+                items: None,
+            },
+        );
+        let md = snapshots
+            .iter()
+            .find(|s| s.info.code == "M-D")
+            .expect("M-D");
+        let mut news = md.info.new_megas.clone();
+        news.sort();
+        assert_eq!(news, vec!["Heatran-Mega", "Tatsugiri-Mega"]);
+        assert_eq!(md.info.new_species.len(), 2, "{:?}", md.info.new_species);
     }
 
     #[test]

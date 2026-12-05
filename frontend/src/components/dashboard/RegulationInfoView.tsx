@@ -30,7 +30,12 @@ import { ItemSprite } from "../items/ItemSprite";
 import { EntityUsers } from "../info/EntityUsers";
 import { buildEntityUsers, type EntityUser } from "../../lib/entityUsers";
 import { prettifyItemName } from "../../lib/labels";
-import { isMegaForm, regulationStatusAt } from "../../lib/regulations";
+import {
+  isMegaForm,
+  isNewcomer,
+  newcomerKeys,
+  regulationStatusAt,
+} from "../../lib/regulations";
 import { DateModelCard } from "./DateModelCard";
 import { UpcomingRegulationCard } from "./UpcomingRegulationCard";
 import { PanelBoard, type PanelBoardItem } from "../layout/PanelBoard";
@@ -133,13 +138,38 @@ export function RegulationInfoView({ format, info }: Props) {
     [entries],
   );
 
-  const newSpecies = useMemo(
-    () => new Set((info?.new_species ?? []).map(canonicalSpeciesId)),
-    [info?.new_species],
+  const newcomers = useMemo(
+    () =>
+      newcomerKeys({
+        new_species: info?.new_species ?? [],
+        new_megas: info?.new_megas ?? [],
+      }),
+    [info?.new_species, info?.new_megas],
   );
-  // Only offer the filter when the set really adds species; otherwise it
+  // Only offer the filter when the set really adds something; otherwise it
   // would hide the whole roster.
-  const showOnlyNew = onlyNew && newSpecies.size > 0;
+  const showOnlyNew = onlyNew && newcomers.size > 0;
+  const shownMegas = showOnlyNew
+    ? megas.filter((entry) => isNewcomer(entry.name, newcomers))
+    : megas;
+
+  // One switch, shown in the roster and the Mega panel, filters both.
+  const onlyNewToggle =
+    newcomers.size > 0 ? (
+      <ToggleSwitch
+        checked={onlyNew}
+        onChange={(value) => {
+          setOnlyNew(value);
+          setVisibleSpecies(INITIAL_SPECIES);
+        }}
+        label={t("feed.only_new_species", {
+          code: info?.code ?? "",
+          count: newcomers.size,
+        })}
+        hint={t("feed.only_new_species_hint")}
+        className="mb-3"
+      />
+    ) : null;
 
   const query = speciesQuery.trim().toLowerCase();
   const usageBySpecies = useMemo(() => {
@@ -171,7 +201,7 @@ export function RegulationInfoView({ format, info }: Props) {
   const filtered = entries.filter(
     (entry) =>
       (!query || entry.name.toLowerCase().includes(query)) &&
-      (!showOnlyNew || newSpecies.has(canonicalSpeciesId(entry.name))),
+      (!showOnlyNew || isNewcomer(entry.name, newcomers)),
   );
   const sortedSpecies = [...filtered].sort((a, b) => {
     if (speciesSort === "alphabetical") return a.name.localeCompare(b.name);
@@ -382,18 +412,7 @@ export function RegulationInfoView({ format, info }: Props) {
             </div>
             <SortTabs value={speciesSort} onChange={setSpeciesSort} />
           </div>
-          {newSpecies.size > 0 && (
-            <ToggleSwitch
-              checked={onlyNew}
-              onChange={(value) => {
-                setOnlyNew(value);
-                setVisibleSpecies(INITIAL_SPECIES);
-              }}
-              label={t("feed.only_new_species", { count: newSpecies.size })}
-              hint={t("feed.only_new_species_hint")}
-              className="mb-3"
-            />
-          )}
+          {onlyNewToggle}
           <div className="relative mb-3 w-full">
             <Search
               size={13}
@@ -527,18 +546,19 @@ export function RegulationInfoView({ format, info }: Props) {
           <section className="card">
             <h3 className="text-sm font-semibold" style={{ color: "var(--text)" }}>
               {t("feed.eligible_megas")}{" "}
-              <span style={{ color: "var(--text-dim)" }}>({megas.length})</span>
+              <span style={{ color: "var(--text-dim)" }}>({shownMegas.length})</span>
             </h3>
             <p className="mb-2 text-[10px]" style={{ color: "var(--text-dim)" }}>
               {t("feed.megas_hint")}
             </p>
-            {megas.length === 0 ? (
+            {onlyNewToggle}
+            {shownMegas.length === 0 ? (
               <p className="text-xs" style={{ color: "var(--text-dim)" }}>
-                {t("feed.no_megas")}
+                {showOnlyNew ? t("feed.no_new_megas") : t("feed.no_megas")}
               </p>
             ) : (
               <div className="grid grid-cols-3 gap-2">
-                {megas.map((entry) => (
+                {shownMegas.map((entry) => (
                   <PokemonTile
                     key={entry.name}
                     entry={entry}
@@ -551,11 +571,6 @@ export function RegulationInfoView({ format, info }: Props) {
                   />
                 ))}
               </div>
-            )}
-            {info.new_megas.length > 0 && (
-              <p className="mt-2 text-[10px]" style={{ color: "var(--accent)" }}>
-                {t("feed.new_megas")}: {info.new_megas.join(" · ")}
-              </p>
             )}
           </section>
           );

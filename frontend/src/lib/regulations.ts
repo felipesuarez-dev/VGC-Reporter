@@ -4,6 +4,22 @@ import type {
   RegulationInfo,
   RegulationStatus,
 } from "./types";
+import { canonicalSpeciesId } from "./types";
+
+/**
+ * Species and Mega formes that entered with this set, as canonical keys. The
+ * backend spells `new_megas` like the Mega list (`Heatran-Mega`), so one set
+ * filters both the roster and the Mega panel.
+ */
+export function newcomerKeys(
+  info: Pick<RegulationInfo, "new_species" | "new_megas">,
+): Set<string> {
+  return new Set([...info.new_species, ...info.new_megas].map(canonicalSpeciesId));
+}
+
+export function isNewcomer(name: string, keys: Set<string>): boolean {
+  return keys.has(canonicalSpeciesId(name));
+}
 
 /** A Mega forme (`Absol-Mega-Z`), never a species that merely contains "mega" (Meganium). */
 export function isMegaForm(name: string): boolean {

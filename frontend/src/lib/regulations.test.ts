@@ -8,6 +8,8 @@ import {
   eligibleFirst,
   formatOptionFromInfo,
   isMegaForm,
+  isNewcomer,
+  newcomerKeys,
   regulationStatusAt,
 } from "./regulations";
 
@@ -160,5 +162,29 @@ describe("eligibleFirst", () => {
       "a",
       "c",
     ]);
+  });
+});
+
+describe("newcomerKeys", () => {
+  it("joins the new species and the new Megas of the shown set", () => {
+    const keys = newcomerKeys(
+      info({ new_species: ["Heatran", "Dondozo"], new_megas: ["Heatran-Mega"] }),
+    );
+    expect(isNewcomer("Heatran", keys)).toBe(true);
+    expect(isNewcomer("Heatran-Mega", keys)).toBe(true);
+    expect(isNewcomer("Dondozo", keys)).toBe(true);
+  });
+
+  it("leaves out everything inherited from the previous set", () => {
+    const keys = newcomerKeys(
+      info({ new_species: ["Heatran"], new_megas: ["Heatran-Mega"] }),
+    );
+    expect(isNewcomer("Garchomp", keys)).toBe(false);
+    expect(isNewcomer("Garchomp-Mega", keys)).toBe(false);
+    expect(isNewcomer("Meganium", keys)).toBe(false);
+  });
+
+  it("is empty when the set adds nothing, so the filter is hidden", () => {
+    expect(newcomerKeys(info({ new_species: [], new_megas: [] })).size).toBe(0);
   });
 });
