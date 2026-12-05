@@ -755,7 +755,8 @@
     "reserves": "Reserves: {{species}}",
     "one_mega": "Only one Mega can mega-evolve per battle.",
     "legality_title": "Legality",
-    "legal": "The team is legal for this regulation."
+    "legal": "The team is legal for this regulation.",
+    "stray_stone": "{{species}} holds {{item}}, which is not its stone: it will not Mega Evolve."
   },
   "coach": {
     "title": "AI Coach",
@@ -1759,7 +1760,8 @@
     "spread": "Spread damage",
     "priority": "Priority",
     "weather": "Weather",
-    "trick_room": "Trick Room"
+    "trick_room": "Trick Room",
+    "pivot": "Pivot"
   },
   "meta_map": {
     "title": "Meta Map",

@@ -37,3 +37,19 @@ export function isMegaHolder(
   if (isMegaForm(member.species)) return true;
   return member.item ? stoneMatchesHolder(member.item, member.species, index) : false;
 }
+
+/**
+ * Members holding a Mega Stone that is not theirs. Legal in game, but the
+ * holder never Mega Evolves, which is almost always a slip worth flagging.
+ */
+export function strayMegaStones<T extends { species: string; item: string | null | undefined }>(
+  members: readonly T[],
+  index: MegaStoneIndex,
+): { species: string; item: string }[] {
+  return members.flatMap((member) => {
+    const item = member.item;
+    if (!item || !index.has(canonicalSpeciesId(item))) return [];
+    if (isMegaForm(member.species) || stoneMatchesHolder(item, member.species, index)) return [];
+    return [{ species: member.species, item }];
+  });
+}

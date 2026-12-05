@@ -760,7 +760,8 @@
     "reserves": "Riserve: {{species}}",
     "one_mega": "Solo una Mega può megavgolve per lotta.",
     "legality_title": "Legalità",
-    "legal": "La squadra è legale per questa regolamentazione."
+    "legal": "La squadra è legale per questa regolamentazione.",
+    "stray_stone": "{{species}} tiene {{item}}, che non è la sua pietra: non megaevolverà."
   },
   "coach": {
     "title": "Coach IA",
@@ -1764,7 +1765,8 @@
     "spread": "Danni ad area",
     "priority": "Priorità",
     "weather": "Clima",
-    "trick_room": "Distorsione"
+    "trick_room": "Distorsione",
+    "pivot": "Pivot"
   },
   "meta_map": {
     "title": "Meta Map",

@@ -12,6 +12,8 @@ import { auditTeam, roleLabel } from "../../lib/competitive/audit";
 import { analyzeTeamCoverage } from "../../lib/competitive/coverage";
 import { finalStat } from "../../lib/competitive/stats";
 import { selectPlan } from "../../lib/competitive/plan";
+import { buildMegaStoneIndex, isMegaHolder, strayMegaStones } from "../../lib/competitive/mega";
+import { useMegaStones } from "../../hooks/useMegaStones";
 import { showdownSpriteFor } from "../../lib/spriteUrl";
 import { PokemonSprite } from "../pokemon/PokemonSprite";
 
@@ -35,6 +37,10 @@ export function TeamAuditPanel({ team, pokedex }: Props) {
     [members, pokedex],
   );
   const present = audit.roles.filter((role) => role.members.length > 0);
+  const localize = useLocalize();
+  const stones = useMegaStones();
+  const megaIndex = useMemo(() => buildMegaStoneIndex(stones.data ?? []), [stones.data]);
+  const strays = strayMegaStones(members, megaIndex);
   return (
     <div className="space-y-3">
       <section className="card space-y-2">
@@ -45,19 +51,24 @@ export function TeamAuditPanel({ team, pokedex }: Props) {
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {audit.roles.map((role) => {
             const ok = role.members.length > 0;
+            const gap = audit.missing.includes(role.role);
             return (
               <div
                 key={role.role}
                 className="flex items-start gap-2 rounded-lg border px-2 py-1.5"
                 style={{
-                  borderColor: ok ? "var(--border)" : "var(--warning)",
+                  borderColor: gap ? "var(--warning)" : "var(--border)",
                   backgroundColor: "var(--bg-elev)",
                 }}
               >
                 {ok ? (
                   <CheckCircle2 size={13} className="mt-0.5 shrink-0" style={{ color: "var(--success, #22c55e)" }} />
                 ) : (
-                  <AlertTriangle size={13} className="mt-0.5 shrink-0" style={{ color: "var(--warning)" }} />
+                  <AlertTriangle
+                    size={13}
+                    className="mt-0.5 shrink-0"
+                    style={{ color: gap ? "var(--warning)" : "var(--text-dim)" }}
+                  />
                 )}
                 <div className="min-w-0">
                   <div className="text-xs font-medium" style={{ color: "var(--text)" }}>
@@ -74,6 +85,19 @@ export function TeamAuditPanel({ team, pokedex }: Props) {
         <p className="text-[10px]" style={{ color: "var(--text-dim)" }}>
           {t("team_analysis.roles_hint", { present: present.length, total: audit.roles.length })}
         </p>
+        {strays.map((stray) => (
+          <p
+            key={`${stray.species}-${stray.item}`}
+            className="flex items-start gap-1.5 text-[11px]"
+            style={{ color: "var(--warning)" }}
+          >
+            <AlertTriangle size={12} className="mt-0.5 shrink-0" />
+            {t("team_analysis.stray_stone", {
+              species: stray.species,
+              item: localize("item", stray.item) || stray.item,
+            })}
+          </p>
+        ))}
       </section>
 
       <section className="card space-y-2">
@@ -346,6 +370,8 @@ export function TeamSpeedPanel({ team, pokedex }: Props) {
 export function TeamPlanPanel({ team, pokedex }: Props) {
   const { t } = useTranslation();
   const localize = useLocalize();
+  const stones = useMegaStones();
+  const megaIndex = useMemo(() => buildMegaStoneIndex(stones.data ?? []), [stones.data]);
   const { data: meta } = useQuery({
     queryKey: queryKeys.meta(team.format),
     queryFn: () => ipc.getMetaStats(team.format),
@@ -358,19 +384,14 @@ export function TeamPlanPanel({ team, pokedex }: Props) {
     const candidates = members.map((member) => {
       const usage = byId.get(canonicalSpeciesId(member.species))?.usage_percent ?? 0;
       const roles = auditTeam([member]).roles.filter((r) => r.members.length > 0).length;
-      const item = (member.item ?? "").toLowerCase();
       return {
         id: member.species,
         score: usage + roles * 2,
-        mega:
-          member.species.toLowerCase().includes("mega") ||
-          item.endsWith("ite") ||
-          item.endsWith("ite-x") ||
-          item.endsWith("ite-y"),
+        mega: isMegaHolder(member, megaIndex),
       };
     });
     return selectPlan(candidates);
-  }, [members, meta]);
+  }, [members, meta, megaIndex]);
 
   return (
     <section className="card space-y-3">

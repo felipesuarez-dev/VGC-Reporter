@@ -10,7 +10,8 @@ export type TeamRole =
   | "spread"
   | "priority"
   | "weather"
-  | "trick_room";
+  | "trick_room"
+  | "pivot";
 
 export interface RoleAudit {
   role: TeamRole;
@@ -32,6 +33,7 @@ const ROLE_LABEL: Record<TeamRole, string> = {
   priority: "Priority",
   weather: "Weather",
   trick_room: "Trick Room",
+  pivot: "Pivot",
 };
 
 const SPEED_MOVES = new Set([
@@ -42,6 +44,16 @@ const SPEED_MOVES = new Set([
   "bulldoze",
   "rock tomb",
   "scary face",
+]);
+/** Switch out after acting: keep momentum and re-use Intimidate/Fake Out. */
+const PIVOT_MOVES = new Set([
+  "u-turn",
+  "volt switch",
+  "flip turn",
+  "parting shot",
+  "teleport",
+  "chilly reception",
+  "shed tail",
 ]);
 const REDIRECT_MOVES = new Set(["follow me", "rage powder"]);
 const SPREAD_MOVES = new Set([
@@ -111,6 +123,7 @@ export function rolesForMember(member: TeamMember): TeamRole[] {
     roles.push("weather");
   }
   if (moves.has("trick room")) roles.push("trick_room");
+  if ([...moves].some((move) => PIVOT_MOVES.has(move))) roles.push("pivot");
   return roles;
 }
 
@@ -126,7 +139,10 @@ export function auditTeam(members: TeamMember[]): TeamAudit {
   }
   return {
     roles,
-    missing: roles.filter((entry) => entry.members.length === 0).map((r) => r.role),
+    // A pivot is a nice-to-have, never a gap worth a warning.
+    missing: roles
+      .filter((entry) => entry.members.length === 0 && entry.role !== "pivot")
+      .map((r) => r.role),
   };
 }
 

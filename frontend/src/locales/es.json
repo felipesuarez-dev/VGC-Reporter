@@ -755,7 +755,8 @@
     "reserves": "Reservas: {{species}}",
     "one_mega": "Solo una Mega puede megaevolucionar por combate.",
     "legality_title": "Legalidad",
-    "legal": "El equipo es legal para esta regulación."
+    "legal": "El equipo es legal para esta regulación.",
+    "stray_stone": "{{species}} lleva {{item}}, que no es su piedra: no megaevolucionará."
   },
   "coach": {
     "title": "Coach IA",
@@ -1759,7 +1760,8 @@
     "spread": "Daño en área",
     "priority": "Prioridad",
     "weather": "Clima",
-    "trick_room": "Espacio Raro"
+    "trick_room": "Espacio Raro",
+    "pivot": "Pivot"
   },
   "meta_map": {
     "title": "Meta Map",

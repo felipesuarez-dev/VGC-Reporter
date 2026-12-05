@@ -760,7 +760,8 @@
     "reserves": "Réserves : {{species}}",
     "one_mega": "Une seule Méga peut méga-évoluer par combat.",
     "legality_title": "Légalité",
-    "legal": "L'équipe est légale pour cette réglementation."
+    "legal": "L'équipe est légale pour cette réglementation.",
+    "stray_stone": "{{species}} tient {{item}}, qui n'est pas sa pierre : il ne méga-évoluera pas."
   },
   "coach": {
     "title": "Coach IA",
@@ -1764,7 +1765,8 @@
     "spread": "Dégâts de zone",
     "priority": "Priorité",
     "weather": "Climat",
-    "trick_room": "Distorsion"
+    "trick_room": "Distorsion",
+    "pivot": "Pivot"
   },
   "meta_map": {
     "title": "Meta Map",

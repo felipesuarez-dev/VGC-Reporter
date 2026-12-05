@@ -760,7 +760,8 @@
     "reserves": "Reservas: {{species}}",
     "one_mega": "Só uma Mega pode megaevoluir por batalha.",
     "legality_title": "Legalidade",
-    "legal": "O time é legal para esta regulamentação."
+    "legal": "O time é legal para esta regulamentação.",
+    "stray_stone": "{{species}} segura {{item}}, que não é a sua pedra: não vai megaevoluir."
   },
   "coach": {
     "title": "Coach IA",
@@ -1764,7 +1765,8 @@
     "spread": "Dano em área",
     "priority": "Prioridade",
     "weather": "Clima",
-    "trick_room": "Sala Distorcida"
+    "trick_room": "Sala Distorcida",
+    "pivot": "Pivot"
   },
   "meta_map": {
     "title": "Meta Map",

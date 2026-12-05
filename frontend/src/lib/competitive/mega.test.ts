@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMegaStoneIndex, isMegaHolder, stoneMatchesHolder } from "./mega";
+import { buildMegaStoneIndex, isMegaHolder, stoneMatchesHolder, strayMegaStones } from "./mega";
 
 const index = buildMegaStoneIndex([
   { item: "Charizardite X", species: "Charizard", mega: "Charizard-Mega-X" },
@@ -30,5 +30,17 @@ describe("isMegaHolder", () => {
   it("matches every form a stone lists", () => {
     expect(stoneMatchesHolder("Tatsugirinite", "Tatsugiri-Droopy", index)).toBe(true);
     expect(stoneMatchesHolder("Tatsugirinite", "Tatsugiri", index)).toBe(true);
+  });
+});
+
+describe("strayMegaStones", () => {
+  it("lists stones held by a species they do not evolve", () => {
+    const members = [
+      { species: "Garchomp", item: "Heatranite" },
+      { species: "Heatran", item: "Heatranite" },
+      { species: "Porygon2", item: "Eviolite" },
+      { species: "Charizard", item: null },
+    ];
+    expect(strayMegaStones(members, index)).toEqual([{ species: "Garchomp", item: "Heatranite" }]);
   });
 });
