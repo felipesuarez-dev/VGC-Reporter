@@ -51,7 +51,7 @@ pub use sync::{
 pub use team::{BuildMode, Gender, Team, TeamMember, TeamValidationError};
 pub use tera_type::TeraType;
 pub use tier::Tier;
-pub use trending::{TrendingPokemon, TrendingReport};
+pub use trending::{TrendingPokemon, TrendingReport, WeeklyTrends, WeeklyUsageTrend, WeeklyWindow};
 pub use upcoming::{OfficialEventDetails, UpcomingTournament};
 pub use usage_stats::{
     MetaSnapshot, MoveUsage, PokemonUsage, TeammateUsage, TeraUsage, UsageEntry,

@@ -16,6 +16,7 @@ use crate::domain::usage_stats::{
     AnalyzedRange, CoreUsage, MetaOverview, MetaSnapshot, PokemonUsage, SourceView, TeammateUsage,
     UsageEntry,
 };
+use crate::domain::{WeeklyTrends, WeeklyWindow};
 use crate::error::AppError;
 use crate::services::aggregation::records::RecordTally;
 use crate::services::aggregation::{self, SourceEntry, SourceSnapshot};
@@ -260,6 +261,53 @@ impl MetaService {
     /// MetaVGC and Pokéos never enter the merged numbers. infovgc, Limitless,
     /// Labmaus, Champteams and Smogon are the merge population; the rest are
     /// shown side by side with their own sample and regulation.
+    /// Week-over-week movers for the regulation, every source merged. Each
+    /// week is an ordinary cached snapshot for that date range, so the second
+    /// call is free and a failing week only becomes a gap.
+    pub async fn weekly_trends(
+        &self,
+        format: Format,
+        weeks: usize,
+    ) -> Result<WeeklyTrends, AppError> {
+        use crate::services::aggregation::trends::{weekly_movers, WeekUsage, MIN_TEAMS_PER_WEEK};
+        let range = crate::services::date_window::effective_range(&format, None);
+        let mut usage = Vec::new();
+        for window in crate::services::date_window::weekly_windows(range, weeks) {
+            let (from, to) = window.strings();
+            let snapshot = self
+                .get_meta(format.clone(), None, None, Some(window))
+                .await;
+            let (teams, map) = match snapshot {
+                Ok(snap) => (
+                    snap.teams_analyzed,
+                    snap.pokemon
+                        .into_iter()
+                        .map(|p| (p.species, p.usage_percent))
+                        .collect(),
+                ),
+                Err(error) => {
+                    tracing::warn!(%from, %to, %error, "weekly meta failed, left as a gap");
+                    (0, Default::default())
+                }
+            };
+            usage.push(WeekUsage {
+                window: WeeklyWindow {
+                    from,
+                    to,
+                    teams,
+                    insufficient: teams < MIN_TEAMS_PER_WEEK,
+                },
+                usage: map,
+            });
+        }
+        let (rising, falling) = weekly_movers(&usage, 8);
+        Ok(WeeklyTrends {
+            weeks: usage.into_iter().map(|week| week.window).collect(),
+            rising,
+            falling,
+        })
+    }
+
     pub async fn overview(
         &self,
         format: Format,
@@ -1544,6 +1592,50 @@ fn lookup_sprite(sprites: &SpriteMap, canonical: &str) -> (String, Option<String
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Live diagnostic: cold latency and output of the weekly trends for the
+    /// regulation in force. `cargo test --lib live_weekly_trends -- --ignored
+    /// --nocapture`. Network, never in the normal suite.
+    #[tokio::test]
+    #[ignore]
+    async fn live_weekly_trends() {
+        let dir = std::env::temp_dir().join(format!("vgc-live-trends-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let state = crate::state::AppState::bootstrap(&dir.join("live.sqlite")).unwrap();
+        state.regulations.ensure_fresh(true).await.unwrap();
+        let format = Format::new(state.regulations.active_id().expect("active regulation"));
+        let started = std::time::Instant::now();
+        let trends = state.meta.weekly_trends(format.clone(), 6).await.unwrap();
+        println!("cold: {:?}", started.elapsed());
+        let started = std::time::Instant::now();
+        state.meta.weekly_trends(format, 6).await.unwrap();
+        println!("warm: {:?}", started.elapsed());
+        for week in &trends.weeks {
+            println!(
+                "{} → {}: {} teams{}",
+                week.from,
+                week.to,
+                week.teams,
+                if week.insufficient { " (thin)" } else { "" }
+            );
+        }
+        println!(
+            "rising: {:?}",
+            trends
+                .rising
+                .iter()
+                .map(|t| (&t.species, t.change))
+                .collect::<Vec<_>>()
+        );
+        println!(
+            "falling: {:?}",
+            trends
+                .falling
+                .iter()
+                .map(|t| (&t.species, t.change))
+                .collect::<Vec<_>>()
+        );
+    }
     use crate::adapters::smogon_client::{ChaosEntry, ChaosStats};
     use std::collections::BTreeMap;
 

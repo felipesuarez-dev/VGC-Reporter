@@ -93,6 +93,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::meta::get_meta_stats,
+            commands::meta::get_meta_trends,
             commands::meta::get_meta_overview,
             commands::coach::coach_status,
             commands::coach::coach_set_key,

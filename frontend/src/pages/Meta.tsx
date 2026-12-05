@@ -36,6 +36,7 @@ import { cn } from "../lib/cn";
 import { TopList } from "../components/charts/TopList";
 import { buildEntityUsers } from "../lib/entityUsers";
 import { TrendingCard } from "../components/charts/TrendingCard";
+import { WeeklyTrendsCard } from "../components/charts/WeeklyTrendsCard";
 import { FormatSelector } from "../components/ui/FormatSelector";
 import { XCard } from "../components/dashboard/XCard";
 import {
@@ -619,6 +620,7 @@ export function Meta() {
                     <div className="space-y-2">
                       <ProvenanceRow sources={activeSources} />
                       <TrendingCard format={format} />
+                      <WeeklyTrendsCard format={format} />
                     </div>
                   );
                 }

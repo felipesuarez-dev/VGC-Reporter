@@ -692,9 +692,24 @@ impl CoachService {
                 }))
             }
             "get_meta_usage" => {
+                // `top` is how many species, not how many tournaments.
                 let top = args.get("top").and_then(Value::as_u64).unwrap_or(40) as usize;
-                match state.meta.get_meta(format, Some(top), None, None).await {
-                    Ok(snapshot) => Some(json!(snapshot)),
+                match state.meta.get_meta(format, None, None, None).await {
+                    Ok(mut snapshot) => {
+                        snapshot.pokemon.truncate(top);
+                        Some(json!(snapshot))
+                    }
+                    Err(error) => Some(json!({ "error": error.to_string() })),
+                }
+            }
+            "get_meta_trends" => {
+                let weeks = args
+                    .get("weeks")
+                    .and_then(Value::as_u64)
+                    .unwrap_or(6)
+                    .clamp(2, 13) as usize;
+                match state.meta.weekly_trends(format, weeks).await {
+                    Ok(trends) => Some(json!(trends)),
                     Err(error) => Some(json!({ "error": error.to_string() })),
                 }
             }
@@ -833,6 +848,14 @@ fn tools_json(mode: &str) -> Value {
             json!({
                 "format": { "type": "string", "description": "Regulation id, e.g. regulation-m-c" },
                 "top": { "type": "integer", "description": "How many species (default 40)" }
+            }),
+        ),
+        tool(
+            "get_meta_trends",
+            "Week-over-week usage movers of the regulation (all sources merged): rising and falling species with their weekly series. Weeks with too few teams are gaps.",
+            json!({
+                "format": { "type": "string", "description": "Regulation id; defaults to the one in force" },
+                "weeks": { "type": "integer", "description": "How many weeks back (2-13, default 6)" }
             }),
         ),
         tool(

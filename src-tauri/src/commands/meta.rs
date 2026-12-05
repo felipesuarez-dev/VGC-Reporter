@@ -1,6 +1,7 @@
 use crate::domain::format::Format;
 use crate::domain::source_stats::SourceId;
 use crate::domain::usage_stats::{MetaOverview, MetaSnapshot};
+use crate::domain::WeeklyTrends;
 use crate::error::AppError;
 use crate::services::date_window::optional_range;
 use crate::state::AppState;
@@ -40,4 +41,16 @@ pub async fn get_meta_overview(
     let count = tournament_count.map(|n| n as usize);
     let range = optional_range(from, to)?;
     state.meta.overview(format, count, source, range).await
+}
+
+/// Week-over-week usage movers of a regulation, all sources merged.
+#[tauri::command]
+#[tracing::instrument(skip_all, err(Debug))]
+pub async fn get_meta_trends(
+    state: State<'_, AppState>,
+    format: Format,
+    weeks: Option<u32>,
+) -> Result<WeeklyTrends, AppError> {
+    let weeks = weeks.unwrap_or(6).clamp(2, 13) as usize;
+    state.meta.weekly_trends(format, weeks).await
 }

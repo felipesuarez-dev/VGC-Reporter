@@ -1402,7 +1402,12 @@
     "state_empty": "vacía",
     "state_error": "error",
     "state_stale": "otra regulación",
-    "table_title": "Tabla completa"
+    "table_title": "Tabla completa",
+    "weekly_trends": "Tendencias semanales (todas las fuentes)",
+    "weekly_trends_hint": "Cambio de uso entre semanas de la regulación ({{weeks}} semanas). Las semanas con pocos equipos no cuentan.",
+    "weekly_trends_wait": "Hacen falta al menos dos semanas con datos suficientes.",
+    "rising": "Suben",
+    "falling": "Bajan"
   },
   "dates": {
     "regulation": "Regulación (hora local)",

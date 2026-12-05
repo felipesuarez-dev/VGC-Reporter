@@ -105,6 +105,21 @@ pub fn effective_range(format: &Format, requested: Option<DateRange>) -> DateRan
     clamp_range(format, requested.unwrap_or(default))
 }
 
+/// Up to `count` consecutive 7-day windows that end on `range.to`, oldest
+/// first. The oldest one is cut at `range.from`; nothing before the
+/// regulation is ever read.
+pub fn weekly_windows(range: DateRange, count: usize) -> Vec<DateRange> {
+    let mut out = Vec::new();
+    let mut to = range.to;
+    while out.len() < count && to >= range.from {
+        let from = (to - chrono::Duration::days(6)).max(range.from);
+        out.push(DateRange { from, to });
+        to = from - chrono::Duration::days(1);
+    }
+    out.reverse();
+    out
+}
+
 /// Clamp a user-selected range to the regulation's own calendar. The UI may
 /// ask for a wider window to compare seasons; it can never read data outside
 /// the regulation.
@@ -330,6 +345,28 @@ mod tests {
         );
         assert_eq!(clamped.from, d(6, 3));
         assert_eq!(clamped.to, d(6, 16));
+    }
+
+    #[test]
+    fn weekly_windows_end_today_and_stop_at_the_regulation_start() {
+        let day = |s: &str| chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap();
+        let range = DateRange {
+            from: day("2026-12-02"),
+            to: day("2026-12-20"),
+        };
+        let weeks: Vec<(String, String)> = weekly_windows(range, 6)
+            .into_iter()
+            .map(DateRange::strings)
+            .collect();
+        assert_eq!(
+            weeks,
+            vec![
+                ("2026-12-02".into(), "2026-12-06".into()),
+                ("2026-12-07".into(), "2026-12-13".into()),
+                ("2026-12-14".into(), "2026-12-20".into()),
+            ]
+        );
+        assert_eq!(weekly_windows(range, 2).len(), 2);
     }
 
     #[test]

@@ -19,6 +19,7 @@
 //!    for a single source is the degenerate case, not a second implementation.
 
 pub mod records;
+pub mod trends;
 
 use crate::adapters::sprite_resolver::canonical_id;
 use crate::domain::source_stats::{SourceId, SourceProvenance};

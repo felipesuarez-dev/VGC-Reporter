@@ -33,6 +33,8 @@ export type {
   Format,
   Item,
   MegaStone,
+  WeeklyTrends,
+  WeeklyUsageTrend,
   LocalizedDescription,
   LocalizedName,
   MetaOverview,

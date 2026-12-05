@@ -1402,7 +1402,12 @@
     "state_empty": "empty",
     "state_error": "error",
     "state_stale": "other regulation",
-    "table_title": "Full table"
+    "table_title": "Full table",
+    "weekly_trends": "Weekly trends (all sources)",
+    "weekly_trends_hint": "Usage change across weeks of the regulation ({{weeks}} weeks). Weeks with few teams do not count.",
+    "weekly_trends_wait": "At least two weeks with enough data are needed.",
+    "rising": "Rising",
+    "falling": "Falling"
   },
   "dates": {
     "regulation": "Regulation (local time)",

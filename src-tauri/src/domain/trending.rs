@@ -39,3 +39,35 @@ impl TrendingReport {
         }
     }
 }
+
+/// Usage of one species across consecutive weekly windows of a regulation,
+/// merged from every source (not just one ladder).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
+pub struct WeeklyUsageTrend {
+    pub species: String,
+    /// Usage % per week, oldest first; `None` when the week had too few teams.
+    pub series: Vec<Option<f32>>,
+    /// Last reliable week minus the first reliable week, in points.
+    pub change: f32,
+    /// Last reliable week minus the one before it, in points.
+    pub momentum: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
+pub struct WeeklyWindow {
+    pub from: String,
+    pub to: String,
+    pub teams: u32,
+    /// Fewer teams than the minimum: its numbers are shown but not trusted.
+    pub insufficient: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
+pub struct WeeklyTrends {
+    pub weeks: Vec<WeeklyWindow>,
+    pub rising: Vec<WeeklyUsageTrend>,
+    pub falling: Vec<WeeklyUsageTrend>,
+}

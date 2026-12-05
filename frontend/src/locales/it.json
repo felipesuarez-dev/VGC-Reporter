@@ -1407,7 +1407,12 @@
     "state_empty": "vuota",
     "state_error": "errore",
     "state_stale": "altra regolamentazione",
-    "table_title": "Tabella completa"
+    "table_title": "Tabella completa",
+    "weekly_trends": "Tendenze settimanali (tutte le fonti)",
+    "weekly_trends_hint": "Variazione d'uso tra le settimane del regolamento ({{weeks}} settimane). Le settimane con poche squadre non contano.",
+    "weekly_trends_wait": "Servono almeno due settimane con dati sufficienti.",
+    "rising": "In crescita",
+    "falling": "In calo"
   },
   "dates": {
     "regulation": "Regolamento (ora locale)",

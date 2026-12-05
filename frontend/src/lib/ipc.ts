@@ -10,6 +10,7 @@ import type {
   EntityDescriptions,
   Format,
   MegaStone,
+  WeeklyTrends,
   MetaOverview,
   MetaSnapshot,
   MoveSummary,
@@ -262,6 +263,8 @@ export const ipc = {
   setSetting: (key: string, value: string) =>
     call<void>("set_setting", { key, value }),
   getTranslationTable: () => call<TranslationTable>("get_translation_table"),
+  getMetaTrends: (format: Format, weeks?: number) =>
+    call<WeeklyTrends>("get_meta_trends", { format, weeks: weeks ?? null }),
   getTrending: (format: Format) =>
     call<TrendingReport>("get_trending", { format }),
   checkForAppUpdate: () =>
