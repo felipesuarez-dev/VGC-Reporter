@@ -29,17 +29,6 @@ export function isMegaForm(name: string): boolean {
     .some((segment) => segment.toLowerCase() === "mega");
 }
 
-/**
- * Stable partition: entries accepted by `isEligible` first, each group keeping
- * the order it already had (so the chosen sort still applies inside it).
- */
-export function eligibleFirst<T>(list: T[], isEligible: (entry: T) => boolean): T[] {
-  const eligible: T[] = [];
-  const rest: T[] = [];
-  for (const entry of list) (isEligible(entry) ? eligible : rest).push(entry);
-  return [...eligible, ...rest];
-}
-
 export function regulationStatusAt(
   info: RegulationInfo,
   now = new Date(),

@@ -397,8 +397,7 @@
     "sort_title": "Sort",
     "clear_filters": "Clear filters",
     "results_count": "{{count}} Pokémon",
-    "regulation_first": "Current regulation first",
-    "regulation_first_hint": "Lists the Pokémon eligible in the selected regulation at the top, without hiding the rest."
+    "sort_regulation": "Reg. {{code}}"
   },
   "pokemon_detail": {
     "tabs": "Pokémon sections",

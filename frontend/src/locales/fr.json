@@ -402,8 +402,7 @@
     "sort_title": "Trier",
     "clear_filters": "Effacer les filtres",
     "results_count": "{{count}} Pokémon",
-    "regulation_first": "Règlement actuel en premier",
-    "regulation_first_hint": "Affiche en haut les Pokémon éligibles dans le règlement sélectionné, sans masquer les autres."
+    "sort_regulation": "Règl. {{code}}"
   },
   "pokemon_detail": {
     "tabs": "Sections du Pokémon",

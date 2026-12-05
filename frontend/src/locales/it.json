@@ -402,8 +402,7 @@
     "sort_title": "Ordina",
     "clear_filters": "Pulisci filtri",
     "results_count": "{{count}} Pokémon",
-    "regulation_first": "Prima quelli del regolamento attuale",
-    "regulation_first_hint": "Mostra in alto i Pokémon idonei nel regolamento selezionato, senza nascondere gli altri."
+    "sort_regulation": "Reg. {{code}}"
   },
   "pokemon_detail": {
     "tabs": "Sezioni del Pokémon",

@@ -5,7 +5,6 @@ import {
   activeRegulation,
   dataDay,
   defaultRangeFor,
-  eligibleFirst,
   formatOptionFromInfo,
   isMegaForm,
   isNewcomer,
@@ -150,18 +149,6 @@ describe("isMegaForm", () => {
     expect(isMegaForm("Tatsugiri-Mega")).toBe(true);
     expect(isMegaForm("Meganium")).toBe(false);
     expect(isMegaForm("Porygon-Z")).toBe(false);
-  });
-});
-
-describe("eligibleFirst", () => {
-  it("moves eligible entries first and keeps each group's order", () => {
-    const legal = new Set(["b", "d"]);
-    expect(eligibleFirst(["a", "b", "c", "d"], (x) => legal.has(x))).toEqual([
-      "b",
-      "d",
-      "a",
-      "c",
-    ]);
   });
 });
 

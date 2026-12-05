@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { SegmentedControl, ToggleSwitch } from "../components/ui/FormControls";
+import { SegmentedControl } from "../components/ui/FormControls";
 import { Loader2 } from "lucide-react";
 import { ipc } from "../lib/ipc";
 import { queryKeys } from "../lib/queryKeys";
@@ -9,7 +9,6 @@ import {
   ALL_TYPES,
   canonicalSpeciesId,
   generationOf,
-  isAllowedName,
   type Pokemon,
   type PokemonType,
 } from "../lib/types";
@@ -18,7 +17,8 @@ import { PanelLoading } from "../components/ui/PanelLoading";
 import { SearchSelect } from "../components/ui/SearchSelect";
 import { MultiTypeSelect } from "../components/ui/MultiTypeSelect";
 import { typeLabel } from "../lib/labels";
-import { eligibleFirst } from "../lib/regulations";
+import { sortPokedex } from "../lib/pokedexSort";
+import { useRegulationCatalog } from "../hooks/useRegulationCatalog";
 import { defensiveMultiplier, offensiveCoverage } from "../lib/typeChart";
 import { cn } from "../lib/cn";
 import { useDashboardStore } from "../stores/dashboardStore";
@@ -36,6 +36,7 @@ function canonicalKey(s: string): string {
 }
 
 const SORTS: { value: PokedexSort; key: string }[] = [
+  { value: "regulation", key: "pokedex.sort_regulation" },
   { value: "usage", key: "pokedex.sort_usage" },
   { value: "generation", key: "pokedex.sort_generation" },
   { value: "alphabetical", key: "pokedex.sort_alphabetical" },
@@ -54,11 +55,15 @@ export function Pokedex() {
   const moveSummary = useMoveSummary();
   const sort = usePokedexStore((s) => s.sort);
   const setSort = usePokedexStore((s) => s.setSort);
-  const regulationFirst = usePokedexStore((s) => s.regulationFirst);
-  const setRegulationFirst = usePokedexStore((s) => s.setRegulationFirst);
   const [sorting, setSorting] = useState(false);
   const [pendingSort, setPendingSort] = useState<PokedexSort | null>(null);
-  const format = useDashboardStore((s) => s.format);
+  const dashboardFormat = useDashboardStore((s) => s.format);
+  // "Reg. actual" always means the regulation in force, even when Novedades
+  // is pinned to an archived set.
+  const { active } = useRegulationCatalog();
+  const byRegulation = sort === "regulation";
+  const format =
+    byRegulation && active ? (active.id as typeof dashboardFormat) : dashboardFormat;
 
   const { data, isLoading, isError } = useQuery({
     queryKey: queryKeys.pokedex.search(query, type || undefined),
@@ -75,10 +80,13 @@ export function Pokedex() {
     queryKey: queryKeys.allowedSpecies(format),
     queryFn: () => ipc.getAllowedSpecies(format),
     staleTime: Infinity,
-    enabled: regulationFirst,
+    enabled: byRegulation && Boolean(active),
   });
   const allowedKeys = useMemo(
-    () => new Set((allowedSpecies.data ?? []).map(canonicalSpeciesId)),
+    () =>
+      allowedSpecies.data
+        ? new Set(allowedSpecies.data.map(canonicalSpeciesId))
+        : null,
     [allowedSpecies.data],
   );
 
@@ -166,26 +174,11 @@ export function Pokedex() {
     });
   }, [data, ability, speciesLearningMove, generation, weakAgainst, strongAgainst]);
 
-  const sorted = useMemo(() => {
-    const list = [...filtered];
-    if (sort === "alphabetical") {
-      list.sort((a, b) => a.name.localeCompare(b.name));
-    } else if (sort === "usage") {
-      list.sort((a, b) => {
-        const ua = usageMap.get(canonicalKey(a.name)) ?? -1;
-        const ub = usageMap.get(canonicalKey(b.name)) ?? -1;
-        if (ub !== ua) return ub - ua;
-        return a.name.localeCompare(b.name);
-      });
-    } else {
-      list.sort((a, b) => a.num - b.num || a.name.localeCompare(b.name));
-    }
-    // Without the allow-list yet, isAllowedName would accept everything and
-    // the partition would be a no-op, which is the right fallback.
-    return regulationFirst && allowedKeys.size > 0
-      ? eligibleFirst(list, (p) => isAllowedName(p.name, allowedKeys))
-      : list;
-  }, [filtered, sort, usageMap, regulationFirst, allowedKeys]);
+  const sorted = useMemo(
+    () => sortPokedex(filtered, sort, usageMap, allowedKeys),
+    [filtered, sort, usageMap, allowedKeys],
+  );
+  const regulationLoading = byRegulation && !allowedKeys;
 
   const grouped = useMemo(() => {
     if (sort !== "generation") return null;
@@ -347,17 +340,14 @@ export function Pokedex() {
             <SegmentedControl<PokedexSort>
               value={sort}
               onChange={changeSort}
-              options={SORTS.map((s) => ({ value: s.value, label: t(s.key) }))}
+              options={SORTS.map((s) => ({
+                value: s.value,
+                label: t(s.key, { code: active?.code ?? "" }),
+              }))}
               label={t("pokedex.sort_title")}
             />
           </div>
-          <ToggleSwitch
-            checked={regulationFirst}
-            onChange={setRegulationFirst}
-            label={t("pokedex.regulation_first")}
-            hint={t("pokedex.regulation_first_hint")}
-            className="max-w-sm"
-          />
+
         </div>
       </div>
 
@@ -411,13 +401,13 @@ export function Pokedex() {
           {t("common.error")}
         </div>
       )}
-      {data && sorted.length === 0 && (
+      {data && sorted.length === 0 && !regulationLoading && (
         <div className="card" style={{ color: "var(--text-muted)" }}>
           {t("common.empty")}
         </div>
       )}
 
-      <div className="relative" aria-busy={sorting}>
+      <div className="relative" aria-busy={sorting || regulationLoading}>
         <div
           className={cn(
             "transition-opacity duration-150",
@@ -455,7 +445,7 @@ export function Pokedex() {
           )}
         </div>
 
-        {sorting && (
+        {(sorting || regulationLoading) && (
           <div
             className="pointer-events-none absolute inset-x-0 top-8 z-10 flex justify-center"
             role="status"
