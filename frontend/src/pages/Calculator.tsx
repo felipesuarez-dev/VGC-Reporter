@@ -26,6 +26,7 @@ import { TypeBadge } from "../components/pokemon/TypeBadge";
 import { natureLabel, terrainLabel, weatherLabel } from "../lib/labels";
 import { useLocalize } from "../hooks/useTranslations";
 import { SpeedCalculator } from "../components/calc/SpeedCalculator";
+import { SurvivalHint } from "../components/calc/SurvivalHint";
 import { SegmentedControl } from "../components/ui/FormControls";
 
 const GEN = Generations.get(9);
@@ -135,15 +136,21 @@ function DamageTab() {
     navigate(location.pathname, { replace: true, state: null });
   }, [location.state, location.pathname, navigate]);
 
+  const attackerCalc = useMemo(() => buildCalcPokemon(attacker), [attacker]);
+  const calcField = useMemo(
+    () =>
+      new Field({
+        weather: (weather || undefined) as never,
+        terrain: (terrain || undefined) as never,
+      }),
+    [weather, terrain],
+  );
   const results = useMemo(() => {
     if (!attacker.species || !defender.species) return [];
-    const atk = buildCalcPokemon(attacker);
+    const atk = attackerCalc;
     const def = buildCalcPokemon(defender);
     if (!atk || !def) return [];
-    const field = new Field({
-      weather: (weather || undefined) as never,
-      terrain: (terrain || undefined) as never,
-    });
+    const field = calcField;
     return attacker.moves
       .filter((m): m is string => Boolean(m))
       .map((mv) => {
@@ -163,7 +170,7 @@ function DamageTab() {
           return { move: mv, min: 0, max: 0, minPct: "0", maxPct: "0", desc: (e as Error).message };
         }
       });
-  }, [attacker, defender, weather, terrain]);
+  }, [attacker, attackerCalc, defender, calcField]);
 
   return (
     <div className="space-y-4">
@@ -246,6 +253,22 @@ function DamageTab() {
             >
               {r.desc}
             </pre>
+            {attackerCalc && defender.species && (
+              <SurvivalHint
+                key={`${r.move}-${defender.species.name}`}
+                attacker={attackerCalc}
+                defender={{
+                  species: defender.species.name,
+                  item: defender.item,
+                  ability: defender.ability,
+                  nature: defender.nature,
+                  evs: defender.evs,
+                }}
+                move={r.move}
+                field={calcField}
+                onApply={(evs) => setDefender({ ...defender, evs })}
+              />
+            )}
           </div>
         ))}
       </div>

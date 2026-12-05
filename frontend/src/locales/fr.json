@@ -949,7 +949,11 @@
     "max": "Max",
     "field": "Terrain",
     "weather": "Météo",
-    "terrain": "Champ"
+    "terrain": "Champ",
+    "survive": "Combien pour l'encaisser ?",
+    "survive_result": "Encaisse avec {{hp}} PV + {{def}} {{stat}} ({{total}} SP)",
+    "survive_apply": "Appliquer au défenseur",
+    "survive_impossible": "Aucune répartition de SP n'encaisse ce coup dans ces conditions."
   },
   "settings": {
     "title": "Paramètres",

@@ -944,7 +944,11 @@
     "max": "Máx",
     "field": "Campo",
     "weather": "Clima",
-    "terrain": "Terreno"
+    "terrain": "Terreno",
+    "survive": "¿Cuánto para aguantarlo?",
+    "survive_result": "Aguanta con {{hp}} PS + {{def}} {{stat}} ({{total}} SP)",
+    "survive_apply": "Aplicar al defensor",
+    "survive_impossible": "Ningún reparto de SP aguanta este golpe con estas condiciones."
   },
   "settings": {
     "title": "Ajustes",

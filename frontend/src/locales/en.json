@@ -944,7 +944,11 @@
     "max": "Max",
     "field": "Field",
     "weather": "Weather",
-    "terrain": "Terrain"
+    "terrain": "Terrain",
+    "survive": "How much to survive it?",
+    "survive_result": "Survives with {{hp}} HP + {{def}} {{stat}} ({{total}} SP)",
+    "survive_apply": "Apply to defender",
+    "survive_impossible": "No SP spread survives this hit under these conditions."
   },
   "settings": {
     "title": "Settings",

@@ -949,7 +949,11 @@
     "max": "Max",
     "field": "Campo",
     "weather": "Meteo",
-    "terrain": "Terreno"
+    "terrain": "Terreno",
+    "survive": "Quanto serve per resistere?",
+    "survive_result": "Resiste con {{hp}} PS + {{def}} {{stat}} ({{total}} SP)",
+    "survive_apply": "Applica al difensore",
+    "survive_impossible": "Nessuna distribuzione di SP resiste a questo colpo in queste condizioni."
   },
   "settings": {
     "title": "Impostazioni",
