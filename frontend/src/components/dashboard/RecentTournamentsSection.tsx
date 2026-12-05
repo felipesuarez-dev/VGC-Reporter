@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
-  ChevronDown,
   ChevronRight,
   MapPin,
   Trophy,
@@ -24,6 +23,7 @@ import { CountryFilter } from "../filters/CountryFilter";
 import { useHomeCountryFilter } from "../../hooks/useHomeCountryFilter";
 import { PanelLoading } from "../ui/PanelLoading";
 import { Pagination } from "../ui/Pagination";
+import { SourceTabs } from "./SourceTabs";
 
 interface Props {
   format: Format;
@@ -122,6 +122,57 @@ function GroupFilters({
   );
 }
 
+/** Filters, rows and pager of one tab (official or community). */
+function GroupPanel({
+  search,
+  onSearch,
+  country,
+  onCountry,
+  countryOptions,
+  rows,
+  page,
+  pageCount,
+  onPage,
+}: {
+  search: string;
+  onSearch: (value: string) => void;
+  country: string[];
+  onCountry: (value: string[]) => void;
+  countryOptions: Parameters<typeof GroupFilters>[0]["countryOptions"];
+  rows: ReactNode[];
+  page: number;
+  pageCount: number;
+  onPage: (page: number) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <GroupFilters
+        search={search}
+        onSearch={onSearch}
+        country={country}
+        onCountry={onCountry}
+        countryOptions={countryOptions}
+      />
+      {rows.length > 0 ? (
+        <ul>{rows}</ul>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-xs" style={{ color: "var(--text-dim)" }}>
+            {t("common.empty")}
+          </p>
+          {country.length > 0 && (
+            <button type="button" className="btn-ghost h-7 text-[10px]" onClick={() => onCountry([])}>
+              {t("upcoming.all_countries")}
+            </button>
+          )}
+        </div>
+      )}
+      <Pagination page={page} pageCount={pageCount} onChange={onPage} />
+    </>
+  );
+}
+
 /**
  * Recent tournaments shared by the Panel and Top Teams. Official and
  * community events have independent filters and pagination; the whole row is
@@ -139,8 +190,7 @@ export function RecentTournamentsSection({
   const [communitySearch, setCommunitySearch] = useState("");
   const [officialPage, setOfficialPage] = useState(1);
   const [communityPage, setCommunityPage] = useState(1);
-  const [officialCollapsed, setOfficialCollapsed] = useState(false);
-  const [communityCollapsed, setCommunityCollapsed] = useState(false);
+  const [tab, setTab] = useState<"official" | "community">("official");
   const [community, setCommunity] = useState<ChampionsTournament | null>(null);
   const [official, setOfficial] = useState<ChampionsTournament | null>(null);
 
@@ -229,39 +279,6 @@ export function RecentTournamentsSection({
   useEffect(() => {
     setCommunityPage(1);
   }, [communitySearch, communityCountry]);
-
-  const renderGroupHeader = (
-    key: "official" | "community",
-    icon: ReactNode,
-    label: string,
-    total: number,
-    collapsed: boolean,
-    onToggle: () => void,
-  ) => (
-    <button
-      type="button"
-      className="mb-1 flex w-full items-center gap-2 text-left"
-      style={{ color: "var(--text-muted)" }}
-      title={collapsed ? t("feed.expand") : t("feed.collapse")}
-      aria-expanded={!collapsed}
-      onClick={onToggle}
-      data-recent-group={key}
-    >
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-[var(--bg-elev-strong)]">
-        {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
-      </span>
-      {icon}
-      <span
-        className="text-[11px] font-semibold uppercase tracking-wide"
-        style={{ color: "var(--text)" }}
-      >
-        {label}
-      </span>
-      <span className="text-[10px]" style={{ color: "var(--text-dim)" }}>
-        {total}
-      </span>
-    </button>
-  );
 
   const renderRow = (
     tournament: ChampionsTournament,
@@ -383,95 +400,53 @@ export function RecentTournamentsSection({
           </p>
         )}
 
-      <div className="mb-5">
-        {renderGroupHeader(
-          "official",
-          <Trophy size={12} style={{ color: "#f5c542" }} />,
-          t("dashboard.official_tournaments"),
-          filteredOfficial.length,
-          officialCollapsed,
-          () => setOfficialCollapsed((value) => !value),
-        )}
-        {!officialCollapsed && (
-          <>
-            <GroupFilters
-              search={officialSearch}
-              onSearch={setOfficialSearch}
-              country={officialCountry}
-              onCountry={setOfficialCountry}
-              countryOptions={officialCountryOptions}
-            />
-            {officialPageRows.length > 0 ? (
-              <ul>{officialPageRows.map((tournament) => renderRow(tournament, "official"))}</ul>
-            ) : (
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-xs" style={{ color: "var(--text-dim)" }}>
-                  {t("common.empty")}
-                </p>
-                {officialCountry.length > 0 && (
-                  <button
-                    type="button"
-                    className="btn-ghost h-7 text-[10px]"
-                    onClick={() => setOfficialCountry([])}
-                  >
-                    {t("upcoming.all_countries")}
-                  </button>
-                )}
-              </div>
-            )}
-            <Pagination
-              page={currentOfficialPage}
-              pageCount={officialPageCount}
-              onChange={setOfficialPage}
-            />
-          </>
-        )}
+      <div className="mb-3">
+        <SourceTabs
+          label={t("dashboard.recent_tournaments")}
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            {
+              id: "official",
+              icon: Trophy,
+              label: t("upcoming.tab_official"),
+              count: filteredOfficial.length,
+            },
+            {
+              id: "community",
+              icon: Users,
+              label: t("upcoming.tab_limitless"),
+              count: filteredCommunity.length,
+            },
+          ]}
+        />
       </div>
 
-      <div>
-        {renderGroupHeader(
-          "community",
-          <Users size={12} style={{ color: "#2b86ff" }} />,
-          t("dashboard.community_tournaments"),
-          filteredCommunity.length,
-          communityCollapsed,
-          () => setCommunityCollapsed((value) => !value),
-        )}
-        {!communityCollapsed && (
-          <>
-            <GroupFilters
-              search={communitySearch}
-              onSearch={setCommunitySearch}
-              country={communityCountry}
-              onCountry={setCommunityCountry}
-              countryOptions={communityCountryOptions}
-            />
-            {communityPageRows.length > 0 ? (
-              <ul>{communityPageRows.map((tournament) => renderRow(tournament, "community"))}</ul>
-            ) : (
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-xs" style={{ color: "var(--text-dim)" }}>
-                  {t("common.empty")}
-                </p>
-                {communityCountry.length > 0 && (
-                  <button
-                    type="button"
-                    className="btn-ghost h-7 text-[10px]"
-                    onClick={() => setCommunityCountry([])}
-                  >
-                    {t("upcoming.all_countries")}
-                  </button>
-                )}
-              </div>
-            )}
-            <Pagination
-              page={currentCommunityPage}
-              pageCount={communityPageCount}
-              onChange={setCommunityPage}
-            />
-          </>
-        )}
-      </div>
+      {tab === "official" ? (
+        <GroupPanel
+          search={officialSearch}
+          onSearch={setOfficialSearch}
+          country={officialCountry}
+          onCountry={setOfficialCountry}
+          countryOptions={officialCountryOptions}
+          rows={officialPageRows.map((tournament) => renderRow(tournament, "official"))}
+          page={currentOfficialPage}
+          pageCount={officialPageCount}
+          onPage={setOfficialPage}
+        />
+      ) : (
+        <GroupPanel
+          search={communitySearch}
+          onSearch={setCommunitySearch}
+          country={communityCountry}
+          onCountry={setCommunityCountry}
+          countryOptions={communityCountryOptions}
+          rows={communityPageRows.map((tournament) => renderRow(tournament, "community"))}
+          page={currentCommunityPage}
+          pageCount={communityPageCount}
+          onPage={setCommunityPage}
+        />
+      )}
 
       <TournamentStandingsDrawer
         tournament={community}

@@ -31,7 +31,7 @@ import { TournamentDetailModal } from "./TournamentDetailModal";
 import { TournamentTierBadge } from "./TournamentTierBadge";
 import { PanelLoading } from "../ui/PanelLoading";
 import { Pagination } from "../ui/Pagination";
-import { cn } from "../../lib/cn";
+import { SourceTabs } from "./SourceTabs";
 
 type UpcomingTab = "official" | "limitless";
 
@@ -343,63 +343,25 @@ export function UpcomingTournamentsSection({
       </p>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div
-          className="flex overflow-hidden rounded-lg border"
-          style={{ borderColor: "var(--border)" }}
-          role="tablist"
-          aria-label={t("upcoming.title")}
-        >
-          {(
-            [
-              {
-                id: "official" as const,
-                icon: BadgeCheck,
-                label: t("upcoming.tab_official"),
-                count: filteredOfficial.length,
-              },
-              {
-                id: "limitless" as const,
-                icon: Globe2,
-                label: t("upcoming.tab_limitless"),
-                count: filteredLimitless.length,
-              },
-            ] as const
-          ).map((entry) => {
-            const Icon = entry.icon;
-            const active = tab === entry.id;
-            return (
-              <button
-                key={entry.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => selectTab(entry.id)}
-                className={cn(
-                  "flex h-8 items-center gap-1.5 px-3 text-[11px] font-medium transition-colors",
-                  active
-                    ? "bg-[var(--accent-soft)] text-[var(--accent)]"
-                    : "text-[var(--text-muted)] hover:bg-[var(--bg-elev-strong)]",
-                )}
-              >
-                <Icon size={13} />
-                {entry.label}
-                <span
-                  className="rounded-full px-1.5 py-0.5 text-[9px] font-semibold"
-                  style={{
-                    backgroundColor: active
-                      ? "var(--accent)"
-                      : "var(--bg-elev-strong)",
-                    color: active
-                      ? "var(--accent-contrast, #fff)"
-                      : "var(--text-dim)",
-                  }}
-                >
-                  {entry.count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <SourceTabs
+          label={t("upcoming.title")}
+          value={tab}
+          onChange={selectTab}
+          tabs={[
+            {
+              id: "official",
+              icon: BadgeCheck,
+              label: t("upcoming.tab_official"),
+              count: filteredOfficial.length,
+            },
+            {
+              id: "limitless",
+              icon: Globe2,
+              label: t("upcoming.tab_limitless"),
+              count: filteredLimitless.length,
+            },
+          ]}
+        />
         <span className="text-[10px]" style={{ color: "var(--text-dim)" }}>
           {tab === "official"
             ? t("upcoming.tab_official_hint")

@@ -167,15 +167,20 @@ export function TournamentDetailModal({ event, onClose }: Props) {
   const details = event.details ?? official?.details ?? null;
   const latitude = event.latitude ?? official?.latitude ?? null;
   const longitude = event.longitude ?? official?.longitude ?? null;
-  const mapQuery =
-    latitude != null && longitude != null ? `${latitude},${longitude}` : address;
+  // Limitless events are played online: no venue, so no map at all.
+  const online = event.source === "limitless";
+  const mapQuery = online
+    ? null
+    : latitude != null && longitude != null
+      ? `${latitude},${longitude}`
+      : address;
   const mapUrl = mapQuery
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
         mapQuery,
       )}`
     : null;
   const mapEmbed =
-    latitude != null && longitude != null
+    !online && latitude != null && longitude != null
       ? `https://www.openstreetmap.org/export/embed.html?bbox=${
           longitude - 0.008
         },${latitude - 0.006},${longitude + 0.008},${

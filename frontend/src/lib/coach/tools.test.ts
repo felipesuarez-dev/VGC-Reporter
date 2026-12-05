@@ -16,7 +16,7 @@ function usage(species: string, pct: number, moves: string[], nature = "Adamant"
     top_teammates: [],
     top_natures: [entry(nature)],
     common_movesets: [],
-  } as PokemonUsage;
+  } as unknown as PokemonUsage;
 }
 
 const META = [
