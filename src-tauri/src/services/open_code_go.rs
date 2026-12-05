@@ -221,6 +221,12 @@ impl OpenCodeGoClient {
                     "{} rechazó la API key o la cuenta no está activa.",
                     provider.name
                 )
+            } else if text.contains("FreeUsageLimitError") {
+                // OpenCode serves its free models only inside its own client.
+                format!(
+                    "{} no permite usar sus modelos gratis desde otras apps. Elige un modelo gratis de OpenRouter o NVIDIA NIM, o activa OpenCode Go.",
+                    provider.name
+                )
             } else if status.as_u16() == 429 {
                 format!(
                     "{} está limitando las peticiones. Espera un momento y reintenta.",
@@ -439,6 +445,7 @@ pub fn parse_models(body: &Value) -> Vec<CoachModel> {
             .and_then(|i| i.get("price"))
             .and_then(Value::as_f64)
             .map(|v| v as f32);
+        let free = is_free_model(raw, id);
         out.push(CoachModel {
             id: id.to_string(),
             name: raw
@@ -454,10 +461,32 @@ pub fn parse_models(body: &Value) -> Vec<CoachModel> {
                 .and_then(Value::as_bool)
                 .unwrap_or(!efforts.is_empty()),
             efforts,
+            free,
         });
     }
     out.sort_by_key(|model| model.name.to_lowercase());
     out
+}
+
+/// Free to call: OpenCode lists a zero price per token, OpenRouter a zero
+/// `pricing` and a `:free` suffix. Providers without price data are never
+/// marked free, so the badge is only shown when the list says so.
+fn is_free_model(raw: &Value, id: &str) -> bool {
+    if id.ends_with(":free") {
+        return true;
+    }
+    let zero = |value: Option<&Value>| match value {
+        Some(Value::String(text)) => text.trim() == "0",
+        Some(value) => value.as_f64() == Some(0.0),
+        None => false,
+    };
+    let text = raw.get("cost").and_then(|cost| cost.get("text"));
+    if let Some(text) = text {
+        return zero(text.get("input").and_then(|i| i.get("price")))
+            && zero(text.get("output").and_then(|o| o.get("price")));
+    }
+    let pricing = raw.get("pricing");
+    zero(pricing.and_then(|p| p.get("prompt"))) && zero(pricing.and_then(|p| p.get("completion")))
 }
 
 fn is_non_chat(id: &str) -> bool {
@@ -505,6 +534,32 @@ fn looks_reasoning(id: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn marks_free_models_only_when_the_list_says_so() {
+        let body = serde_json::json!({ "data": [
+            { "id": "big-pickle", "type": "chat",
+              "cost": { "text": { "input": { "price": 0 }, "output": { "price": 0 } } } },
+            { "id": "claude-sonnet-4-5", "type": "chat",
+              "cost": { "text": { "input": { "price": 3 }, "output": { "price": 15 } } } },
+            { "id": "nvidia/nemotron-3.5-lightning:free",
+              "pricing": { "prompt": "0", "completion": "0" },
+              "supported_parameters": ["tools"] },
+            { "id": "openai/gpt-5", "pricing": { "prompt": "0.000002", "completion": "0.00001" },
+              "supported_parameters": ["tools"] },
+            { "id": "z-ai/glm-5.3-flash", "object": "model" }
+        ]});
+        let free: Vec<(String, bool)> = parse_models(&body)
+            .into_iter()
+            .map(|m| (m.id, m.free))
+            .collect();
+        let lookup = |id: &str| free.iter().find(|(m, _)| m == id).map(|(_, f)| *f);
+        assert_eq!(lookup("big-pickle"), Some(true));
+        assert_eq!(lookup("claude-sonnet-4-5"), Some(false));
+        assert_eq!(lookup("nvidia/nemotron-3.5-lightning:free"), Some(true));
+        assert_eq!(lookup("openai/gpt-5"), Some(false));
+        assert_eq!(lookup("z-ai/glm-5.3-flash"), Some(false));
+    }
 
     #[test]
     fn parses_models_and_keeps_only_chat_models_with_tools() {

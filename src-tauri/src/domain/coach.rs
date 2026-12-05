@@ -57,6 +57,9 @@ pub struct CoachModel {
     pub supports_reasoning: bool,
     #[serde(default)]
     pub efforts: Vec<String>,
+    /// The provider lists it at zero cost (OpenCode free, OpenRouter `:free`).
+    #[serde(default)]
+    pub free: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

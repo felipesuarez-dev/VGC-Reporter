@@ -16,6 +16,7 @@ import { useViewTabsSync } from "../../hooks/useViewTabsSync";
 import { useAutoUpdate } from "../../hooks/useAutoUpdate";
 import { useRegulationNotifications } from "../../hooks/useRegulationNotifications";
 import { useMobileDrawerAutoClose } from "../../hooks/useMobileDrawerAutoClose";
+import { useCoachToolBridge } from "../../hooks/useCoachToolBridge";
 import { NAV_GROUPS, NAV_SECTIONS } from "../../lib/navSections";
 import { PokemonDetailModal } from "../pokemon/PokemonDetailModal";
 import { UpdaterModal } from "./UpdaterModal";
@@ -44,6 +45,7 @@ export function AppShell() {
   useViewTabsSync();
   useAutoUpdate(true);
   useRegulationNotifications();
+  useCoachToolBridge();
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
   const sidebarWidthPx = useUiStore((s) => s.sidebarWidthPx);
   const setSidebarWidthPx = useUiStore((s) => s.setSidebarWidthPx);

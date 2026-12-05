@@ -873,9 +873,14 @@
       "speed_tiers": "Comparando velocidade",
       "audit_team": "Auditando o time",
       "matchup": "Calculando o matchup",
-      "update_team": "Aplicando mudanças ao time"
+      "update_team": "Aplicando mudanças ao time",
+      "counters": "Buscando counters no meta",
+      "threats": "Testando a equipe contra o meta",
+      "get_meta_trends": "Verificando tendências semanais"
     },
-    "hours_suffix": "h"
+    "hours_suffix": "h",
+    "free": "Grátis",
+    "free_hint": "Modelo grátis do provedor: tem limites de uso e pode responder mais devagar."
   },
   "docs": {
     "title": "Docs",

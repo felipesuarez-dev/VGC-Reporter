@@ -883,33 +883,50 @@ fn tools_json(mode: &str) -> Value {
         ),
         tool(
             "damage_calc",
-            "Damage calculation (frontend).",
+            "Damage roll range (% of the defender's HP), KO class (guaranteed/possible/none) and move priority at level 50 with Champions stat points.",
             json!({
-                "attacker": { "type": "object" },
-                "defender": { "type": "object" },
-                "move": { "type": "string" }
+                "attacker": member_schema(),
+                "defender": member_schema(),
+                "move": { "type": "string", "description": "English move name" }
             }),
         ),
         tool(
             "speed_tiers",
-            "Speed comparison (frontend).",
+            "Speed stat range (min, neutral max, max) of each species at level 50.",
             json!({
                 "species": { "type": "array", "items": { "type": "string" } }
             }),
         ),
         tool(
             "audit_team",
-            "Roles, weaknesses and threats (frontend).",
-            json!({
-                "team": { "type": "object" }
-            }),
+            "Roles a team covers (speed control, Fake Out, redirection, Intimidate...) and the ones it lacks.",
+            json!({ "team": team_schema() }),
         ),
         tool(
             "matchup",
-            "Matrix, plan and turn order (frontend).",
+            "Full matchup of two teams: every pairing's best damage both ways, KO class and turn order, plus the bring-4 and the two leads.",
             json!({
-                "our_team": { "type": "object" },
-                "rival_team": { "type": "object" }
+                "our_team": team_schema(),
+                "rival_team": team_schema()
+            }),
+        ),
+        tool(
+            "threats",
+            "The team against the most used Pokémon of the regulation (their most common sets): which threats hit hardest and which have no answer.",
+            json!({
+                "team": team_schema(),
+                "format": { "type": "string", "description": "Regulation id; defaults to the one in force" },
+                "top": { "type": "integer", "description": "How many meta species (default 12)" }
+            }),
+        ),
+        tool(
+            "counters",
+            "Meta Pokémon that beat a given species, ranked by damage dealt to it, damage taken and speed.",
+            json!({
+                "species": { "type": "string" },
+                "set": member_schema(),
+                "format": { "type": "string" },
+                "top": { "type": "integer", "description": "How many meta species to test (default 12)" }
             }),
         ),
     ];
@@ -944,6 +961,20 @@ fn enrich_usage(raw: Option<&str>, elapsed_ms: u64) -> Option<String> {
         value["tokens_per_second"] = json!((tps * 10.0).round() / 10.0);
     }
     Some(value.to_string())
+}
+
+fn member_schema() -> Value {
+    json!({
+        "type": "object",
+        "description": "species, item, ability, nature, moves (up to 4) and stat_points (hp/atk/def/spa/spd/spe, 0-32 each, 66 total)"
+    })
+}
+
+fn team_schema() -> Value {
+    json!({
+        "type": "object",
+        "description": "Object with a members array of team members"
+    })
 }
 
 fn tool(name: &str, description: &str, parameters: Value) -> Value {

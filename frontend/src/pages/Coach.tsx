@@ -32,56 +32,24 @@ import type {
   CoachDone,
   CoachError,
   CoachMessage,
-  CoachToolCall,
 } from "../lib/types";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { SearchSelect } from "../components/ui/SearchSelect";
 import { SegmentedControl } from "../components/ui/FormControls";
 import { TeamRoster } from "../components/coach/TeamRoster";
 import { useTeamBuilder } from "../stores/teamBuilderStore";
+import { useCoachToolStore, type ToolStep } from "../stores/coachToolStore";
 import { useUiStore } from "../stores/uiStore";
 import { useCoachHandoffStore } from "../stores/coachHandoffStore";
-import { auditTeam } from "../lib/competitive/audit";
-import { finalStat } from "../lib/competitive/stats";
 import { formatLabel } from "../lib/labels";
 import { cn } from "../lib/cn";
-import {
-  canonicalSpeciesId,
-  emptyTeamMember,
-  type Team,
-  type TeamMember,
-} from "../lib/types";
-import { evsToStatPoints } from "../lib/champions";
 import {
   formatCompactNumber,
   parseCoachMessageUsage,
 } from "../lib/coachStats";
 import { CoachUsageBars } from "../components/coach/CoachUsageBars";
 
-interface ToolStep {
-  id: string;
-  name: string;
-  label: string;
-  detail?: string;
-  status: "running" | "done" | "error";
-}
 
-const TOOL_LABELS: Record<string, string> = {
-  get_format_state: "Revisando regulación y temporada",
-  get_meta_usage: "Consultando uso y win rate",
-  get_cores: "Buscando cores del meta",
-  get_species: "Revisando la especie",
-  get_sets: "Buscando sets publicados",
-  get_top_teams: "Revisando equipos top",
-  list_teams: "Listando equipos guardados",
-  get_team: "Cargando equipo",
-  validate_team: "Validando legalidad",
-  damage_calc: "Calculando daño",
-  speed_tiers: "Comparando velocidad",
-  audit_team: "Auditando el equipo",
-  matchup: "Calculando el matchup",
-  update_team: "Aplicando cambios al equipo",
-};
 
 const EFFORT_KEYS: Record<string, string> = {
   minimal: "coach.effort_minimal",
@@ -93,20 +61,21 @@ const EFFORT_KEYS: Record<string, string> = {
 };
 
 function toolLabel(t: TFunction, name: string): string {
-  return t(`coach.tools.${name}`, {
-    defaultValue: TOOL_LABELS[name] ?? name.replaceAll("_", " "),
-  });
+  return t(`coach.tools.${name}`, { defaultValue: name.replaceAll("_", " ") });
 }
 
-function toolDetail(name: string, args: Record<string, unknown>): string | undefined {
-  if (typeof args.species === "string") return args.species;
-  if (typeof args.format === "string") return args.format;
-  if (typeof args.id === "string" || typeof args.id === "number") return String(args.id);
-  if (Array.isArray(args.species)) return args.species.join(", ");
-  if (name === "matchup" || name === "audit_team" || name === "validate_team") {
-    return "equipo";
-  }
-  return undefined;
+function FreeBadge({ label }: { label: string }) {
+  return (
+    <span
+      className="shrink-0 rounded-full px-1.5 py-px text-[9px] font-bold uppercase tracking-wide"
+      style={{
+        backgroundColor: "color-mix(in srgb, var(--success) 18%, transparent)",
+        color: "var(--success)",
+      }}
+    >
+      {label}
+    </span>
+  );
 }
 
 function effortLabel(t: (key: string) => string, value: string): string {
@@ -133,7 +102,12 @@ export function Coach() {
   const [busy, setBusy] = useState(false);
   const [streamContent, setStreamContent] = useState("");
   const [streamReasoning, setStreamReasoning] = useState("");
-  const [toolSteps, setToolSteps] = useState<ToolStep[]>([]);
+  const rawSteps = useCoachToolStore((s) => s.steps);
+  const clearToolSteps = useCoachToolStore((s) => s.clear);
+  const toolSteps = useMemo(
+    () => rawSteps.map((step) => ({ ...step, label: toolLabel(t, step.name) })),
+    [rawSteps, t],
+  );
   const [error, setError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CoachConversation | null>(null);
   const [clearOpen, setClearOpen] = useState(false);
@@ -141,7 +115,6 @@ export function Coach() {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
 
-  const toolHandlerRef = useRef<(tool: CoachToolCall) => void>(() => {});
   const handoffStartedRef = useRef(false);
   const activeIdRef = useRef<string | null>(null);
   const busyRef = useRef(false);
@@ -288,7 +261,7 @@ export function Coach() {
           setBusy(false);
           setStreamContent("");
           setStreamReasoning("");
-          setToolSteps([]);
+          clearToolSteps();
           void qc.invalidateQueries({
             queryKey: queryKeys.coach.conversation(event.payload.conversation_id),
           });
@@ -302,9 +275,6 @@ export function Coach() {
           startedAtRef.current = null;
           setBusy(false);
           setError(event.payload.message);
-        }),
-        listen<CoachToolCall>("coach:tool", (event) => {
-          toolHandlerRef.current(event.payload);
         }),
       ]);
       if (disposed) {
@@ -322,6 +292,14 @@ export function Coach() {
   }, [qc]);
 
   const selectedModel = models.data?.find((entry) => entry.id === model);
+  // Free models first, so a user without credit finds them at once.
+  const sortedModels = useMemo(
+    () =>
+      [...(models.data ?? [])].sort(
+        (a, b) => Number(b.free) - Number(a.free) || a.name.localeCompare(b.name),
+      ),
+    [models.data],
+  );
   const efforts = selectedModel?.efforts ?? [];
   const savedTeams = teams.data ?? [];
   const draftCount = draft.members.filter((member) => member.species).length;
@@ -384,7 +362,7 @@ export function Coach() {
     setBusy(true);
     setStreamContent("");
     setStreamReasoning("");
-    setToolSteps([]);
+    clearToolSteps();
     setInput("");
     let conversationId = activeId;
     if (!conversationId) {
@@ -422,154 +400,6 @@ export function Coach() {
     setBusy(false);
   };
 
-  const handleTool = async (tool: CoachToolCall) => {
-    let args: Record<string, unknown> = {};
-    try {
-      args = JSON.parse(tool.arguments || "{}") as Record<string, unknown>;
-    } catch {
-      args = {};
-    }
-    const step: ToolStep = {
-      id: tool.id,
-      name: tool.name,
-      label: toolLabel(t, tool.name),
-      detail: toolDetail(tool.name, args),
-      status: "running",
-    };
-    setToolSteps((current) => [
-      ...current.filter((entry) => entry.id !== tool.id),
-      step,
-    ]);
-
-    let result: unknown = { error: `La herramienta ${tool.name} no está disponible.` };
-    try {
-      if (tool.name === "update_team") {
-        const raw = (
-          args.team && typeof args.team === "object" ? args.team : args
-        ) as Record<string, unknown>;
-        const current = useTeamBuilder.getState().team;
-        const rawMembers = Array.isArray(raw.members) ? raw.members : [];
-        const members: TeamMember[] = Array.from({ length: 6 }, (_, index) => {
-          const entry = rawMembers[index];
-          if (!entry || typeof entry !== "object") {
-            return current.members[index] ?? emptyTeamMember();
-          }
-          const member = entry as Record<string, unknown>;
-          const species =
-            typeof member.species === "string" ? member.species : "";
-          const base = emptyTeamMember(species);
-          const evs =
-            member.evs && typeof member.evs === "object"
-              ? ({ ...base.evs, ...(member.evs as TeamMember["evs"]) })
-              : base.evs;
-          const statPoints =
-            member.stat_points && typeof member.stat_points === "object"
-              ? ({
-                  ...base.stat_points,
-                  ...(member.stat_points as TeamMember["stat_points"]),
-                })
-              : evsToStatPoints(evs);
-          return {
-            ...base,
-            species,
-            item: typeof member.item === "string" ? member.item : null,
-            ability:
-              typeof member.ability === "string" ? member.ability : null,
-            nature:
-              typeof member.nature === "string"
-                ? (member.nature as TeamMember["nature"])
-                : null,
-            moves: Array.isArray(member.moves)
-              ? member.moves.filter(
-                  (move): move is string => typeof move === "string",
-                ).slice(0, 4)
-              : [],
-            evs,
-            stat_points: statPoints,
-            level: 50,
-          };
-        });
-        const requestedFormat =
-          typeof raw.format === "string" &&
-          raw.format.startsWith("regulation-")
-            ? (raw.format as Team["format"])
-            : current.format;
-        const nextTeam: Team = {
-          ...current,
-          name:
-            typeof raw.name === "string" && raw.name.trim()
-              ? raw.name.trim()
-              : current.name,
-          format: requestedFormat,
-          build_mode: "champions",
-          members,
-        };
-        useTeamBuilder.getState().setTeam(nextTeam);
-        setSelectedTeamId("draft");
-        const violations = await ipc
-          .validateTeam(nextTeam, nextTeam.format)
-          .catch(() => []);
-        result = {
-          ok: true,
-          applied: true,
-          name: nextTeam.name,
-          members: members.filter((member) => member.species).length,
-          violations,
-        };
-      } else if (tool.name === "speed_tiers") {
-        const species: string[] = Array.isArray(args.species)
-          ? (args.species as string[])
-          : [];
-        const list = species.map((name) => {
-          const mon = pokedex.data?.find(
-            (candidate) =>
-              candidate.id === canonicalSpeciesId(name) ||
-              candidate.name === name,
-          );
-          return mon
-            ? {
-                species: mon.name,
-                base: mon.base_stats.spe,
-                max: finalStat("spe", mon.base_stats.spe, 32, "Timid"),
-                min: finalStat("spe", mon.base_stats.spe, 0, "Brave"),
-              }
-            : { species: name, error: "not found" };
-        });
-        result = { tiers: list };
-      } else if (tool.name === "audit_team") {
-        const team = args.team as { members?: unknown } | undefined;
-        const members = Array.isArray(team?.members) ? team.members : [];
-        result = auditTeam(members);
-      } else if (tool.name === "damage_calc" || tool.name === "matchup") {
-        result = {
-          error:
-            "Para daño y matchup abre la Calculadora o el Laboratorio; allí se ejecutan con @smogon/calc.",
-        };
-      }
-    } catch (e) {
-      result = { error: (e as Error).message };
-    }
-
-    try {
-      await ipc.coachToolResult(tool.id, result);
-      setToolSteps((current) =>
-        current.map((entry) =>
-          entry.id === tool.id ? { ...entry, status: "done" } : entry,
-        ),
-      );
-    } catch (e) {
-      setToolSteps((current) =>
-        current.map((entry) =>
-          entry.id === tool.id ? { ...entry, status: "error" } : entry,
-        ),
-      );
-      setError((e as Error).message);
-    }
-  };
-
-  toolHandlerRef.current = (tool) => {
-    void handleTool(tool);
-  };
 
   const messages = detail.data?.messages ?? [];
   const selectedConversation = (conversations.data ?? []).find(
@@ -645,7 +475,7 @@ export function Coach() {
               {models.data && models.data.length > 0 ? (
                 <SearchSelect
                   value={selectedModel ?? null}
-                  options={models.data}
+                  options={sortedModels}
                   onChange={(entry) => {
                     if (!entry) return;
                     const nextEffort = entry.efforts.includes(effort ?? "")
@@ -655,6 +485,12 @@ export function Coach() {
                   }}
                   getOptionLabel={(entry) => entry.name}
                   getOptionKey={(entry) => entry.id}
+                  renderOption={(entry) => (
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate">{entry.name}</span>
+                      {entry.free && <FreeBadge label={t("coach.free")} />}
+                    </span>
+                  )}
                   allowClear={false}
                   triggerClassName="h-9"
                 />
@@ -669,8 +505,9 @@ export function Coach() {
                   }}
                 />
               )}
-              <p className="mt-1 text-[9px]" style={{ color: "var(--text-dim)" }}>
-                {t("coach.model_hint")}
+              <p className="mt-1 flex items-center gap-1.5 text-[9px]" style={{ color: "var(--text-dim)" }}>
+                {selectedModel?.free && <FreeBadge label={t("coach.free")} />}
+                <span>{selectedModel?.free ? t("coach.free_hint") : t("coach.model_hint")}</span>
               </p>
             </div>
             <div className="min-w-0">
@@ -1234,7 +1071,7 @@ function ThinkingPanel({
 }: {
   reasoning: string;
   content: string;
-  steps: ToolStep[];
+  steps: (ToolStep & { label: string })[];
   startedAt: number | null;
   modelName: string;
   effort: string | null;

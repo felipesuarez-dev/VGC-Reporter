@@ -332,7 +332,9 @@ pub fn active(settings: &SettingsRepo) -> Result<ProviderConfig, AppError> {
 fn env_aliases(provider_id: &str) -> &'static [&'static str] {
     match provider_id {
         "openrouter" => &["OPEN_ROUTER", "OPENROUTER_KEY"],
-        "nvidia" => &["NVIDIA_NIM_API_KEY", "NGC_API_KEY", "NVIDIA_KEY"],
+        "nvidia" => &["NVIDIA", "NVIDIA_NIM_API_KEY", "NGC_API_KEY", "NVIDIA_KEY"],
+        // One OpenCode account key works on Zen and Go.
+        "opencode" => &["OPENCODE", "OPENCODE_GO"],
         "google" => &["GOOGLE_API_KEY"],
         "anthropic" => &["CLAUDE_API_KEY"],
         _ => &[],
@@ -396,6 +398,8 @@ mod tests {
             vec!["OPENROUTER_API_KEY", "OPEN_ROUTER", "OPENROUTER_KEY"]
         );
         assert_eq!(env_names("nvidia")[0], "NVIDIA_API_KEY");
+        assert!(env_names("nvidia").contains(&"NVIDIA"));
+        assert!(env_names("opencode").contains(&"OPENCODE_GO"));
         assert!(env_names("custom").is_empty());
         assert!(env_names("missing").is_empty());
     }

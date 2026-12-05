@@ -77,7 +77,11 @@ export type CoachError = { conversation_id: string, message: string, };
 
 export type CoachMessage = { id: bigint, conversation_id: string, role: string, content: string, reasoning: string | null, tool_calls_json: string | null, tool_call_id: string | null, name: string | null, usage_json: string | null, created_at: string, };
 
-export type CoachModel = { id: string, name: string, context: number | null, cost: number | null, supports_tools: boolean, supports_reasoning: boolean, efforts: Array<string>, };
+export type CoachModel = { id: string, name: string, context: number | null, cost: number | null, supports_tools: boolean, supports_reasoning: boolean, efforts: Array<string>, 
+/**
+ * The provider lists it at zero cost (OpenCode free, OpenRouter `:free`).
+ */
+free: boolean, };
 
 export type CoachProviderInfo = { id: string, name: string, base_url: string, models_url: string, usage_url: string | null, custom: boolean, connected: boolean, };
 
