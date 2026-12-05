@@ -71,6 +71,7 @@ foreach ($Key in "ANDROID_KEYSTORE", "ANDROID_KEY_ALIAS", "ANDROID_KEYSTORE_PASS
 }
 Need $AndroidCfg["ANDROID_KEYSTORE"] "el keystore Android"
 
+$BuildStarted = Get-Date
 $Assets = Join-Path $env:TEMP "vgc-release-$Tag"
 if (Test-Path $Assets) { Remove-Item -Recurse -Force $Assets }
 New-Item -ItemType Directory -Force -Path $Assets | Out-Null
@@ -78,19 +79,47 @@ New-Item -ItemType Directory -Force -Path $Assets | Out-Null
 if (-not $SkipBuild) {
     Write-Step "Instalando dependencias"
     bun install --frozen-lockfile
+    if ($LASTEXITCODE -ne 0) { throw "bun install fallo" }
 
     Write-Step "Compilando frontend"
     bun run --cwd frontend build
+    if ($LASTEXITCODE -ne 0) { throw "el build del frontend fallo" }
 
     Write-Step "Compilando MSI"
     bun run tauri:build -- --bundles msi
+    if ($LASTEXITCODE -ne 0) { throw "tauri build (MSI) fallo" }
 
     if (-not $SkipAndroid) {
         Write-Step "Compilando APK Android"
-        bun x tauri android build --apk
+        bun x tauri android build --apk --target aarch64
+        if ($LASTEXITCODE -ne 0) {
+            # Sin Modo de desarrollador, Windows no deja a Tauri crear el
+            # symlink de la .so en jniLibs, aunque la .so ya compilo. Se copia
+            # y se empaqueta con Gradle sin volver a compilar Rust (receta de
+            # AGENTS.md). En v0.8.0 este fallo pasaba en silencio y se subio
+            # el APK de la version anterior.
+            $So = "src-tauri\target\aarch64-linux-android\release\libvgc_reporter_lib.so"
+            Need $So "la libreria nativa Android"
+            if ((Get-Item $So).LastWriteTime -lt $BuildStarted) { throw "tauri android build fallo antes de compilar la libreria nativa" }
+            Write-Step "Symlink no permitido: empaquetando con Gradle"
+            $JniDir = "src-tauri\gen\android\app\src\main\jniLibs\arm64-v8a"
+            New-Item -ItemType Directory -Force -Path $JniDir | Out-Null
+            Copy-Item $So (Join-Path $JniDir "libvgc_reporter_lib.so") -Force
+            Push-Location "src-tauri\gen\android"
+            try {
+                .\gradlew.bat assembleUniversalRelease -PabiList=arm64-v8a -ParchList=arm64 -PtargetList=aarch64 -x rustBuildArm64Release -x rustBuildUniversalRelease --console=plain
+                if ($LASTEXITCODE -ne 0) { throw "gradle assembleUniversalRelease fallo" }
+            }
+            finally {
+                Pop-Location
+            }
+        }
 
         $Unsigned = "src-tauri\gen\android\app\build\outputs\apk\universal\release\app-universal-release-unsigned.apk"
         Need $Unsigned "el APK sin firmar"
+        if ((Get-Item $Unsigned).LastWriteTime -lt $BuildStarted) {
+            throw "El APK sin firmar es anterior a este build: es de otra version"
+        }
         $Apk = Join-Path $Assets "VGC.Reporter_${Tag}_android.apk"
 
         Write-Step "Firmando APK"
@@ -134,6 +163,11 @@ if (-not $Msis) {
         Select-Object -First 2
 }
 if (-not $Msis) { throw "No encuentro ningun MSI en $MsiDir" }
+if (-not $SkipBuild) {
+    foreach ($Msi in $Msis) {
+        if ($Msi.LastWriteTime -lt $BuildStarted) { throw "$($Msi.Name) es anterior a este build" }
+    }
+}
 
 foreach ($Msi in $Msis) {
     $Name = $Msi.Name -replace ' ', '.'

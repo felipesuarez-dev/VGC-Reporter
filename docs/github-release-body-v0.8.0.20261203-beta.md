@@ -37,8 +37,15 @@
 
 ## Descarga
 
-- `VGC.Reporter_0.8.0_x64_en-US.msi`
-- `VGC.Reporter_0.8.0_x64_es-ES.msi`
-- `VGC.Reporter_v0.8.0.20261203-beta_android.apk`
+- Windows 10/11 (en-US): `VGC.Reporter_0.8.0_x64_en-US.msi`
+- Windows 10/11 (es-ES): `VGC.Reporter_0.8.0_x64_es-ES.msi`
+- Android 7+ (arm64): `VGC.Reporter_v0.8.0.20261203-beta_android.apk`
+- Updater: `latest.json`
 
-Los hashes SHA-256 van al final de este mismo release.
+### SHA-256
+
+- MSI en-US: `502cb9755bf33787d1b1d1d44e019f5e8f938f5d04c350e7fcd5e14d56b7f4e4`
+- MSI es-ES: `818d2eaa00060ffb62953298da7a89393001e9b665db24fdb27a0417e5adc8ce`
+- APK arm64: `d88513dff6097797b075cd235fca0a66f7540e5e3ecdaf0f826b482d832e34f2`
+
+> Beta sin firma Authenticode en Windows. SmartScreen → Más información → Ejecutar de todas formas.
