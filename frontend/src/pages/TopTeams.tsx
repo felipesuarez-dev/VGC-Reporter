@@ -16,6 +16,9 @@ import { PokemonMultiSelect } from "../components/filters/PokemonMultiSelect";
 import { SearchTextInput } from "../components/filters/SearchTextInput";
 import { CountryFilter } from "../components/filters/CountryFilter";
 import { SourcesChip } from "../components/layout/SourcesChip";
+import { ToggleSwitch } from "../components/ui/FormControls";
+import { useOwnedSpecies } from "../hooks/useOwnedSpecies";
+import { canBuild } from "../lib/collection";
 import { SearchSelect } from "../components/ui/SearchSelect";
 import { openExternal } from "../lib/openExternal";
 import { defaultRangeFor } from "../lib/regulations";
@@ -88,6 +91,8 @@ export function TopTeams() {
   const qc = useQueryClient();
   const [selectedTeam, setSelectedTeam] = useState<TopTeam | null>(null);
   const [speciesFilter, setSpeciesFilter] = useState<string[]>([]);
+  const { owned } = useOwnedSpecies();
+  const [onlyBuildable, setOnlyBuildable] = useState(false);
   const [teamSearch, setTeamSearch] = useState("");
   const [displayLimit, setDisplayLimit] = useState<DisplayLimit>(20);
   const [fetchLimit, setFetchLimit] = useState<number>(TOP_TEAMS_DEFAULT_FETCH);
@@ -228,6 +233,7 @@ export function TopTeams() {
     ]),
   );
   const filteredTeams = teams.filter((tt) => {
+    if (onlyBuildable && !canBuild(tt.members.map((m) => m.species), owned)) return false;
     if (speciesFilter.length > 0) {
       const memberIds = new Set(tt.members.map((m) => canonical(m.species)));
       if (!speciesFilter.every((id) => memberIds.has(id))) return false;
@@ -532,10 +538,17 @@ export function TopTeams() {
               onChange={setSpeciesFilter}
             />
           </div>
+          <ToggleSwitch
+            checked={onlyBuildable}
+            onChange={setOnlyBuildable}
+            disabled={owned.size === 0}
+            label={t("collection.only_buildable", { count: owned.size })}
+            hint={owned.size === 0 ? t("collection.empty_hint") : t("collection.only_buildable_hint")}
+          />
         </div>
       )}
 
-      {speciesFilter.length > 0 && filteredTeams.length === 0 && (
+      {(speciesFilter.length > 0 || onlyBuildable) && filteredTeams.length === 0 && (
         <div className="card" style={{ color: "var(--text-muted)" }}>
           {t("top_teams.filter_no_matches")}
         </div>

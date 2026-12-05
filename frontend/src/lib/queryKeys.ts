@@ -94,6 +94,7 @@ export const queryKeys = {
   officialStream: ["regulations", "official-stream"] as const,
   liveStreams: ["regulations", "live-streams"] as const,
   settings: ["settings"] as const,
+  ownedSpecies: ["settings", "owned-species"] as const,
   coach: {
     status: ["coach", "status"] as const,
     models: ["coach", "models"] as const,

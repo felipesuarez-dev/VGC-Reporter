@@ -1167,7 +1167,9 @@
     "content_width_full": "Pleine largeur",
     "content_width_preview": "Aperçu. « Pleine largeur » supprime les marges latérales ; Docs garde sa propre mise en page.",
     "auto_country_filter": "Filtrer automatiquement par mon pays",
-    "auto_country_filter_hint": "Top équipes, tournois à venir et récents et classements s'ouvrent filtrés sur votre pays. Désactivé, ils affichent tous les pays."
+    "auto_country_filter_hint": "Top équipes, tournois à venir et récents et classements s'ouvrent filtrés sur votre pays. Désactivé, ils affichent tous les pays.",
+    "sync_setting_owned": "Ma boîte",
+    "sync_setting_owned_hint": "Les Pokémon que tu as marqués comme possédés."
   },
   "about": {
     "title": "À propos",
@@ -1790,5 +1792,13 @@
     "test_title": "VGC Reporter",
     "test_body": "Les notifications fonctionnent.",
     "test_sent": "Notification de test envoyée."
+  },
+  "collection": {
+    "add": "Ajouter à ma boîte",
+    "owned": "Dans ma boîte",
+    "toggle_hint": "Marque les Pokémon que tu possèdes pour filtrer les équipes que tu peux monter.",
+    "only_buildable": "Seulement ce que je peux monter ({{count}} dans ma boîte)",
+    "only_buildable_hint": "Équipes dont les six Pokémon sont dans ta boîte. Une Méga compte si tu as sa forme de base.",
+    "empty_hint": "Marque des Pokémon « Dans ma boîte » depuis leur fiche du Pokédex."
   }
 }

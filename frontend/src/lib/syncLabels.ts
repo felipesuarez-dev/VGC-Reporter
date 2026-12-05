@@ -49,6 +49,11 @@ export function settingDisplay(
         label: t("settings.sync_setting_country"),
         hint: t("settings.sync_setting_country_hint"),
       };
+    case "owned_species":
+      return {
+        label: t("settings.sync_setting_owned"),
+        hint: t("settings.sync_setting_owned_hint"),
+      };
     case "live_stream_urls":
       return {
         label: t("settings.sync_setting_streams"),

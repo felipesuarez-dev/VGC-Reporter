@@ -1162,7 +1162,9 @@
     "content_width_full": "Full width",
     "content_width_preview": "Preview. “Full width” removes the side gutters; Docs keeps its own layout.",
     "auto_country_filter": "Filter by my country automatically",
-    "auto_country_filter_hint": "Top teams, upcoming and recent tournaments and standings open filtered by your local country. When off, they show every country."
+    "auto_country_filter_hint": "Top teams, upcoming and recent tournaments and standings open filtered by your local country. When off, they show every country.",
+    "sync_setting_owned": "My box",
+    "sync_setting_owned_hint": "The Pokémon you marked as owned."
   },
   "about": {
     "title": "About",
@@ -1785,5 +1787,13 @@
     "test_title": "VGC Reporter",
     "test_body": "Notifications are working.",
     "test_sent": "Test notification sent."
+  },
+  "collection": {
+    "add": "Add to my box",
+    "owned": "In my box",
+    "toggle_hint": "Mark the Pokémon you own to filter the teams you can build.",
+    "only_buildable": "Only teams I can build ({{count}} in my box)",
+    "only_buildable_hint": "Teams whose six Pokémon are all in your box. A Mega counts if you own its base form.",
+    "empty_hint": "Mark Pokémon as “In my box” from their Pokédex page."
   }
 }

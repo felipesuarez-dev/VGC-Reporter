@@ -1167,7 +1167,9 @@
     "content_width_full": "Tutta la larghezza",
     "content_width_preview": "Anteprima. “Tutta la larghezza” rimuove i margini laterali; Docs mantiene il proprio layout.",
     "auto_country_filter": "Filtra automaticamente per il mio paese",
-    "auto_country_filter_hint": "Top team, tornei in arrivo e recenti e classifiche si aprono filtrati per il tuo paese. Se disattivato, mostrano tutti i paesi."
+    "auto_country_filter_hint": "Top team, tornei in arrivo e recenti e classifiche si aprono filtrati per il tuo paese. Se disattivato, mostrano tutti i paesi.",
+    "sync_setting_owned": "Il mio box",
+    "sync_setting_owned_hint": "I Pokémon che hai segnato come tuoi."
   },
   "about": {
     "title": "Info",
@@ -1790,5 +1792,13 @@
     "test_title": "VGC Reporter",
     "test_body": "Le notifiche funzionano.",
     "test_sent": "Notifica di prova inviata."
+  },
+  "collection": {
+    "add": "Aggiungi al mio box",
+    "owned": "Nel mio box",
+    "toggle_hint": "Segna i Pokémon che possiedi per filtrare le squadre che puoi costruire.",
+    "only_buildable": "Solo quelle che posso costruire ({{count}} nel box)",
+    "only_buildable_hint": "Squadre con tutti e sei i Pokémon nel tuo box. Una Mega conta se hai la forma base.",
+    "empty_hint": "Segna i Pokémon come «Nel mio box» dalla loro scheda nel Pokédex."
   }
 }

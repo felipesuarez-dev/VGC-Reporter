@@ -1162,7 +1162,9 @@
     "content_width_full": "Todo el ancho",
     "content_width_preview": "Vista previa. “Todo el ancho” elimina los bordes laterales; Docs mantiene su propio diseño.",
     "auto_country_filter": "Filtrar por mi país automáticamente",
-    "auto_country_filter_hint": "Top equipos, torneos próximos y recientes y clasificaciones abren filtrados por tu país local. Desactivado, muestran todos los países."
+    "auto_country_filter_hint": "Top equipos, torneos próximos y recientes y clasificaciones abren filtrados por tu país local. Desactivado, muestran todos los países.",
+    "sync_setting_owned": "Mi caja",
+    "sync_setting_owned_hint": "Los Pokémon que marcaste como tuyos."
   },
   "about": {
     "title": "Acerca de",
@@ -1785,5 +1787,13 @@
     "test_title": "VGC Reporter",
     "test_body": "Las notificaciones funcionan.",
     "test_sent": "Notificación de prueba enviada."
+  },
+  "collection": {
+    "add": "Añadir a mi caja",
+    "owned": "En mi caja",
+    "toggle_hint": "Marca los Pokémon que tienes para filtrar los equipos que puedes armar.",
+    "only_buildable": "Solo los que puedo armar ({{count}} en mi caja)",
+    "only_buildable_hint": "Equipos cuyos seis Pokémon están en tu caja. Una Mega cuenta si tienes su forma base.",
+    "empty_hint": "Marca Pokémon como «En mi caja» desde su ficha en la Pokédex."
   }
 }

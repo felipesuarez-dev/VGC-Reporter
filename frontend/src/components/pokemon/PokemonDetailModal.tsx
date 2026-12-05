@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Package, PackageCheck } from "lucide-react";
+import { useOwnedSpecies } from "../../hooks/useOwnedSpecies";
+import { isOwned } from "../../lib/collection";
 import { useNavigate } from "react-router-dom";
 import { ArrowDown, ArrowUp, BarChart3, Calculator, Shield, Swords, X } from "lucide-react";
 import { useModalBack } from "../../hooks/useModalBack";
@@ -323,6 +326,7 @@ function ModalBody({
             >
               #{pokemon.num.toString().padStart(4, "0")}
             </span>
+            <OwnedToggle species={pokemon.name} />
             {myUsage && (
               <span
                 className="rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums"
@@ -890,5 +894,29 @@ function TeammatesList({
         </ul>
       )}
     </section>
+  );
+}
+
+/** "Mi caja": mark the species as owned to filter teams you can build. */
+function OwnedToggle({ species }: { species: string }) {
+  const { t } = useTranslation();
+  const { owned, toggle } = useOwnedSpecies();
+  const has = isOwned(species, owned);
+  return (
+    <button
+      type="button"
+      onClick={() => toggle(species)}
+      aria-pressed={has}
+      title={t("collection.toggle_hint")}
+      className="inline-flex items-center gap-1 self-center rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors"
+      style={{
+        borderColor: has ? "var(--success)" : "var(--border)",
+        color: has ? "var(--success)" : "var(--text-muted)",
+        backgroundColor: has ? "color-mix(in srgb, var(--success) 12%, transparent)" : "transparent",
+      }}
+    >
+      {has ? <PackageCheck size={12} /> : <Package size={12} />}
+      {has ? t("collection.owned") : t("collection.add")}
+    </button>
   );
 }

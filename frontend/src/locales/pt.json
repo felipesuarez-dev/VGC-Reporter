@@ -1167,7 +1167,9 @@
     "content_width_full": "Largura total",
     "content_width_preview": "Prévia. “Largura total” remove as margens laterais; Docs mantém o próprio layout.",
     "auto_country_filter": "Filtrar automaticamente pelo meu país",
-    "auto_country_filter_hint": "Top equipes, torneios próximos e recentes e classificações abrem filtrados pelo seu país. Desativado, mostram todos os países."
+    "auto_country_filter_hint": "Top equipes, torneios próximos e recentes e classificações abrem filtrados pelo seu país. Desativado, mostram todos os países.",
+    "sync_setting_owned": "Minha caixa",
+    "sync_setting_owned_hint": "Os Pokémon que você marcou como seus."
   },
   "about": {
     "title": "Sobre",
@@ -1790,5 +1792,13 @@
     "test_title": "VGC Reporter",
     "test_body": "As notificações funcionam.",
     "test_sent": "Notificação de teste enviada."
+  },
+  "collection": {
+    "add": "Adicionar à minha caixa",
+    "owned": "Na minha caixa",
+    "toggle_hint": "Marque os Pokémon que você tem para filtrar as equipes que pode montar.",
+    "only_buildable": "Só as que posso montar ({{count}} na caixa)",
+    "only_buildable_hint": "Equipes com os seis Pokémon na sua caixa. Uma Mega conta se você tem a forma base.",
+    "empty_hint": "Marque Pokémon como «Na minha caixa» pela ficha na Pokédex."
   }
 }

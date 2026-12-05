@@ -15,6 +15,7 @@ const SETTINGS_WHITELIST: &[&str] = &[
     "language",
     "timezone",
     "home_country",
+    "owned_species",
     "live_stream_urls",
     "official_stream_url",
     "labmaus_name::regulation-m-a",
