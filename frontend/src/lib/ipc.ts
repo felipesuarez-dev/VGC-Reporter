@@ -141,6 +141,8 @@ export const ipc = {
       mode: mode ?? "plan",
     }),
   coachAbort: (id: string) => call<void>("coach_abort", { id }),
+  coachTruncate: (id: string, messageId: number) =>
+    call<void>("coach_truncate", { id, messageId }),
   coachToolResult: (callId: string, result: unknown) =>
     call<void>("coach_tool_result", { callId, result }),
   openLogsFolder: () => call<void>("open_logs_folder"),

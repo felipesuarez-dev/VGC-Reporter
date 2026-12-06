@@ -887,7 +887,15 @@
     "free": "Gratuit",
     "free_hint": "Modèle gratuit du fournisseur : il a des limites d'usage et peut répondre plus lentement.",
     "providers_connected": "Connectés",
-    "providers_other": "Non connectés"
+    "providers_other": "Non connectés",
+    "editing_hint": "Modification d'un message : l'envoi le remplace avec tout ce qui a suivi.",
+    "edit_message": "Modifier",
+    "tools_used": "{{count}} outils",
+    "open_builder_short": "Constructeur",
+    "leave_title": "Le Coach travaille encore",
+    "leave_body": "Partir maintenant arrête la réponse en cours. Ce qui a déjà été appliqué à l'équipe en construction est conservé.",
+    "leave_confirm": "Arrêter et partir",
+    "save_failed": "Impossible d'enregistrer l'équipe : {{reason}}. Demande au Coach en mode Exécuter de corriger."
   },
   "docs": {
     "title": "Docs",

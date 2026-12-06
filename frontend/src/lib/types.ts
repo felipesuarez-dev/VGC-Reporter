@@ -25,6 +25,7 @@ export type {
   CoachModel,
   CoachProviderInfo,
   CoachStatus,
+  CoachStep,
   CoachToolCall,
   DecklistPokemon,
   EntityDescriptions,

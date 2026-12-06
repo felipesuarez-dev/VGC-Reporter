@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useBlocker, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { listen } from "@tauri-apps/api/event";
 import ReactMarkdown from "react-markdown";
@@ -10,9 +10,12 @@ import {
   AlertTriangle,
   Bot,
   Check,
+  ArrowUpRight,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Copy,
+  Pencil,
   History,
   Loader2,
   Plus,
@@ -39,6 +42,7 @@ import { SegmentedControl } from "../components/ui/FormControls";
 import { TeamRoster } from "../components/coach/TeamRoster";
 import { useTeamBuilder } from "../stores/teamBuilderStore";
 import { useCoachToolStore, type ToolStep } from "../stores/coachToolStore";
+import { turnToolsBefore, type TurnTool } from "../lib/coach/turnTools";
 import { useUiStore } from "../stores/uiStore";
 import { useCoachHandoffStore } from "../stores/coachHandoffStore";
 import { formatLabel } from "../lib/labels";
@@ -95,6 +99,9 @@ export function Coach() {
   const consumeHandoff = useCoachHandoffStore((s) => s.consume);
 
   const [activeId, setActiveId] = useState<string | null>(null);
+  /** User message being edited: sending replaces it and what followed. */
+  const [editing, setEditing] = useState<CoachMessage | null>(null);
+  const [teamCollapsed, setTeamCollapsed] = useState(false);
   const [input, setInput] = useState("");
   const [selectedTeamId, setSelectedTeamId] = useState<string>("draft");
   const [model, setModel] = useState("");
@@ -169,6 +176,12 @@ export function Coach() {
   useEffect(() => {
     busyRef.current = busy;
   }, [busy]);
+
+  // Leaving mid-answer stops it; ask first instead of cutting it silently.
+  const leaveBlocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      busy && currentLocation.pathname !== nextLocation.pathname,
+  );
 
   useEffect(() => {
     const element = chatScrollRef.current;
@@ -356,6 +369,7 @@ export function Coach() {
       return;
     }
     const content = input.trim();
+    const edited = editing;
     setError(null);
     busyRef.current = true;
     startedAtRef.current = Date.now();
@@ -375,6 +389,10 @@ export function Coach() {
     }
     try {
       if (sendModel !== model) setModel(sendModel);
+      if (edited && conversationId === edited.conversation_id) {
+        await ipc.coachTruncate(conversationId, Number(edited.id));
+        setEditing(null);
+      }
       await ipc.coachSend(
         conversationId,
         content,
@@ -814,7 +832,7 @@ export function Coach() {
                 </div>
               </div>
             )}
-            {messages.map((message) =>
+            {messages.map((message, index) =>
               message.role === "tool" ? (
                 <ToolResultMessage key={message.id} message={message} />
               ) : (
@@ -825,6 +843,15 @@ export function Coach() {
                     selectedConversation?.model ??
                     selectedModel?.name ??
                     model
+                  }
+                  turnTools={turnToolsBefore(messages, index)}
+                  onEdit={
+                    message.role === "user" && !busy
+                      ? () => {
+                          setEditing(message);
+                          setInput(message.content);
+                        }
+                      : undefined
                   }
                 />
               ),
@@ -843,6 +870,25 @@ export function Coach() {
           </div>
 
           <div className="border-t p-3" style={{ borderColor: "var(--border)" }}>
+            {editing && (
+              <div
+                className="mb-2 flex items-center gap-2 rounded-md border px-2 py-1 text-[10px]"
+                style={{ borderColor: "var(--accent)", color: "var(--accent)" }}
+              >
+                <Pencil size={11} />
+                <span className="min-w-0 flex-1 truncate">{t("coach.editing_hint")}</span>
+                <button
+                  type="button"
+                  className="font-semibold hover:underline"
+                  onClick={() => {
+                    setEditing(null);
+                    setInput("");
+                  }}
+                >
+                  {t("common.cancel")}
+                </button>
+              </div>
+            )}
             <div className="flex items-end gap-2">
               <textarea
                 className="input min-h-[2.8rem] flex-1 resize-none text-sm"
@@ -900,19 +946,32 @@ export function Coach() {
                 </span>
                 <button
                   type="button"
-                  className="p-1"
+                  className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[9px] font-semibold hover:bg-[var(--bg-elev-strong)]"
                   title={t("coach.open_builder")}
-                  aria-label={t("coach.open_builder")}
-                  style={{ color: "var(--text-dim)" }}
+                  style={{ color: "var(--accent)" }}
                   onClick={() => {
                     useTeamBuilder.getState().setPendingImport(draft);
                     navigate("/team-builder");
                   }}
                 >
-                  <ChevronRight size={13} />
+                  {t("coach.open_builder_short")}
+                  <ArrowUpRight size={11} />
+                </button>
+                <button
+                  type="button"
+                  className="p-1"
+                  title={teamCollapsed ? t("feed.expand") : t("feed.collapse")}
+                  aria-label={teamCollapsed ? t("feed.expand") : t("feed.collapse")}
+                  aria-expanded={!teamCollapsed}
+                  style={{ color: "var(--text-dim)" }}
+                  onClick={() => setTeamCollapsed((value) => !value)}
+                >
+                  {teamCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
                 </button>
               </div>
             </div>
+            {!teamCollapsed && (
+              <>
             <SearchSelect
               value={selectedTeamOption}
               options={teamOptions}
@@ -969,7 +1028,9 @@ export function Coach() {
                       void qc.invalidateQueries({ queryKey: queryKeys.teams.list });
                       setSelectedTeamId(String(savedId));
                     })
-                    .catch((e) => setError((e as Error).message))
+                    .catch((e) =>
+                      setError(t("coach.save_failed", { reason: (e as Error).message })),
+                    )
                 }
               >
                 <Save size={12} className="mr-1 shrink-0" />
@@ -985,6 +1046,8 @@ export function Coach() {
                 <span className="truncate">{t("coach.clear_team")}</span>
               </button>
             </div>
+              </>
+            )}
           </section>
 
           <section className="card shrink-0 space-y-2 p-3">
@@ -1022,6 +1085,17 @@ export function Coach() {
         </aside>
       </div>
 
+      <ConfirmDialog
+        open={leaveBlocker.state === "blocked"}
+        title={t("coach.leave_title")}
+        body={t("coach.leave_body")}
+        confirmLabel={t("coach.leave_confirm")}
+        onCancel={() => leaveBlocker.reset?.()}
+        danger
+        onConfirm={() => {
+          void abort().finally(() => leaveBlocker.proceed?.());
+        }}
+      />
       <ConfirmDialog
         open={deleteTarget !== null}
         title={t("coach.delete_title")}
@@ -1247,9 +1321,13 @@ function ToolResultMessage({ message }: { message: CoachMessage }) {
 function MessageBubble({
   message,
   modelName,
+  turnTools = [],
+  onEdit,
 }: {
   message: CoachMessage;
   modelName: string;
+  turnTools?: TurnTool[];
+  onEdit?: () => void;
 }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
@@ -1274,15 +1352,38 @@ function MessageBubble({
         <User size={16} className="mt-1 shrink-0" style={{ color: "var(--text-muted)" }} />
       )}
       <div className={cn("min-w-0 max-w-[calc(100%-2rem)] space-y-1", !assistant && "items-end text-right")}>
-        {assistant && message.reasoning && (
+        {assistant && (message.reasoning || turnTools.length > 0) && (
           <details
             className="rounded-lg border px-2.5 py-1.5 text-[10px]"
             style={{ borderColor: "var(--border)", color: "var(--text-dim)" }}
           >
-            <summary className="cursor-pointer">{t("coach.reasoning")}</summary>
-            <div className="mt-1 max-h-48 overflow-y-auto whitespace-pre-wrap leading-relaxed">
-              {message.reasoning}
-            </div>
+            <summary className="cursor-pointer">
+              {t("coach.reasoning")}
+              {turnTools.length > 0 && ` · ${t("coach.tools_used", { count: turnTools.length })}`}
+            </summary>
+            {turnTools.length > 0 && (
+              <div className="mt-1.5 flex flex-wrap gap-1">
+                {turnTools.map((tool, i) => (
+                  <span
+                    key={`${tool.name}-${i}`}
+                    className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9px]"
+                    style={{
+                      borderColor: "color-mix(in srgb, var(--accent) 35%, var(--border))",
+                      color: "var(--text-muted)",
+                    }}
+                  >
+                    <Wrench size={9} style={{ color: "var(--accent)" }} />
+                    {toolLabel(t, tool.name)}
+                    {tool.detail && <span style={{ color: "var(--text-dim)" }}>· {tool.detail}</span>}
+                  </span>
+                ))}
+              </div>
+            )}
+            {message.reasoning && (
+              <div className="mt-1 max-h-48 overflow-y-auto whitespace-pre-wrap leading-relaxed">
+                {message.reasoning}
+              </div>
+            )}
           </details>
         )}
         {calls.length > 0 && (
@@ -1317,6 +1418,18 @@ function MessageBubble({
               <div className="whitespace-pre-wrap">{message.content}</div>
             )}
           </div>
+        )}
+        {onEdit && (
+          <button
+            type="button"
+            className="inline-flex items-center gap-1 text-[9px] hover:underline"
+            style={{ color: "var(--text-dim)" }}
+            onClick={onEdit}
+            title={t("coach.edit_message")}
+          >
+            <Pencil size={10} />
+            {t("coach.edit_message")}
+          </button>
         )}
         {assistant && (stats || message.content) && (
           <div

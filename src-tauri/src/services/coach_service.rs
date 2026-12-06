@@ -2,7 +2,7 @@ use crate::config;
 use crate::domain::coach::CoachProviderInfo;
 use crate::domain::coach::{
     CoachConversation, CoachConversationDetail, CoachDelta, CoachDone, CoachError, CoachModel,
-    CoachStatus, CoachToolCall,
+    CoachStatus, CoachStep, CoachToolCall,
 };
 use crate::domain::format::Format;
 use crate::error::AppError;
@@ -376,6 +376,14 @@ impl CoachService {
         }
     }
 
+    /// Stops any running answer and drops `message_id` and everything after
+    /// it, so the user can resend an edited version of that prompt.
+    pub async fn truncate_from(&self, id: &str, message_id: i64) -> Result<(), AppError> {
+        self.abort(id).await;
+        self.repo.truncate_from(id, message_id)?;
+        Ok(())
+    }
+
     pub async fn tool_result(&self, call_id: String, result: Value) -> Result<(), AppError> {
         let sender = self.pending_tools.lock().await.remove(&call_id);
         sender
@@ -442,6 +450,7 @@ impl CoachService {
             });
         }
 
+        let messages = normalize_history(messages);
         let service = self.clone();
         tokio::spawn(async move {
             service
@@ -467,13 +476,7 @@ impl CoachService {
         self.aborts.lock().await.insert(id.clone(), abort.clone());
         for _round in 0..MAX_TOOL_ROUNDS {
             if abort.load(Ordering::Relaxed) {
-                let _ = app.emit(
-                    "coach:error",
-                    CoachError {
-                        conversation_id: id.clone(),
-                        message: "Generación detenida.".into(),
-                    },
-                );
+                emit_error(&app, &id, "Generación detenida.".into());
                 return;
             }
             let round_started = std::time::Instant::now();
@@ -527,36 +530,18 @@ impl CoachService {
                     }
                     StreamEvent::ToolCall(_) | StreamEvent::Usage(_) => {}
                     StreamEvent::Error(message) => {
-                        let _ = app.emit(
-                            "coach:error",
-                            CoachError {
-                                conversation_id: id.clone(),
-                                message,
-                            },
-                        );
+                        emit_error(&app, &id, message);
                     }
                 }
             }
             let result = match handle.await {
                 Ok(Ok(result)) => result,
                 Ok(Err(error)) => {
-                    let _ = app.emit(
-                        "coach:error",
-                        CoachError {
-                            conversation_id: id.clone(),
-                            message: error.to_string(),
-                        },
-                    );
+                    emit_error(&app, &id, error.to_string());
                     return;
                 }
                 Err(error) => {
-                    let _ = app.emit(
-                        "coach:error",
-                        CoachError {
-                            conversation_id: id.clone(),
-                            message: error.to_string(),
-                        },
-                    );
+                    emit_error(&app, &id, error.to_string());
                     return;
                 }
             };
@@ -594,13 +579,7 @@ impl CoachService {
                         );
                     }
                     Err(error) => {
-                        let _ = app.emit(
-                            "coach:error",
-                            CoachError {
-                                conversation_id: id.clone(),
-                                message: error.to_string(),
-                            },
-                        );
+                        emit_error(&app, &id, error.to_string());
                     }
                 }
                 return;
@@ -649,25 +628,42 @@ impl CoachService {
                 });
             }
         }
-        let _ = app.emit(
-            "coach:error",
-            CoachError {
-                conversation_id: id,
-                message: "El Coach superó el máximo de rondas de herramientas.".into(),
-            },
+        emit_error(
+            &app,
+            &id,
+            "El Coach superó el máximo de rondas de herramientas.".into(),
         );
     }
 
     async fn execute_tool(&self, app: &AppHandle, conversation_id: &str, call: &ToolCall) -> Value {
         let args: Value =
             serde_json::from_str(&call.function.arguments).unwrap_or_else(|_| json!({}));
+        let step = |status: &str| {
+            let _ = app.emit(
+                "coach:step",
+                CoachStep {
+                    conversation_id: conversation_id.to_string(),
+                    id: call.id.clone(),
+                    name: call.function.name.clone(),
+                    arguments: call.function.arguments.clone(),
+                    status: status.into(),
+                },
+            );
+        };
+        step("running");
         let result = self
             .execute_rust_tool(app, &call.function.name, &args)
             .await;
-        match result {
+        let value = match result {
             Some(value) => value,
             None => self.request_frontend_tool(app, conversation_id, call).await,
-        }
+        };
+        step(if value.get("error").is_some() {
+            "error"
+        } else {
+            "done"
+        });
+        value
     }
 
     async fn execute_rust_tool(&self, app: &AppHandle, name: &str, args: &Value) -> Option<Value> {
@@ -1000,6 +996,92 @@ fn team_schema() -> Value {
     })
 }
 
+/// Makes a stored conversation acceptable to strict chat templates (several
+/// NVIDIA NIM and Mistral models reject anything but strictly alternating
+/// turns). A stopped or interrupted generation leaves gaps: a user message
+/// with no answer, or a tool round with no closing reply. Sending the next
+/// message on top of that history failed, so the Coach "stopped working".
+fn normalize_history(messages: Vec<ChatMessage>) -> Vec<ChatMessage> {
+    use std::collections::HashSet;
+    let mut out: Vec<ChatMessage> = Vec::with_capacity(messages.len());
+    let mut open_calls: Vec<String> = Vec::new();
+    let mut known_calls: HashSet<String> = HashSet::new();
+    let close_open_calls = |out: &mut Vec<ChatMessage>, open: &mut Vec<String>| {
+        for id in open.drain(..) {
+            out.push(ChatMessage {
+                role: "tool".into(),
+                content: r#"{"error":"interrupted"}"#.into(),
+                reasoning: None,
+                tool_calls: None,
+                tool_call_id: Some(id),
+                name: None,
+            });
+        }
+    };
+    let interrupted_reply = || ChatMessage {
+        role: "assistant".into(),
+        content: "(Respuesta interrumpida.)".into(),
+        reasoning: None,
+        tool_calls: None,
+        tool_call_id: None,
+        name: None,
+    };
+    for message in messages {
+        match message.role.as_str() {
+            "tool" => {
+                let id = message.tool_call_id.clone().unwrap_or_default();
+                if !known_calls.contains(&id) {
+                    continue; // orphan result: its call was never stored
+                }
+                open_calls.retain(|open| open != &id);
+                out.push(message);
+            }
+            role => {
+                close_open_calls(&mut out, &mut open_calls);
+                let previous = out.last().map(|m| m.role.as_str());
+                if role == "user" {
+                    match previous {
+                        Some("user") => {
+                            let last = out.last_mut().expect("previous exists");
+                            last.content = format!(
+                                "{}
+
+{}",
+                                last.content, message.content
+                            );
+                            continue;
+                        }
+                        Some("tool") => out.push(interrupted_reply()),
+                        _ => {}
+                    }
+                }
+                if let Some(calls) = &message.tool_calls {
+                    for call in calls {
+                        known_calls.insert(call.id.clone());
+                        open_calls.push(call.id.clone());
+                    }
+                }
+                out.push(message);
+            }
+        }
+    }
+    close_open_calls(&mut out, &mut open_calls);
+    out
+}
+
+/// Sends a Coach error to the UI and keeps it in the log: before this the
+/// failures a user saw left no trace to diagnose afterwards.
+fn emit_error(app: &AppHandle, conversation_id: &str, message: String) {
+    tracing::warn!(conversation_id, %message, "coach error");
+    let _ = app.emit(
+        "coach:error",
+        CoachError {
+            conversation_id: conversation_id.to_string(),
+            message,
+        },
+    );
+}
+
 fn tool(name: &str, description: &str, parameters: Value) -> Value {
     json!({
         "type": "function",
@@ -1013,4 +1095,98 @@ fn tool(name: &str, description: &str, parameters: Value) -> Value {
             }
         }
     })
+}
+
+#[cfg(test)]
+mod history_tests {
+    use super::*;
+    use crate::services::open_code_go::{FunctionCall, ToolCall};
+
+    fn msg(role: &str, content: &str) -> ChatMessage {
+        ChatMessage {
+            role: role.into(),
+            content: content.into(),
+            reasoning: None,
+            tool_calls: None,
+            tool_call_id: None,
+            name: None,
+        }
+    }
+
+    fn call(id: &str) -> ToolCall {
+        ToolCall {
+            id: id.into(),
+            call_type: "function".into(),
+            function: FunctionCall {
+                name: "update_team".into(),
+                arguments: "{}".into(),
+            },
+        }
+    }
+
+    fn roles(messages: &[ChatMessage]) -> Vec<&str> {
+        messages.iter().map(|m| m.role.as_str()).collect()
+    }
+
+    #[test]
+    fn a_stopped_answer_does_not_leave_two_user_turns_in_a_row() {
+        let out = normalize_history(vec![
+            msg("system", "s"),
+            msg("user", "arma el equipo"),
+            msg("user", "arma el equipo"),
+        ]);
+        assert_eq!(roles(&out), vec!["system", "user"]);
+        assert!(out[1].content.contains(
+            "arma el equipo
+
+arma el equipo"
+        ));
+    }
+
+    #[test]
+    fn an_interrupted_tool_round_is_closed_before_the_next_user_turn() {
+        let mut assistant = msg("assistant", "");
+        assistant.tool_calls = Some(vec![call("a"), call("b")]);
+        let mut result_a = msg("tool", "{}");
+        result_a.tool_call_id = Some("a".into());
+        let out = normalize_history(vec![
+            msg("system", "s"),
+            msg("user", "hazlo"),
+            assistant,
+            result_a,
+            msg("user", "¿sigues?"),
+        ]);
+        assert_eq!(
+            roles(&out),
+            vec![
+                "system",
+                "user",
+                "assistant",
+                "tool",
+                "tool",
+                "assistant",
+                "user"
+            ]
+        );
+        assert_eq!(out[4].tool_call_id.as_deref(), Some("b"));
+    }
+
+    #[test]
+    fn orphan_tool_results_are_dropped() {
+        let mut orphan = msg("tool", "{}");
+        orphan.tool_call_id = Some("ghost".into());
+        let out = normalize_history(vec![msg("user", "hola"), orphan, msg("assistant", "hola")]);
+        assert_eq!(roles(&out), vec!["user", "assistant"]);
+    }
+
+    #[test]
+    fn a_clean_history_is_unchanged() {
+        let out = normalize_history(vec![
+            msg("system", "s"),
+            msg("user", "a"),
+            msg("assistant", "b"),
+            msg("user", "c"),
+        ]);
+        assert_eq!(roles(&out), vec!["system", "user", "assistant", "user"]);
+    }
 }

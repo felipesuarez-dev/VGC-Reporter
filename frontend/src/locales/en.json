@@ -882,7 +882,15 @@
     "free": "Free",
     "free_hint": "Free model from the provider: it has usage limits and may answer more slowly.",
     "providers_connected": "Connected",
-    "providers_other": "Not connected"
+    "providers_other": "Not connected",
+    "editing_hint": "Editing a message: sending replaces it and everything after it.",
+    "edit_message": "Edit",
+    "tools_used": "{{count}} tools",
+    "open_builder_short": "Builder",
+    "leave_title": "The Coach is still working",
+    "leave_body": "Leaving now stops the current answer. Whatever it already applied to the team in progress stays.",
+    "leave_confirm": "Stop and leave",
+    "save_failed": "The team could not be saved: {{reason}}. Ask the Coach in Execute mode to fix it."
   },
   "docs": {
     "title": "Docs",

@@ -100,6 +100,17 @@ impl CoachRepo {
         Ok(())
     }
 
+    /// Deletes `message_id` and every later message of the conversation: an
+    /// edited prompt replaces the turn it edits and everything that followed.
+    pub fn truncate_from(&self, conversation_id: &str, message_id: i64) -> Result<usize, AppError> {
+        let conn = self.conn()?;
+        let removed = conn.execute(
+            "DELETE FROM coach_messages WHERE conversation_id=?1 AND id>=?2",
+            params![conversation_id, message_id],
+        )?;
+        Ok(removed)
+    }
+
     pub fn get(&self, id: &str) -> Result<Option<CoachConversationDetail>, AppError> {
         let conn = self.conn()?;
         let conversation = conn
@@ -218,6 +229,27 @@ mod tests {
         let _ = std::fs::remove_file(&path);
         let pool = init_pool(&path).expect("db");
         (CoachRepo::new(pool), path)
+    }
+
+    #[test]
+    fn truncating_removes_the_edited_turn_and_what_followed() {
+        let (repo, path) = repo();
+        let c = repo.create("m", None, None).unwrap();
+        let first = repo
+            .append(&c.id, "user", "uno", None, None, None, None, None)
+            .unwrap();
+        repo.append(&c.id, "assistant", "r1", None, None, None, None, None)
+            .unwrap();
+        let edited = repo
+            .append(&c.id, "user", "dos", None, None, None, None, None)
+            .unwrap();
+        repo.append(&c.id, "assistant", "r2", None, None, None, None, None)
+            .unwrap();
+        assert_eq!(repo.truncate_from(&c.id, edited.id).unwrap(), 2);
+        let left = repo.get(&c.id).unwrap().unwrap().messages;
+        assert_eq!(left.len(), 2);
+        assert_eq!(left[0].id, first.id);
+        let _ = std::fs::remove_file(path);
     }
 
     #[test]

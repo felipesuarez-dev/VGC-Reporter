@@ -109,6 +109,7 @@ pub fn run() {
             commands::coach::coach_get_conversation,
             commands::coach::coach_send,
             commands::coach::coach_abort,
+            commands::coach::coach_truncate,
             commands::coach::coach_tool_result,
             commands::pokedex::list_pokemon,
             commands::pokedex::search_pokemon,

@@ -100,6 +100,19 @@ pub struct CoachToolCall {
     pub arguments: String,
 }
 
+/// Progress of any tool call (Rust or frontend), so the UI can show every
+/// tool the Coach uses while it thinks, not only the ones the webview runs.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
+pub struct CoachStep {
+    pub conversation_id: String,
+    pub id: String,
+    pub name: String,
+    pub arguments: String,
+    /// `running`, `done` or `error`.
+    pub status: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
 pub struct CoachDelta {

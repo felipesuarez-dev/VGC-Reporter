@@ -882,7 +882,15 @@
     "free": "Gratis",
     "free_hint": "Modelo gratis del proveedor: tiene límites de uso y puede responder más lento.",
     "providers_connected": "Conectados",
-    "providers_other": "Sin conectar"
+    "providers_other": "Sin conectar",
+    "editing_hint": "Editando un mensaje: al enviar se reemplaza junto con todo lo que vino después.",
+    "edit_message": "Editar",
+    "tools_used": "{{count}} herramientas",
+    "open_builder_short": "Constructor",
+    "leave_title": "El Coach sigue trabajando",
+    "leave_body": "Si sales ahora se detiene la respuesta en curso. Lo que ya aplicó al equipo en construcción se mantiene.",
+    "leave_confirm": "Detener y salir",
+    "save_failed": "No se pudo guardar el equipo: {{reason}}. Pídele al Coach en modo Ejecutar que lo corrija."
   },
   "docs": {
     "title": "Docs",

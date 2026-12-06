@@ -4,7 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { ipc } from "../lib/ipc";
 import { queryKeys } from "../lib/queryKeys";
 import { runCoachTool, type CoachToolDeps } from "../lib/coach/tools";
-import type { CoachToolCall, Format } from "../lib/types";
+import type { CoachStep, CoachToolCall, Format } from "../lib/types";
 import { useCoachToolStore } from "../stores/coachToolStore";
 import { useDashboardStore } from "../stores/dashboardStore";
 import { useTeamBuilder } from "../stores/teamBuilderStore";
@@ -75,18 +75,39 @@ export function useCoachToolBridge() {
       }
     };
 
+    // Every tool, Rust or webview, reports its progress here so the Coach
+    // shows all of them while it thinks.
+    const step = (payload: CoachStep) => {
+      let args: Record<string, unknown> = {};
+      try {
+        args = JSON.parse(payload.arguments || "{}");
+      } catch {
+        args = {};
+      }
+      useCoachToolStore.getState().upsert({
+        id: payload.id,
+        name: payload.name,
+        detail: toolDetail(args),
+        status: payload.status as "running" | "done" | "error",
+      });
+    };
+
     let disposed = false;
-    let off: (() => void) | undefined;
+    const offs: (() => void)[] = [];
+    const keep = (fn: () => void) => {
+      if (disposed) fn();
+      else offs.push(fn);
+    };
+    // Outside Tauri (Vite preview, tests) there is no event bridge.
     listen<CoachToolCall>("coach:tool", (event) => void handle(event.payload))
-      .then((fn) => {
-        if (disposed) fn();
-        else off = fn;
-      })
-      // Outside Tauri (Vite preview, tests) there is no event bridge.
+      .then(keep)
+      .catch(() => undefined);
+    listen<CoachStep>("coach:step", (event) => step(event.payload))
+      .then(keep)
       .catch(() => undefined);
     return () => {
       disposed = true;
-      off?.();
+      for (const off of offs) off();
     };
   }, [qc]);
 }

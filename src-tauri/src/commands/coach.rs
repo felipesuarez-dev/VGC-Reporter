@@ -107,6 +107,15 @@ pub async fn coach_send(
 }
 
 #[tauri::command]
+pub async fn coach_truncate(
+    state: State<'_, AppState>,
+    id: String,
+    message_id: i64,
+) -> Result<(), AppError> {
+    state.coach.truncate_from(&id, message_id).await
+}
+
+#[tauri::command]
 pub async fn coach_abort(state: State<'_, AppState>, id: String) -> Result<(), AppError> {
     state.coach.abort(&id).await;
     Ok(())

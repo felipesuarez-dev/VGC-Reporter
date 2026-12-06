@@ -91,6 +91,16 @@ export type CoachStatus = { has_key: boolean,
  */
 key_store: string, provider: string, provider_name: string, providers: Array<CoachProviderInfo>, model: string | null, effort: string | null, usage: string | null, };
 
+/**
+ * Progress of any tool call (Rust or frontend), so the UI can show every
+ * tool the Coach uses while it thinks, not only the ones the webview runs.
+ */
+export type CoachStep = { conversation_id: string, id: string, name: string, arguments: string, 
+/**
+ * `running`, `done` or `error`.
+ */
+status: string, };
+
 export type CoachToolCall = { id: string, name: string, arguments: string, };
 
 /**
