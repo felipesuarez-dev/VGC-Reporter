@@ -1,4 +1,4 @@
-export const APP_VERSION = "0.9.1.20261206-beta";
+export const APP_VERSION = "0.9.2.20261206-beta";
 
 export function shortVersion(v: string): string {
   const m = v.match(/^(\d+\.\d+\.\d+)/);
