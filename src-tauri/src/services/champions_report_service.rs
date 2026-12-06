@@ -182,14 +182,25 @@ impl ChampionsReportService {
             })
             .take(limit.max(1) * 2)
             .collect();
+        // Only events near a set boundary can be ambiguous; asking Victory
+        // Road for every candidate (one at a time behind the host gate) kept
+        // the Tournaments view loading for minutes on a cold cache.
+        let regulation_start = format.data_window().map(|(start, _)| start);
         let declared = futures::future::join_all(candidates.iter().map(|event| {
+            let near_boundary = near_boundary(event.start_date, regulation_start, regulation_end);
             let slugs = victoryroad_client::event_slugs(
                 &event.url,
                 &event.type_code,
                 event.region.as_deref(),
             );
             let client = self.victory_road.clone();
-            async move { client.event_regulation(&slugs).await }
+            async move {
+                if near_boundary {
+                    client.event_regulation(&slugs).await
+                } else {
+                    None
+                }
+            }
         }))
         .await;
         let code = format.code();
@@ -413,6 +424,17 @@ fn into_tournament(
 /// Days past a regulation's end in which an event may still declare it.
 const DECLARED_GRACE_DAYS: i64 = 21;
 
+/// The event starts within `DECLARED_GRACE_DAYS` of the regulation's start or
+/// end, where an event may still use the previous or already the next set.
+fn near_boundary(
+    start: NaiveDate,
+    reg_start: Option<NaiveDate>,
+    reg_end: Option<NaiveDate>,
+) -> bool {
+    let close = |edge: NaiveDate| (start - edge).num_days().abs() <= DECLARED_GRACE_DAYS;
+    reg_start.is_some_and(close) || reg_end.is_some_and(close)
+}
+
 /// An official event counts for regulation `code` when it declares it; with
 /// no declaration, only by date (it must start inside the window).
 fn belongs_to_regulation(
@@ -564,6 +586,17 @@ mod tests {
             "M-D",
             day("2026-12-06")
         ));
+    }
+
+    #[test]
+    fn only_events_near_a_set_boundary_are_looked_up() {
+        let (start, end) = (Some(day("2026-09-09")), Some(day("2026-12-01")));
+        assert!(near_boundary(day("2026-12-04"), start, end), "Las Vegas");
+        assert!(near_boundary(day("2026-09-18"), start, end), "first weeks");
+        assert!(
+            !near_boundary(day("2026-10-24"), start, end),
+            "mid-season Puebla"
+        );
     }
 
     #[test]

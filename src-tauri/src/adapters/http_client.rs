@@ -206,6 +206,11 @@ impl HttpClient {
     /// GET with SQLite cache and per-request headers. Needed for hosts that
     /// gate requests on Origin/Referer (labmaus). Headers are scoped to this
     /// call only so they never leak into requests to other hosts.
+    /// Cached body of `url`, without touching the network or the host gate.
+    pub fn cached(&self, url: &str) -> Result<Option<Vec<u8>>, AppError> {
+        self.cache.get(url)
+    }
+
     pub async fn get_cached_with_headers(
         &self,
         url: &str,

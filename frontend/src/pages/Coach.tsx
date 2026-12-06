@@ -214,37 +214,43 @@ export function Coach() {
   }, [status.data?.provider, status.data?.model, status.data?.effort]);
 
   useEffect(() => {
-    if (!models.data || models.data.length === 0) return;
-    const current = models.data.find((entry) => entry.id === model);
+    // Wait for the saved preference: the model list often arrives first, and
+    // treating the still-empty `model` as "missing" saved the first model of
+    // the catalog over the user's choice on every visit.
+    if (!status.data || !models.data || models.data.length === 0) return;
+    const saved = model || status.data.model || "";
+    const current = models.data.find((entry) => entry.id === saved);
     if (!current) {
+      // Not offered right now (catalog change, provider hiccup): show the
+      // first one but keep the saved choice until the user picks another.
       const first = models.data[0];
       setModel(first.id);
       setEffort(first.efforts[0] ?? null);
-      void ipc
-        .coachSetPreference(first.id, first.efforts[0] ?? null)
-        .then(() => qc.invalidateQueries({ queryKey: queryKeys.coach.status }))
-        .catch(() => {});
       return;
     }
+    if (current.id !== model) setModel(current.id);
+    // Only the saved model's effort is repaired in storage; a stand-in shown
+    // while the saved one is unavailable never overwrites the preference.
+    const persist = (next: string | null) => {
+      if (current.id !== status.data?.model) return;
+      void ipc
+        .coachSetPreference(current.id, next)
+        .then(() => qc.invalidateQueries({ queryKey: queryKeys.coach.status }))
+        .catch(() => {});
+    };
     if (current.efforts.length === 0) {
       if (effort !== null) {
         setEffort(null);
-        void ipc
-          .coachSetPreference(current.id, null)
-          .then(() => qc.invalidateQueries({ queryKey: queryKeys.coach.status }))
-          .catch(() => {});
+        persist(null);
       }
       return;
     }
     if (!effort || !current.efforts.includes(effort)) {
       const next = current.efforts[0] ?? null;
       setEffort(next);
-      void ipc
-        .coachSetPreference(current.id, next)
-        .then(() => qc.invalidateQueries({ queryKey: queryKeys.coach.status }))
-        .catch(() => {});
+      persist(next);
     }
-  }, [models.data, model, effort, qc]);
+  }, [models.data, model, effort, qc, status.data]);
 
   useEffect(() => {
     if (!status.data?.provider) return;

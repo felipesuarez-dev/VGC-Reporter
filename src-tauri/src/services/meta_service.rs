@@ -33,6 +33,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 const LABMAUS_POKEPASTE_CONCURRENCY: usize = 16;
+/// New pastes fetched per Meta load (~1 s each behind the host gate).
+const PASTE_FETCH_BUDGET: usize = 12;
 /// Window chunks fetched at once. Kept low: the chunks exist because the
 /// upstream times out, so hammering it with all of them at once defeats the
 /// point.
@@ -153,63 +155,68 @@ impl MetaService {
         }
 
         let wanted = |id: SourceId| source.is_none() || source == Some(id);
-        let mut snapshots: Vec<SourceSnapshot> = Vec::new();
-
-        if wanted(SourceId::Infovgc) {
-            match self.infovgc_source(format.clone(), range).await {
-                Ok(Some(s)) => snapshots.push(s),
-                Ok(None) => tracing::info!(source = "infovgc", "no data for format"),
-                Err(e) => tracing::warn!(
-                    source = "infovgc",
-                    error = %e,
-                    "source failed, excluded from merge"
-                ),
+        // Sources are independent and each waits on its own hosts: run them
+        // together. Sequentially a cold load summed ~90 s and the Android Meta
+        // view never finished.
+        async fn take(
+            name: &'static str,
+            enabled: bool,
+            fetch: impl std::future::Future<Output = Result<Option<SourceSnapshot>, AppError>>,
+        ) -> Option<SourceSnapshot> {
+            if !enabled {
+                return None;
+            }
+            let started = std::time::Instant::now();
+            let result = fetch.await;
+            tracing::debug!(
+                source = name,
+                elapsed_ms = started.elapsed().as_millis() as u64,
+                "source fetched"
+            );
+            match result {
+                Ok(Some(snapshot)) => Some(snapshot),
+                Ok(None) => {
+                    tracing::info!(source = name, "no data for format");
+                    None
+                }
+                Err(e) => {
+                    tracing::warn!(source = name, error = %e, "source failed, excluded from merge");
+                    None
+                }
             }
         }
-        if wanted(SourceId::Labmaus) {
-            match self.labmaus_source(format.clone(), range).await {
-                Ok(Some(s)) => snapshots.push(s),
-                Ok(None) => tracing::info!(source = "labmaus", "no data for format"),
-                Err(e) => tracing::warn!(
-                    source = "labmaus",
-                    error = %e,
-                    "source failed, excluded from merge"
-                ),
-            }
-        }
-        if wanted(SourceId::Limitless) {
-            match self.limitless_source(format.clone(), count, range).await {
-                Ok(Some(s)) => snapshots.push(s),
-                Ok(None) => tracing::info!(source = "limitless", "no data for format"),
-                Err(e) => tracing::warn!(
-                    source = "limitless",
-                    error = %e,
-                    "source failed, excluded from merge"
-                ),
-            }
-        }
-        if wanted(SourceId::Champteams) {
-            match self.champteams_source(format.clone(), range).await {
-                Ok(Some(s)) => snapshots.push(s),
-                Ok(None) => tracing::info!(source = "champteams", "no data for format"),
-                Err(e) => tracing::warn!(
-                    source = "champteams",
-                    error = %e,
-                    "source failed, excluded from merge"
-                ),
-            }
-        }
-        if wanted(SourceId::Smogon) {
-            match self.smogon_source(format.clone(), range).await {
-                Ok(Some(s)) => snapshots.push(s),
-                Ok(None) => tracing::info!(source = "smogon", "no data for format"),
-                Err(e) => tracing::warn!(
-                    source = "smogon",
-                    error = %e,
-                    "source failed, excluded from merge"
-                ),
-            }
-        }
+        let (infovgc, labmaus, limitless, champteams, smogon) = tokio::join!(
+            take(
+                "infovgc",
+                wanted(SourceId::Infovgc),
+                self.infovgc_source(format.clone(), range)
+            ),
+            take(
+                "labmaus",
+                wanted(SourceId::Labmaus),
+                self.labmaus_source(format.clone(), range, PASTE_FETCH_BUDGET)
+            ),
+            take(
+                "limitless",
+                wanted(SourceId::Limitless),
+                self.limitless_source(format.clone(), count, range)
+            ),
+            take(
+                "champteams",
+                wanted(SourceId::Champteams),
+                self.champteams_source(format.clone(), range)
+            ),
+            take(
+                "smogon",
+                wanted(SourceId::Smogon),
+                self.smogon_source(format.clone(), range)
+            ),
+        );
+        // Same order as before, so ties in the merge resolve identically.
+        let snapshots: Vec<SourceSnapshot> = [infovgc, labmaus, limitless, champteams, smogon]
+            .into_iter()
+            .flatten()
+            .collect();
 
         for s in &snapshots {
             tracing::info!(
@@ -262,6 +269,171 @@ impl MetaService {
     /// MetaVGC and Pokéos never enter the merged numbers. infovgc, Limitless,
     /// Labmaus, Champteams and Smogon are the merge population; the rest are
     /// shown side by side with their own sample and regulation.
+    /// One source's own, unmerged view for the Meta page.
+    async fn source_view(
+        &self,
+        id: SourceId,
+        format: Format,
+        count: usize,
+        range: DateRange,
+    ) -> Option<SourceView> {
+        match id {
+            SourceId::Infovgc => {
+                if let Ok(Some(snap)) = self.infovgc_source(format.clone(), range).await {
+                    let merged = aggregation::merge(vec![snap.clone()]);
+                    let mut view = SourceView {
+                        provenance: snap.provenance.clone(),
+                        usage: merged.pokemon,
+                        cores: Vec::new(),
+                    };
+                    for size in [2u8, 3, 4] {
+                        if let Ok(cores) = self.infovgc.cores(size, false).await {
+                            view.cores.extend(cores.into_iter().map(|c| CoreUsage {
+                                members: c.members,
+                                teams: c.teams,
+                                usage_percent: c.usage_percent,
+                                win_rate: Some(c.win_rate),
+                                top8: Some(c.top8),
+                                score: None,
+                            }));
+                        }
+                    }
+                    view.cores.sort_by(|a, b| {
+                        b.usage_percent
+                            .partial_cmp(&a.usage_percent)
+                            .unwrap_or(std::cmp::Ordering::Equal)
+                    });
+                    return Some(view);
+                }
+            }
+            SourceId::Labmaus => {
+                // The merged snapshot above already spent this load's
+                // paste budget; the per-source view reads cached pastes only.
+                if let Ok(Some(snap)) = self.labmaus_source(format.clone(), range, 0).await {
+                    let merged = aggregation::merge(vec![snap.clone()]);
+                    return Some(SourceView {
+                        provenance: snap.provenance,
+                        usage: merged.pokemon,
+                        cores: Vec::new(),
+                    });
+                }
+            }
+            SourceId::Limitless => {
+                if let Ok(Some(snap)) = self.limitless_source(format.clone(), count, range).await {
+                    let merged = aggregation::merge(vec![snap.clone()]);
+                    return Some(SourceView {
+                        provenance: snap.provenance,
+                        usage: merged.pokemon,
+                        cores: Vec::new(),
+                    });
+                }
+            }
+            SourceId::Champteams => {
+                if let Ok(Some(snap)) = self.champteams_source(format.clone(), range).await {
+                    let merged = aggregation::merge(vec![snap.clone()]);
+                    return Some(SourceView {
+                        provenance: snap.provenance,
+                        usage: merged.pokemon,
+                        cores: Vec::new(),
+                    });
+                }
+            }
+            SourceId::Smogon => {
+                if let Ok(Some(snap)) = self.smogon_source(format.clone(), range).await {
+                    let merged = aggregation::merge(vec![snap.clone()]);
+                    return Some(SourceView {
+                        provenance: snap.provenance,
+                        usage: merged.pokemon,
+                        cores: Vec::new(),
+                    });
+                }
+            }
+            SourceId::Metavgc => {
+                let mut cores = Vec::new();
+                let mut declared = None;
+                let mut warnings = Vec::new();
+                for size in [3u8, 4, 5, 6] {
+                    match self.metavgc.cores(size, false).await {
+                        Ok(page) => {
+                            if declared.is_none() {
+                                declared = page.regulation;
+                            }
+                            cores.extend(page.cores.into_iter().map(|c| CoreUsage {
+                                members: c.members,
+                                teams: 0,
+                                usage_percent: c.usage_percent,
+                                win_rate: c.win_rate,
+                                top8: None,
+                                score: c.score,
+                            }));
+                        }
+                        Err(e) => {
+                            warnings.push(format!("cores size {size}: {e}"));
+                        }
+                    }
+                }
+                if !cores.is_empty() {
+                    cores.sort_by(|a, b| {
+                        b.usage_percent
+                            .partial_cmp(&a.usage_percent)
+                            .unwrap_or(std::cmp::Ordering::Equal)
+                    });
+                    return Some(SourceView {
+                        provenance: SourceProvenance {
+                            source: SourceId::Metavgc,
+                            declared_regulation: declared,
+                            matches_active_format: false,
+                            teams: 0,
+                            tournaments: 0,
+                            from_date: None,
+                            to_date: None,
+                            weight: 0.0,
+                            fetched_at: Some(Utc::now().to_rfc3339()),
+                            sample: None,
+                            warnings,
+                            available: true,
+                            role: Some(SourceId::Metavgc.role().as_str().to_string()),
+                        },
+                        usage: Vec::new(),
+                        cores,
+                    });
+                }
+            }
+            SourceId::Pokeos => {
+                // Ranked archive: shown only when its published season is
+                // the active one. No usage percentages are derived.
+                let published = self.pokeos.latest_season(false).await.unwrap_or(None);
+                let active = regulation::active_season_name(format.as_str());
+                let visible = match active.as_deref() {
+                    Some(active) => PokeosClient::visible_for(published.as_deref(), active),
+                    None => false,
+                };
+                if visible {
+                    return Some(SourceView {
+                        provenance: SourceProvenance {
+                            source: SourceId::Pokeos,
+                            declared_regulation: published,
+                            matches_active_format: true,
+                            teams: 0,
+                            tournaments: 0,
+                            from_date: None,
+                            to_date: None,
+                            weight: 0.0,
+                            fetched_at: Some(Utc::now().to_rfc3339()),
+                            sample: None,
+                            warnings: Vec::new(),
+                            available: true,
+                            role: Some(SourceId::Pokeos.role().as_str().to_string()),
+                        },
+                        usage: Vec::new(),
+                        cores: Vec::new(),
+                    });
+                }
+            }
+        }
+        None
+    }
+
     /// Week-over-week movers for the regulation, every source merged. Each
     /// week is an ordinary cached snapshot for that date range, so the second
     /// call is free and a failing week only becomes a gap.
@@ -335,167 +507,19 @@ impl MetaService {
             .get_meta(format.clone(), Some(count), source, Some(range))
             .await?;
         let wanted = |id: SourceId| source.is_none() || source == Some(id);
-        let mut views: Vec<SourceView> = Vec::new();
-
-        for id in SourceId::all() {
-            if !wanted(id) {
-                continue;
-            }
-            match id {
-                SourceId::Infovgc => {
-                    if let Ok(Some(snap)) = self.infovgc_source(format.clone(), range).await {
-                        let merged = aggregation::merge(vec![snap.clone()]);
-                        let mut view = SourceView {
-                            provenance: snap.provenance.clone(),
-                            usage: merged.pokemon,
-                            cores: Vec::new(),
-                        };
-                        for size in [2u8, 3, 4] {
-                            if let Ok(cores) = self.infovgc.cores(size, false).await {
-                                view.cores.extend(cores.into_iter().map(|c| CoreUsage {
-                                    members: c.members,
-                                    teams: c.teams,
-                                    usage_percent: c.usage_percent,
-                                    win_rate: Some(c.win_rate),
-                                    top8: Some(c.top8),
-                                    score: None,
-                                }));
-                            }
-                        }
-                        view.cores.sort_by(|a, b| {
-                            b.usage_percent
-                                .partial_cmp(&a.usage_percent)
-                                .unwrap_or(std::cmp::Ordering::Equal)
-                        });
-                        views.push(view);
-                    }
-                }
-                SourceId::Labmaus => {
-                    if let Ok(Some(snap)) = self.labmaus_source(format.clone(), range).await {
-                        let merged = aggregation::merge(vec![snap.clone()]);
-                        views.push(SourceView {
-                            provenance: snap.provenance,
-                            usage: merged.pokemon,
-                            cores: Vec::new(),
-                        });
-                    }
-                }
-                SourceId::Limitless => {
-                    if let Ok(Some(snap)) =
-                        self.limitless_source(format.clone(), count, range).await
-                    {
-                        let merged = aggregation::merge(vec![snap.clone()]);
-                        views.push(SourceView {
-                            provenance: snap.provenance,
-                            usage: merged.pokemon,
-                            cores: Vec::new(),
-                        });
-                    }
-                }
-                SourceId::Champteams => {
-                    if let Ok(Some(snap)) = self.champteams_source(format.clone(), range).await {
-                        let merged = aggregation::merge(vec![snap.clone()]);
-                        views.push(SourceView {
-                            provenance: snap.provenance,
-                            usage: merged.pokemon,
-                            cores: Vec::new(),
-                        });
-                    }
-                }
-                SourceId::Smogon => {
-                    if let Ok(Some(snap)) = self.smogon_source(format.clone(), range).await {
-                        let merged = aggregation::merge(vec![snap.clone()]);
-                        views.push(SourceView {
-                            provenance: snap.provenance,
-                            usage: merged.pokemon,
-                            cores: Vec::new(),
-                        });
-                    }
-                }
-                SourceId::Metavgc => {
-                    let mut cores = Vec::new();
-                    let mut declared = None;
-                    let mut warnings = Vec::new();
-                    for size in [3u8, 4, 5, 6] {
-                        match self.metavgc.cores(size, false).await {
-                            Ok(page) => {
-                                if declared.is_none() {
-                                    declared = page.regulation;
-                                }
-                                cores.extend(page.cores.into_iter().map(|c| CoreUsage {
-                                    members: c.members,
-                                    teams: 0,
-                                    usage_percent: c.usage_percent,
-                                    win_rate: c.win_rate,
-                                    top8: None,
-                                    score: c.score,
-                                }));
-                            }
-                            Err(e) => {
-                                warnings.push(format!("cores size {size}: {e}"));
-                            }
-                        }
-                    }
-                    if !cores.is_empty() {
-                        cores.sort_by(|a, b| {
-                            b.usage_percent
-                                .partial_cmp(&a.usage_percent)
-                                .unwrap_or(std::cmp::Ordering::Equal)
-                        });
-                        views.push(SourceView {
-                            provenance: SourceProvenance {
-                                source: SourceId::Metavgc,
-                                declared_regulation: declared,
-                                matches_active_format: false,
-                                teams: 0,
-                                tournaments: 0,
-                                from_date: None,
-                                to_date: None,
-                                weight: 0.0,
-                                fetched_at: Some(Utc::now().to_rfc3339()),
-                                sample: None,
-                                warnings,
-                                available: true,
-                                role: Some(SourceId::Metavgc.role().as_str().to_string()),
-                            },
-                            usage: Vec::new(),
-                            cores,
-                        });
-                    }
-                }
-                SourceId::Pokeos => {
-                    // Ranked archive: shown only when its published season is
-                    // the active one. No usage percentages are derived.
-                    let published = self.pokeos.latest_season(false).await.unwrap_or(None);
-                    let active = regulation::active_season_name(format.as_str());
-                    let visible = match active.as_deref() {
-                        Some(active) => PokeosClient::visible_for(published.as_deref(), active),
-                        None => false,
-                    };
-                    if visible {
-                        views.push(SourceView {
-                            provenance: SourceProvenance {
-                                source: SourceId::Pokeos,
-                                declared_regulation: published,
-                                matches_active_format: true,
-                                teams: 0,
-                                tournaments: 0,
-                                from_date: None,
-                                to_date: None,
-                                weight: 0.0,
-                                fetched_at: Some(Utc::now().to_rfc3339()),
-                                sample: None,
-                                warnings: Vec::new(),
-                                available: true,
-                                role: Some(SourceId::Pokeos.role().as_str().to_string()),
-                            },
-                            usage: Vec::new(),
-                            cores: Vec::new(),
-                        });
-                    }
-                }
-            }
-        }
+        // Each view waits on its own sources; build them together.
+        let ids: Vec<SourceId> = SourceId::all()
+            .into_iter()
+            .filter(|id| wanted(*id))
+            .collect();
+        let mut views: Vec<SourceView> = futures::future::join_all(
+            ids.into_iter()
+                .map(|id| self.source_view(id, format.clone(), count, range)),
+        )
+        .await
+        .into_iter()
+        .flatten()
+        .collect();
 
         // A per-source view is that source's whole result: its own weight is
         // 100% of it. The merge weight stays untouched in the snapshot.
@@ -813,6 +837,7 @@ impl MetaService {
         &self,
         format: Format,
         range: DateRange,
+        paste_budget: usize,
     ) -> Result<Option<SourceSnapshot>, AppError> {
         let Some(regulation) = format.default_labmaus_name() else {
             return Ok(None);
@@ -899,7 +924,10 @@ impl MetaService {
             return Ok(None);
         }
 
-        let resolved = resolve_pokepastes(&self.pokepaste, &teams).await;
+        if let Ok(catalog) = self.labmaus.get_all_vgc_pokemon("en").await {
+            fill_species_from_catalog(&mut teams, &catalog);
+        }
+        let resolved = resolve_pokepastes(&self.pokepaste, &teams, paste_budget).await;
         let records = tally_records(&teams, &resolved);
         let standings = standings_from_labmaus(&teams, &resolved);
         let snap = usage_aggregator::aggregate(format.clone(), vec![standings]);
@@ -1334,27 +1362,62 @@ fn named_percents(
 pub(crate) async fn resolve_pokepastes(
     client: &PokepasteClient,
     teams: &[LabmausDiscoverTeam],
+    budget: usize,
 ) -> Vec<Vec<ShowdownEntry>> {
-    let urls: Vec<String> = teams.iter().map(|t| t.team_url.clone()).collect();
-    let fetches: Vec<_> = urls
+    // Every cached paste is free. New ones go through the pokepast.es host
+    // gate one at a time, so only a budget is fetched per load, best
+    // placements first: 1,100 cold M-D teams took ~5 minutes and the Android
+    // Meta view never finished loading. Teams left out still count by species
+    // (see `fill_species_from_catalog`) and their pastes arrive in later loads.
+    let mut resolved: Vec<Vec<ShowdownEntry>> = teams
+        .iter()
+        .map(|team| client.cached_team(&team.team_url).unwrap_or_default())
+        .collect();
+    let mut pending: Vec<usize> = (0..teams.len())
+        .filter(|&i| resolved[i].is_empty())
+        .collect();
+    pending.sort_by_key(|&i| teams[i].placement.unwrap_or(u32::MAX));
+    pending.truncate(budget);
+    let fetches: Vec<_> = pending
         .into_iter()
-        .map(|url| {
+        .map(|index| {
             let client = client.clone();
+            let url = teams[index].team_url.clone();
             async move {
                 match client.get_team(&url).await {
-                    Ok(v) => v,
+                    Ok(paste) => (index, paste),
                     Err(e) => {
                         tracing::debug!(url = %url, error = ?e, "pokepaste fetch failed");
-                        Vec::new()
+                        (index, Vec::new())
                     }
                 }
             }
         })
         .collect();
-    stream::iter(fetches)
+    let fetched: Vec<(usize, Vec<ShowdownEntry>)> = stream::iter(fetches)
         .buffer_unordered(LABMAUS_POKEPASTE_CONCURRENCY)
-        .collect::<Vec<_>>()
-        .await
+        .collect()
+        .await;
+    for (index, paste) in fetched {
+        resolved[index] = paste;
+    }
+    resolved
+}
+
+/// Labmaus ships `pokemon_names` empty and only dex ids in `team`. Teams whose
+/// paste is not resolved yet get their species from the id → name catalog,
+/// so they still count for usage.
+pub(crate) fn fill_species_from_catalog(
+    teams: &mut [LabmausDiscoverTeam],
+    catalog: &std::collections::HashMap<String, String>,
+) {
+    for team in teams.iter_mut().filter(|t| t.pokemon_names.is_empty()) {
+        team.pokemon_names = team
+            .team
+            .iter()
+            .filter_map(|id| catalog.get(id).cloned())
+            .collect();
+    }
 }
 
 pub(crate) fn standings_from_labmaus(
@@ -1602,6 +1665,80 @@ fn lookup_sprite(sprites: &SpriteMap, canonical: &str) -> (String, Option<String
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn teams_without_names_take_their_species_from_the_catalog() {
+        let catalog: std::collections::HashMap<String, String> = [
+            ("727".to_string(), "Incineroar".to_string()),
+            ("1000".to_string(), "Gholdengo".to_string()),
+        ]
+        .into();
+        let mut teams = vec![LabmausDiscoverTeam {
+            country: None,
+            division: None,
+            placement: Some(1),
+            player: "p".into(),
+            record: None,
+            team: vec!["727".into(), "1000".into(), "9999".into()],
+            pokemon_names: Vec::new(),
+            team_url: "u".into(),
+            tournament_id: None,
+            tournament_name: None,
+        }];
+        fill_species_from_catalog(&mut teams, &catalog);
+        assert_eq!(teams[0].pokemon_names, vec!["Incineroar", "Gholdengo"]);
+    }
+
+    /// Live diagnostic: cold time of each meta source on an empty cache.
+    /// `cargo test --lib live_meta_source_timing -- --ignored --nocapture`.
+    #[tokio::test]
+    #[ignore]
+    async fn live_meta_source_timing() {
+        let dir = std::env::temp_dir().join(format!("vgc-live-timing-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let state = crate::state::AppState::bootstrap(&dir.join("live.sqlite")).unwrap();
+        state.regulations.ensure_fresh(true).await.unwrap();
+        let format = Format::new(state.regulations.active_id().expect("active regulation"));
+        let _ = tracing_subscriber::fmt()
+            .with_env_filter("vgc_reporter_lib::services::meta_service=debug")
+            .with_test_writer()
+            .try_init();
+        // A real install already has the static data (Pokédex, catalogs).
+        let started = std::time::Instant::now();
+        let _ = state.pokedex.all().await;
+        let _ = state.pokedex.list_items().await;
+        println!("static warm-up: {:?}", started.elapsed());
+        let started = std::time::Instant::now();
+        let _ = state.meta.get_meta(format.clone(), None, None, None).await;
+        println!("get_meta cold: {:?}", started.elapsed());
+        let started = std::time::Instant::now();
+        let overview = state.meta.overview(format.clone(), None, None, None).await;
+        println!(
+            "overview after get_meta: {:?} ok={}",
+            started.elapsed(),
+            overview.is_ok()
+        );
+        let started = std::time::Instant::now();
+        let _ = state.meta.overview(format.clone(), None, None, None).await;
+        println!("overview warm: {:?}", started.elapsed());
+        for source in [
+            SourceId::Labmaus,
+            SourceId::Limitless,
+            SourceId::Infovgc,
+            SourceId::Smogon,
+            SourceId::Champteams,
+        ] {
+            let started = std::time::Instant::now();
+            let _ = state
+                .meta
+                .get_meta(format.clone(), None, Some(source), None)
+                .await;
+            println!("{source:?}: {:?}", started.elapsed());
+        }
+        let started = std::time::Instant::now();
+        let _ = state.meta.get_meta(format.clone(), None, None, None).await;
+        println!("merged after sources: {:?}", started.elapsed());
+    }
 
     /// Live diagnostic: cold latency and output of the weekly trends for the
     /// regulation in force. `cargo test --lib live_weekly_trends -- --ignored

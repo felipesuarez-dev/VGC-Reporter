@@ -75,7 +75,9 @@ impl SmogonClient {
             Some(anchor) => vec![anchor],
             None => {
                 let now = Utc::now();
-                let months = (0..6).map(|back| {
+                // Smogon publishes a month after it closes: the current one never
+                // has stats, and its 404s (not cached) were re-probed on every load.
+                let months = (1..7).map(|back| {
                     let (y, m) = rewind_month(now.year(), now.month() as i32, back);
                     (y, m as u32)
                 });

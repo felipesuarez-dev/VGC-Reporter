@@ -159,6 +159,7 @@ Android está en la raíz del repo y está cubierto por `*.keystore` en
    CSP de Tauri (ver `frontend/docs.md`).
 7. `bun x tauri android build --apk`, firmar y verificar el APK
 8. Capturas del README actualizadas
+8b. Entrada nueva en `frontend/src/content/changelog.ts` (el changelog de Docs no sale de las notas de release; en 0.9.0 faltó)
 9. Confirmación de Felipe; recién entonces commit `[release] ...`, tag y push
 
 

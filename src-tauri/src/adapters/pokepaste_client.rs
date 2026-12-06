@@ -30,6 +30,14 @@ impl PokepasteClient {
     }
 }
 
+impl PokepasteClient {
+    /// The paste if it is already cached; never hits the network.
+    pub fn cached_team(&self, url: &str) -> Option<Vec<ShowdownEntry>> {
+        let bytes = self.http.cached(&raw_paste_url(url)).ok()??;
+        std::str::from_utf8(&bytes).ok().map(parse_pokepaste_export)
+    }
+}
+
 fn raw_paste_url(url: &str) -> String {
     let trimmed = url.trim_end_matches('/');
     if trimmed.ends_with("/raw") {

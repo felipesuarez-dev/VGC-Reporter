@@ -16,10 +16,73 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.9.1",
+    date: "2026-12-06",
+    tag: "v0.9.1.20261206-beta",
+    current: true,
+    summary:
+      "Meta vuelve a cargar rápido (también en Android), el Coach recuerda el último modelo y el changelog de 0.9.0 aparece en Docs.",
+    sections: [
+      {
+        kind: "fixed",
+        items: [
+          "Meta se quedaba cargando: en M-D Labmaus aportó de golpe más de mil equipos y la app descargaba un pokepaste por equipo, en serie (minutos en escritorio; en Android nunca terminaba). Ahora usa los pastes ya guardados, descarga unos pocos nuevos por carga y toma las especies del catálogo de Labmaus.",
+          "Meta consulta sus fuentes en paralelo y ya no pregunta a Smogon por el mes en curso, que aún no se publica.",
+          "Coach: al abrirlo se restauraba el primer modelo del catálogo en vez del último usado.",
+          "Docs: el changelog no incluía la versión 0.9.0.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.9.0",
+    date: "2026-12-06",
+    tag: "v0.9.0.20261206-beta",
+    summary:
+      "Laboratorio contra el meta, Coach IA con herramientas reales, Mi caja, «¿Cuánto para aguantarlo?», tendencias semanales y arreglos de mobile y Docs.",
+    sections: [
+      {
+        kind: "added",
+        items: [
+          "Laboratorio: rival «Amenazas» con los seis Pokémon más usados y estimación de los 4 que trae el rival.",
+          "KO seguro o posible en cada celda y orden de turno con prioridad del movimiento.",
+          "Coach IA: daño y matchup reales, counters, amenazas y tendencias; editar mensajes; herramientas visibles al pensar y en el razonamiento.",
+          "Mi caja: marca los Pokémon que tienes y filtra Top Equipos a los que puedes armar.",
+          "Calculadora: «¿Cuánto para aguantarlo?» con los SP mínimos de PS y defensa.",
+          "Meta: tendencias semanales con todas las fuentes.",
+          "Pokédex: orden «Reg. actual».",
+          "Aprender: herramientas recomendadas por r/VGC.",
+        ],
+      },
+      {
+        kind: "changed",
+        items: [
+          "«Solo los que entran» filtra Pokémon y Megas.",
+          "Torneos: pestañas Oficiales / Comunidad también en recientes; los online no muestran mapa.",
+          "Cada torneo oficial usa la regulación con la que se jugó (Las Vegas 2027 = M-C).",
+          "Coach: modelos gratis con badge y primero; NVIDIA NIM desde la variable NVIDIA; Planificar indica cambiar a Ejecutar.",
+          "Ajustes → Proveedores: conectados primero con badge.",
+          "README ES/EN con novedades, stack real y créditos.",
+        ],
+      },
+      {
+        kind: "fixed",
+        items: [
+          "Diagramas en temas oscuros dentro de la app instalada.",
+          "Mobile: velo al abrir Docs, choque con la barra de estado y controles flotantes que no volvían a ser semitransparentes.",
+          "Eviolite y Meganium contaban como Mega.",
+          "Intimidación ignoraba Cuerpo Puro, Competitivo, Tenacidad y similares.",
+          "Labmaus no aportaba equipos a M-D por no etiquetar el set.",
+          "Coach que dejaba de responder tras salir a mitad de una respuesta.",
+          "Equipos del Coach sin sprite (\"Mega Heatran\").",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.8.0",
     date: "2026-12-03",
     tag: "v0.8.0.20261203-beta",
-    current: true,
     summary:
       "Regulación M-D completa, fuentes verificables, página Meta, calculadora de velocidad, Laboratorio, constructor ampliado, Coach IA multi-proveedor, avisos de regulación nueva y Docs in-app.",
     sections: [
