@@ -33,3 +33,15 @@ Las tablas ya no ocupan una pestaña en Novedades ni una card fija en la Pokéde
 ## Consejo
 
 No cambies el equipo después de cada derrota. Juega 10 partidas, detecta el patrón y añade una respuesta concreta.
+
+## Recursos de la comunidad
+
+Las fuentes de cada guía incluyen herramientas que la comunidad recomienda (hilo de recursos de r/VGC), todas verificadas:
+
+- **Pokémon Showdown** y su **calculadora de daño**: probar equipos y revisar repeticiones.
+- **VGC Multi Calc**: varios cálculos a la vez.
+- **NCP VGC Damage Calculator**: cálculos rápidos individuales.
+- **PokeSynergy**: debilidades del equipo y cálculos según el uso.
+- **SlateDex**: registro de partidas y win rate por Pokémon a partir de repeticiones.
+
+Se abren en el navegador; la app no envía datos a esos sitios.

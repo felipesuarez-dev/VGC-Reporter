@@ -69,3 +69,11 @@ flowchart LR
 ## Observabilidad
 
 `tracing::info!` con la fuente y `tracing::warn!` cuando un fetch de standings/pokepaste falla (no aborta el batch).
+
+## Cambios de 0.9
+
+- **Fuentes en paralelo**: infovgc, Labmaus, Limitless, champteams y Smogon se consultan con `tokio::join!`; el orden del merge no cambia.
+- **Labmaus sin etiqueta del set**: `labmaus_regulation::plan` decide las etiquetas a consultar y filtra por nombre de torneo mientras falta la etiqueta propia.
+- **Pokepastes**: `resolve_pokepastes(teams, budget)` usa todos los cacheados (`PokepasteClient::cached_team`) y descarga como máximo `PASTE_FETCH_BUDGET` (12) nuevos por carga, mejores puestos primero. Los equipos sin paste cuentan por especie con `fill_species_from_catalog` (Labmaus manda `pokemon_names` vacío y solo ids). En 0.9.0, 1.100 equipos M-D en serie dejaban Meta cargando minutos (y sin terminar en Android).
+- **Smogon**: no consulta el mes en curso (se publica al cerrar el mes y sus 404 no se cachean).
+- Medido en frío (DB vacía, datos estáticos calientes): `get_meta` ~22 s, `overview` completo ~40 s; en caliente ~70 ms.

@@ -18,8 +18,8 @@ flowchart LR
 | Capa | Responsabilidad | Ejemplos | Regla |
 |---|---|---|---|
 | `domain/` | Entidades, value objects y validaciones | `Pokemon`, `Team`, `EvSpread`, `Format`, `Nature`, `MetaSnapshot`, `ChampionsReport` | Sin I/O. Solo `serde`, `chrono` y `ts-rs`. |
-| `services/` | Casos de uso y orquestación | `MetaService`, `TopTeamsService`, `CoachService`, `TrendingService`, `PokedexService`, `TeamService` | Reciben adapters y repos por `Arc`. No saben nada de Tauri. |
-| `adapters/` | Clientes HTTP y resolución de sprites | `HttpClient`, `InfovgcClient`, `MetaVgcClient`, `LimitlessClient`, `LabmausClient`, `ShowdownClient`, `SmogonClient`, `PokepasteClient`, `PikalyticsClient`, `PokeApiClient` | No contienen reglas de negocio. |
+| `services/` | Casos de uso y orquestación | `MetaService`, `TopTeamsService`, `CoachService`, `TrendingService`, `PokedexService`, `TeamService`, `ChampionsReportService`, `labmaus_regulation`, `aggregation::trends` | Reciben adapters y repos por `Arc`. No saben nada de Tauri. |
+| `adapters/` | Clientes HTTP y resolución de sprites | `HttpClient`, `InfovgcClient`, `MetaVgcClient`, `LimitlessClient`, `LabmausClient`, `ShowdownClient`, `SmogonClient`, `PokepasteClient`, `PikalyticsClient`, `PokeApiClient`, `VictoryRoadClient` | No contienen reglas de negocio. |
 | `storage/` | Persistencia SQLite y migraciones | `TeamRepo`, `CacheRepo`, `CoachRepo`, `SettingsRepo` | Pool `r2d2` + SQLite `bundled`. No formatean datos para la UI. |
 | `commands/` | Handlers `#[tauri::command]` | `commands/meta.rs`, `commands/teams.rs`, `commands/coach.rs` | Delgados: extraen `State<AppState>`, delegan al service y devuelven `Result<T, AppError>`. |
 
@@ -192,3 +192,12 @@ Los logs se escriben en la consola y en un archivo rotativo dentro del directori
 - `commands` no contiene lógica de negocio; solo valida la entrada, llama al service y mapea el resultado.
 - `adapters` y `storage` implementan infraestructura; las reglas viven en `domain`/`services`.
 - Un cambio de fuente externa no debe tocar la UI: se resuelve en el adapter y el service.
+
+## Cambios de 0.9
+
+- `services/labmaus_regulation.rs`: qué torneos de Labmaus pertenecen a una regulación mientras Labmaus no publica su etiqueta (por nombre, `plan`/`tournament_belongs`/`team_belongs`).
+- `adapters/victoryroad_client.rs`: regulación declarada de cada torneo oficial; `ChampionsReportService` la consulta solo para eventos a ≤ 21 días de un cambio de set.
+- `services/aggregation/trends.rs` + `MetaService::weekly_trends`: tendencias semanales multi-fuente.
+- `MetaService::get_meta` y `overview` consultan sus fuentes en paralelo (`tokio::join!`, `join_all`); los pokepastes de Labmaus usan los cacheados y un presupuesto de descargas por carga (`PASTE_FETCH_BUDGET`).
+- `PokedexService::mega_stones` (`list_mega_stones`): piedra → especie desde `items.js` de Showdown.
+- `CoachService`: `normalize_history`, `truncate_from` (`coach_truncate`), evento `coach:step`, ronda final sin herramientas y `explain_provider_error`.

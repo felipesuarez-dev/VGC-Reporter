@@ -178,3 +178,11 @@ Preview: `C:\Users\felip\.opencode\plan\vgc-settings-dividers-preview.html`.
   contraste WCAG en los nueve temas.
 - **Pestañas:** cada pestaña mantiene su árbol de rutas montado (`TabPanels`) con
   su propio `PlaybackTabScope`; cambiar de pestaña pausa la que sale.
+
+## Selección marcada y flotantes (0.9)
+
+- **Opción elegida**: en combos largos donde importa ver la elección (modelo, esfuerzo), `SearchSelect pinSelected` la pone arriba, con la **estrella rellena del color de acento** y fondo `--accent-soft`, separada por una línea. Es la misma marca que usan los menús de idioma y tema (`SelectionMenu`).
+- **Grupos**: `getOptionGroup` agrupa con encabezado en mayúsculas pequeñas (por ejemplo Conectados / Sin conectar en Proveedores).
+- **Badges de estado**: píldora pequeña en mayúsculas (`Gratis` en verde de éxito, `Conectado`).
+- **Flotantes en reposo**: `useIdleFade` (60 % tras ~2,5 s sin tocar); nunca `:hover`/`:focus-within` en táctil.
+- **Safe-area**: lo arrastrable se acota con `clampToSafeViewport`.

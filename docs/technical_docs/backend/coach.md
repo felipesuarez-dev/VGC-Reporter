@@ -143,9 +143,10 @@ El historial se lista al abrir la página. El título se puede renombrar y la co
 ## Límites y errores
 
 - Timeout HTTP del cliente: **180 s**.
-- Máximo de rondas de herramientas: **8**.
-- 401/403: key inválida o cuenta del proveedor inactiva.
-- 429: límite de peticiones; la UI pide esperar y reintentar.
+- Máximo de rondas de herramientas: **20** (`MAX_TOOL_ROUNDS`). La última ronda se envía **sin herramientas**, así que el modelo responde con lo que tiene en vez de terminar en error.
+- `normalize_history` repara el historial antes de cada envío: une mensajes de usuario seguidos, cierra rondas de herramientas interrumpidas y descarta resultados huérfanos (plantillas estrictas como NVIDIA NIM los rechazaban).
+- `explain_provider_error` traduce los fallos del proveedor: sin saldo o cuota (402, `insufficient_quota`), contexto excedido, modelo inexistente (404), límite de peticiones (429), caída (5xx) y `FreeUsageLimitError` de OpenCode. `finish_reason: length` agrega una nota de respuesta cortada.
+- Errores del Coach se registran en el log (`emit_error`).
 - Sin key: `Validation` con un mensaje que lleva a Ajustes → Proveedores.
 - Un error de una herramienta se devuelve al modelo como resultado; no tumba la conversación.
 
@@ -156,3 +157,10 @@ El historial se lista al abrir la página. El título se puede renombrar y la co
 - El historial y el equipo asociado viven en SQLite local.
 - Borrar la key deja el Coach en estado desconectado, sin borrar el historial.
 - Cada proveedor tiene su propia entrada; borrar una no afecta a las demás.
+
+## Edición, pasos y modelos gratis
+
+- `coach_truncate(id, message_id)` aborta la respuesta en curso y borra ese mensaje y los siguientes; la UI lo usa para **Editar**.
+- `coach:step` (`CoachStep`) se emite al empezar y terminar **cada** herramienta, de Rust o del webview; `useCoachToolBridge` lo vuelca en `coachToolStore`.
+- `CoachModel.free`: precio cero en el listado (OpenCode, OpenRouter `:free`) o proveedor de plan gratuito (`FREE_TIER_PROVIDERS`: NVIDIA NIM).
+- El frontend no sobrescribe la preferencia guardada al cargar: espera `coachStatus` y solo persiste cuando el usuario elige o cuando el modelo mostrado es el guardado.

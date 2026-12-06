@@ -100,12 +100,12 @@ VGC Reporter lo junta en una sola app de escritorio y Android, con todo el HTTP 
 
 ## Descarga
 
-Instaladores de **`v0.9.1.20261206-beta`**:
+Instaladores de **`v0.9.2.20261206-beta`**:
 
 | Plataforma | Instalador | Notas |
 |---|---|---|
-| Windows 10/11 | `VGC.Reporter_0.9.1_x64_en-US.msi` | MSI sin firma Authenticode; SmartScreen → Más información → Ejecutar de todas formas |
-| Android 7+ (arm64) | `VGC.Reporter_v0.9.1.20261206-beta_android.apk` | Sideload o updater interno; activa “Instalar apps desconocidas” |
+| Windows 10/11 | `VGC.Reporter_0.9.2_x64_en-US.msi` | MSI sin firma Authenticode; SmartScreen → Más información → Ejecutar de todas formas |
+| Android 7+ (arm64) | `VGC.Reporter_v0.9.2.20261206-beta_android.apk` | Sideload o updater interno; activa “Instalar apps desconocidas” |
 
 **[Descargar desde el último release de GitHub](https://github.com/felipesuarez-dev/VGC-Reporter/releases/latest)**
 
@@ -255,7 +255,7 @@ Calidad antes de release:
 
 ```bash
 bun scripts/check-locales.ts
-bun scripts/bump-version.ts --check --tag v0.9.1.20261206-beta
+bun scripts/bump-version.ts --check --tag v0.9.2.20261206-beta
 cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 bun run --cwd frontend build && bun run --cwd frontend test
 ```
@@ -293,7 +293,7 @@ Gracias también a las fuentes de datos de la tabla de arriba, que hacen posible
 
 MIT. VGC Reporter es un proyecto no oficial y sin fines de lucro. No está afiliado a Nintendo, The Pokémon Company, Game Freak ni Creatures Inc. Pokémon y sus nombres son marcas de sus respectivos dueños. Consulta `DISCLAIMER.txt`.
 
-[version-badge]: https://img.shields.io/badge/version-0.9.1.20261206--beta-8b5cf6
+[version-badge]: https://img.shields.io/badge/version-0.9.2.20261206--beta-8b5cf6
 [version-link]: https://github.com/felipesuarez-dev/VGC-Reporter/releases
 [beta-badge]: https://img.shields.io/badge/status-beta-f59e0b
 [tauri-badge]: https://img.shields.io/badge/Tauri-2-24C8DB

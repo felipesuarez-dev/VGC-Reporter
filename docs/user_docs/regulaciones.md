@@ -115,3 +115,8 @@ activa y el aviso aún no está publicado, busca torneos recientes con decklists
 reales de la nueva etiqueta. Si encuentra datos suficientes, activa el set como
 **validado por fuentes** y lo marca con una advertencia. En cuanto TPC publica
 el aviso oficial, la app lo reemplaza y quita la advertencia.
+
+## Torneos y fuentes alrededor del cambio de set
+
+- **Torneos oficiales**: cada uno cuenta en la regulación con la que se jugó, no por su fecha. El Regional de **Las Vegas 2027** (4–6 de diciembre de 2026) se jugó en **M-C** aunque el ranked ya estaba en M-D, así que su Top 8 aparece en M-C. El formato se toma de Victory Road; si un evento no lo declara, se usa la fecha.
+- **Labmaus** tarda en publicar la etiqueta de un set nuevo. Mientras falta, la app toma los torneos cuyo nombre indica el set (por ejemplo «REG M-D») aunque Labmaus los marque como «Custom format» o como el set anterior. Cuando publica la etiqueta, se usa sola.

@@ -44,6 +44,8 @@ const RULES: Array<[string, RegExp, string]> = [
   ["package.json", /("version":\s*")([^"]+)(")/, semver],
   ["frontend/package.json", /("version":\s*")([^"]+)(")/, semver],
   ["frontend/src/lib/version.ts", /(APP_VERSION\s*=\s*")([^"]+)(")/, full],
+  // Portada de Docs: en 0.9.0 quedó en 0.8.0 porque nadie la actualizaba.
+  ["docs/README.md", /(Versión \*\*)([^*]+)(\*\*)/, full],
 ];
 
 let failed = false;

@@ -6,14 +6,14 @@ Bienvenido a **VGC-Reporter**, una aplicación nativa (desktop y Android) para s
 
 - **Novedades**: la entrada del **Panel Principal** y la pantalla de inicio. Tiene tres vistas: **Novedades** (inicial), **Torneos** y **Regulación**. Cada una responde una pregunta distinta sobre la misma temporada.
 - **Meta**: uso, win rate, cores, comparación de fuentes y procesamiento. Es la página de estadísticas, separada de Novedades.
-- **Pokédex**: buscar y filtrar cualquier Pokémon, con stats, movimientos por tier de uso, sets competitivos y datos de Pikalytics.
+- **Pokédex**: buscar y filtrar cualquier Pokémon (incluido el orden **Reg. actual**), con stats, movimientos por tier de uso, sets competitivos, datos de Pikalytics y el botón **Añadir a mi caja**.
 - **Constructor de equipos**: armar equipos con stats finales, vista previa de Mega, auditoría, plan, cobertura, velocidad, legalidad y notas. Importar y copiar Showdown están en la cabecera.
 - **Mis equipos**: guardar equipos localmente, editarlos, duplicarlos, exportarlos y eliminarlos con confirmación.
-- **Top Equipos**: ver equipos campeones reales de torneos Champions recientes, filtrables por Pokémon, torneo o país.
-- **Calculadora**: daño con `@smogon/calc` y velocidad con la fórmula de SP de Champions.
-- **Laboratorio**: enfrentar tu equipo contra un rival top, oficial, pegado o manual; matriz 6×6, plan de 4 + 2 leads y orden de turno.
-- **Coach IA**: asistente con cualquier proveedor OpenAI-compatible, streaming, historial, herramientas y equipo en construcción.
-- **Aprender**: guías, glosario, trivia y práctica diaria.
+- **Top Equipos**: ver equipos campeones reales de torneos Champions recientes, filtrables por Pokémon, torneo, país o **Mi caja** (solo los que puedes armar).
+- **Calculadora**: daño con `@smogon/calc` (con **¿Cuánto para aguantarlo?**) y velocidad con la fórmula de SP de Champions.
+- **Laboratorio**: enfrentar tu equipo contra un rival top, oficial, pegado, manual o las **amenazas del meta**; matriz 6×6 con KO seguro/posible, orden de turno con prioridad, plan de 4 + 2 leads y lo que probablemente trae el rival.
+- **Coach IA**: asistente con cualquier proveedor OpenAI-compatible (con modelos Gratis), streaming, historial, edición de mensajes, herramientas reales y equipo en construcción. Planificar propone; Ejecutar construye.
+- **Aprender**: guías con fuentes y herramientas recomendadas por la comunidad, glosario, trivia y práctica diaria.
 - **Ajustes**: idioma, tema, fuente, país, widgets, reproducción, datos, sincronización, proveedores y avanzado.
 - **Docs**: acceso discreto junto a la versión del sidenav; muestra esta guía y la documentación técnica real del repositorio.
 
@@ -83,3 +83,11 @@ Algunas funciones nacieron de ideas de proyectos de la comunidad. Se **reimpleme
 - [Champions Forge](https://github.com/otterlyclueless/champions-forge) (otterlyclueless): roles y piedra Mega ligada a su especie.
 - [pokemon-vgc-ai](https://github.com/Nolelle/pokemon-vgc-ai) (Nolelle): estimar los 4 que trae el rival.
 - [Hilo de recursos de r/VGC](https://www.reddit.com/r/VGC/comments/1u6wlp8/): herramientas recomendadas en Aprender.
+
+## Novedades de la 0.9
+
+- **0.9.0**: Laboratorio contra el meta (Amenazas, preview del rival, KO seguro/posible, prioridad), Coach con herramientas reales y edición de mensajes, Mi caja, *¿Cuánto para aguantarlo?*, tendencias semanales, orden Reg. actual, filtro de novedades para Megas, torneos oficiales en su regulación real (Las Vegas 2027 = M-C) y arreglos de mobile y Docs.
+- **0.9.1**: Meta vuelve a cargar rápido (también en Android) y el Coach recuerda el último modelo.
+- **0.9.2**: el Coach responde aunque agote sus herramientas, explica los errores del proveedor (sin saldo, contexto, límite de uso) y marca el modelo y el esfuerzo elegidos con la estrella; los modelos de NVIDIA NIM llevan el badge Gratis.
+
+El detalle completo está en **Docs → Changelog**.

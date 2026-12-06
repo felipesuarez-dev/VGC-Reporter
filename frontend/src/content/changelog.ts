@@ -16,10 +16,35 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.9.2",
+    date: "2026-12-06",
+    tag: "v0.9.2.20261206-beta",
+    current: true,
+    summary:
+      "El Coach responde aunque agote sus herramientas y explica los errores del proveedor; modelo y esfuerzo marcados con la estrella; Docs al día con todo lo de 0.9.",
+    sections: [
+      {
+        kind: "changed",
+        items: [
+          "Coach: el modelo y el esfuerzo elegidos van arriba en su combo, con la estrella y una línea, igual que el idioma y el tema.",
+          "Coach: los modelos de NVIDIA NIM llevan el badge Gratis (plan de desarrollador).",
+          "Docs: guías y documentación técnica actualizadas con todo lo de 0.9 (Ajustes, Coach, Regulaciones, Aprender, Sincronización, Mis equipos, Meta y arquitectura).",
+        ],
+      },
+      {
+        kind: "fixed",
+        items: [
+          "«El Coach superó el máximo de rondas de herramientas»: ahora tiene más margen y, si lo agota, responde con lo que obtuvo.",
+          "Errores del proveedor explicados: sin saldo o cuota, conversación que no cabe en el contexto, modelo no disponible, límite de uso y caídas. Si la respuesta se corta por tokens, lo avisa.",
+          "La portada de Docs mostraba la versión 0.8.0.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.9.1",
     date: "2026-12-06",
     tag: "v0.9.1.20261206-beta",
-    current: true,
     summary:
       "Meta vuelve a cargar rápido (también en Android), el Coach recuerda el último modelo y el changelog de 0.9.0 aparece en Docs.",
     sections: [

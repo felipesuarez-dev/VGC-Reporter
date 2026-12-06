@@ -55,3 +55,7 @@ El feed oficial **no publica decklists**. El modal solo muestra “Publicada” 
 ## Calendario
 
 `FeedCalendar` expande eventos multi-día, usa la zona horaria configurada para eventos con hora y conserva fechas date-only. El día actual se marca aunque no esté seleccionado. El filtro de ciudad se aplica solo a eventos oficiales locales; comunidad y majors no se ocultan. El día seleccionado se agrupa en **Campeonatos oficiales**, **Torneos de la comunidad** y **Personales**, con un punto por categoría y paginación de 6 eventos por grupo.
+
+## Regulación declarada
+
+`ChampionsReportService::official_recent` asigna cada evento oficial a la regulación con la que se jugó. Para los eventos a ≤ 21 días de un cambio de set pregunta a Victory Road (`VictoryRoadClient::event_regulation`, slugs `<año>-<ciudad>`, `<año>-laic|naic|euic|ocic`, `<año>-worlds`); los declarados pueden caer hasta 21 días después del fin del set (`DECLARED_GRACE_DAYS`). Sin declaración, cuenta la fecha. Caso que lo originó: Las Vegas 2027 (M-C con el ranked ya en M-D).

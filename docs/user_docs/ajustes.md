@@ -41,6 +41,7 @@ Pokémon Company International, Nintendo, Creatures Inc. ni GAME FREAK Inc.
   ambos convivan sin taparse.
 - Desactivar la agrupación muestra cada widget en su propio botón, sin cambiar
   el rail ni la flecha.
+- En reposo (unos segundos sin tocarlos), el rail de widgets y el dock de navegación vuelven a ser semitransparentes; al tocarlos se ponen opacos.
 
 ## Calendario
 
@@ -69,6 +70,8 @@ Pokémon Company International, Nintendo, Creatures Inc. ni GAME FREAK Inc.
 - **Restablecer posición**: devuelve el dock libre al centro inferior.
 - El dock incluye historial, búsqueda y la hoja de **vistas abiertas** con
   accesos a todas las secciones. En escritorio no se muestra.
+- El dock en modo libre no se puede arrastrar bajo la barra de estado ni la de gestos del teléfono.
+- Al navegar, el menú lateral se cierra solo; abrir Docs ya no deja un velo encima.
 
 ## Reproducción
 
@@ -129,6 +132,14 @@ como “Abrir tablas rápidas”.
   algunos alias comunes: `OPEN_ROUTER` para OpenRouter, `NVIDIA_NIM_API_KEY` o
   `NGC_API_KEY` para NVIDIA, `GOOGLE_API_KEY` para Gemini y `CLAUDE_API_KEY`
   para Anthropic.
+
+### Orden, modelos gratis y preferencias
+
+- El combo **Proveedor** muestra primero los **Conectados** (con badge **Conectado**) y después los **Sin conectar**.
+- En el Coach, los modelos sin costo llevan el badge **Gratis** y aparecen primero: los `:free` de OpenRouter y todo el catálogo de **NVIDIA NIM** (plan de desarrollador, con límites de uso). Los gratis de OpenCode Zen solo funcionan dentro de la app de OpenCode.
+- El **modelo** y el **esfuerzo** se recuerdan por proveedor. En ambos combos la opción elegida va arriba, marcada con la estrella y separada por una línea, igual que el idioma y el tema.
+- Variables de entorno aceptadas para desarrollo: el nombre documentado de cada proveedor y alias como `OPEN_ROUTER`, `NVIDIA` u `OPENCODE_GO`.
+
 
 ## Sincronización
 

@@ -4,7 +4,7 @@ Ajustes → **Sincronización** pasa equipos, configuración y preferencias entr
 
 ## Enviar
 
-1. Elige qué enviar: equipos individuales, grupos de ajustes (general, pantallas en vivo, ajustes de regulación) y preferencias de UI. Los ajustes se muestran con nombres humanos (“Labmaus · Regulación M-C”), nunca con claves técnicas.
+1. Elige qué enviar: equipos individuales, grupos de ajustes (general, **Mi caja**, pantallas en vivo, ajustes de regulación) y preferencias de UI. Los ajustes se muestran con nombres humanos (“Labmaus · Regulación M-C”), nunca con claves técnicas.
 2. Pulsa **Enviar selección**. La app muestra cuántos equipos, ajustes y preferencias se van a transferir.
 3. Se crea una sesión de **5 minutos** con un QR y un código de 8 caracteres.
 4. En el otro dispositivo, escanea el QR (Android) o escribe el código (desktop).

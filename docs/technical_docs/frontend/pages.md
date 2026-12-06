@@ -26,9 +26,10 @@ Página `/meta` con cuatro pestañas: **Uso**, **Cores**, **Comparar fuentes** y
 Laboratorio de matchup.
 
 - **Mi equipo**: borrador del Constructor o equipo guardado.
-- **Rival**: top del meta, oficiales (PokéBase), paste de Showdown o seis especies manuales.
+- **Rival**: top del meta, oficiales (PokéBase), **Amenazas** (top 6 del meta con su set más común, `threats.ts`), paste de Showdown o seis especies manuales.
 - **Matriz 6×6**: daño máximo propio, daño recibido y orden de turno; Viento Afín y Espacio Raro.
-- **Plan**: cuatro a llevar, dos leads y una sola Mega.
+- **Plan**: cuatro a llevar, dos leads y una sola Mega (por piedra real, `mega.ts`); **preview del rival** con `predictRivalBring` (`preview.ts`).
+- **Cálculo**: `lib/competitive/matchup.ts` (`buildMatrix`, `scoreCandidates`), KO seguro/posible y orden con prioridad (`turnOrder`).
 - **Coach**: `Analizar con el Coach` envía equipo, rival, campo, plan y matriz a una conversación nueva.
 - IPC: `listTeams`, `getTopTeams`, `getOfficialTournamentTeams`, `listPokemon`, `getPokemonSets`, `importShowdownText`.
 - Stores: `teamBuilderStore` (borrador), `dashboardStore` (formato).
@@ -39,7 +40,9 @@ Asistente sobre el proveedor OpenAI-compatible activo.
 - **Conexión**: selector de proveedor, estado, modelo, effort y uso; la key se gestiona en Ajustes → Proveedores.
 - **Historial**: lista, nueva conversación, renombrar y eliminar con confirmación.
 - **Streaming**: contenido, razonamiento colapsable, detener y reintentar.
-- **Herramientas**: meta, especies, sets, equipos, legalidad, daño, velocidad, auditoría y matchup.
+- **Herramientas**: meta, tendencias, especies, sets, equipos, legalidad, daño, velocidad, auditoría, matchup, amenazas y counters. Las de webview viven en `lib/coach/tools.ts` y las ejecuta `useCoachToolBridge` (montado en `AppShell`).
+- **Mensajes**: editar (`coachTruncate`), detener, herramientas del turno en el razonamiento (`lib/coach/turnTools.ts`) y confirmación al salir si está respondiendo (`useBlocker`).
+- **Selectores**: modelo y esfuerzo con `pinSelected` (elegido arriba con estrella) y badge Gratis.
 - **Equipo en construcción**: borrador y equipos guardados; el usuario elige cuál cargar.
 - IPC: `coachStatus`, `coachUsage`, `coachModels`, `coachListConversations`, `coachGetConversation`, `coachCreateConversation`, `coachSend`, `coachAbort`, `coachToolResult`, `coachSetPreference`, `coachDeleteConversation`, `listPokemon`.
 - Stores: `teamBuilderStore` (equipo en construcción).

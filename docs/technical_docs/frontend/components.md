@@ -151,3 +151,12 @@
 - `team/DeleteTeamConfirmModal.tsx` - confirmación de borrado con nombre del equipo.
 - `settings/SyncSettings.tsx` + `lib/sync.ts` - `SyncSendOptions`, `SyncSendSelection`, `filterSyncBundle` y `syncTeamKey` para selección dinámica en ambos lados.
 - `lib/learn/glossaryDetails.ts` - ejemplo y fuentes por término, con fallback de ejemplo al inglés en FR/IT/PT mientras se revisan traducciones.
+
+## Componentes 0.9
+
+- `dashboard/SourceTabs.tsx`: pestañas Oficiales / Comunidad con contador, compartidas por Próximos y Recientes.
+- `lab/MatchupMatrix.tsx` y `lab/PlanPanel.tsx`: matriz y plan del Laboratorio (también para la estimación del rival).
+- `charts/WeeklyTrendsCard.tsx`: tendencias semanales con sparklines.
+- `calc/SurvivalHint.tsx`: *¿Cuánto para aguantarlo?* en la Calculadora.
+- `ui/SearchSelect.tsx`: `getOptionGroup` (secciones con encabezado) y `pinSelected` (elegida arriba con estrella de acento y separador).
+- `docs/MermaidDiagram.tsx`: ancho natural en mobile (`svgNaturalWidth`).

@@ -64,3 +64,7 @@ Si la temporada termina en el futuro, la app no anuncia datos que todavía no ex
 - [Limitless](https://play.limitlesstcg.com/)
 - [Labmaus](https://labmaus.net/)
 - [Smogon](https://www.smogon.com/stats/)
+
+## Primera carga
+
+Las fuentes se consultan en paralelo. La primera carga de una regulación nueva puede tardar unos segundos; después queda en caché. Los equipos de Labmaus cuentan desde la primera carga por sus especies, y sus objetos y movimientos se completan en las cargas siguientes.

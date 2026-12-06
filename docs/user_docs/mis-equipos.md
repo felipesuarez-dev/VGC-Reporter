@@ -18,3 +18,7 @@ Listado de los equipos que has guardado.
 Los equipos se guardan localmente en una base de datos SQLite dentro de los datos de la aplicación. **No se suben a ningún servidor**. Si reinstalas la aplicación o cambias de PC sin migrar el archivo, perderás los equipos guardados.
 
 Para hacer una copia de seguridad: usa el botón de exportar en el Constructor para cada equipo y pega el texto Showdown en un lugar seguro (un archivo de texto, un repo privado, etc.).
+
+## Equipos del Coach
+
+El Coach (modo Ejecutar) construye en el **equipo en construcción**. Para conservarlo, usa **Guardar equipo** en el Coach o guárdalo desde el Constructor. Si no se puede guardar, el mensaje dice por qué (por ejemplo, un objeto repetido: la cláusula de objetos no lo permite); pídele al Coach que lo corrija.
