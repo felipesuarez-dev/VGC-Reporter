@@ -709,6 +709,17 @@
   height: auto;
   margin: 0 auto;
 }
+@media (max-width: 767px) {
+  /* The wrapper already scrolls; give columns room instead of squeezing a
+     long description into a 40 px column. */
+  .doc-prose .doc-table-wrap table {
+    min-width: 560px;
+  }
+  .doc-mermaid > svg[id^="mermaid-"] {
+    width: var(--mermaid-w, 100%);
+    max-width: none !important;
+  }
+}
 .doc-mermaid--loading {
   display: flex;
   align-items: center;

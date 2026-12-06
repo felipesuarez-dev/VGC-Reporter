@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { AlertTriangle, Loader2, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -94,6 +94,9 @@ function themeVariables() {
     noteTextColor: text,
     activationBkgColor: accentSoft,
     activationBorderColor: accent,
+    // The numbered circles are filled with the line colour; without this the
+    // numbers took that same colour after a theme switch and vanished.
+    sequenceNumberColor: background,
   };
 }
 
@@ -222,11 +225,22 @@ export function MermaidDiagram({ code }: { code: string }) {
     );
   }
 
+  const naturalWidth = svgNaturalWidth(svg);
   return (
     <div
       className="doc-mermaid"
+      // On phones the diagram keeps its own width and scrolls sideways;
+      // shrunk to 360 px its labels were unreadable.
+      style={naturalWidth ? ({ "--mermaid-w": `${naturalWidth}px` } as CSSProperties) : undefined}
       // Mermaid sanitizes the SVG with securityLevel: "strict".
       dangerouslySetInnerHTML={{ __html: svg }}
     />
   );
+}
+
+/** Width the diagram was laid out at, from the SVG's viewBox. */
+export function svgNaturalWidth(svg: string): number | null {
+  const match = svg.match(/viewBox="[-\d.]+\s+[-\d.]+\s+([\d.]+)\s+[\d.]+"/);
+  const width = match ? Number.parseFloat(match[1]) : Number.NaN;
+  return Number.isFinite(width) && width > 0 ? Math.round(width) : null;
 }
