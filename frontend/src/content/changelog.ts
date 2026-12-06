@@ -16,10 +16,28 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.9.3",
+    date: "2026-12-06",
+    tag: "v0.9.3.20261206-beta",
+    current: true,
+    summary: "El Coach construye en Ejecutar el equipo que propuso en Planificar, sin quedarse en bucle ni terminar en blanco.",
+    sections: [
+      {
+        kind: "fixed",
+        items: [
+          "Coach: validaba el equipo contra la regulación del borrador o la fijada en el Dashboard (por ejemplo M-C) en vez de la vigente; marcaba ilegales a Pokémon del plan (Heatran, Regieleki) y los cambiaba por otros.",
+          "Coach: los SP no contaban como repartidos, así que cada intento terminaba en «EVs sin asignar» y el Coach repetía la misma llamada hasta agotar sus herramientas.",
+          "Coach: «validar equipo» rechazaba casi cualquier formato que mandara el modelo; ahora acepta las formas habituales y el esquema le indica cada campo.",
+          "Coach: al agotar las herramientas podía terminar con una respuesta vacía; ahora siempre responde qué quedó hecho y qué falta.",
+          "Coach: en Planificar valida el equipo antes de proponerlo (por ejemplo, no repite Banda Focus) y en Ejecutar construye el plan tal cual, cambiando solo lo imprescindible.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.9.2",
     date: "2026-12-06",
     tag: "v0.9.2.20261206-beta",
-    current: true,
     summary:
       "El Coach responde aunque agote sus herramientas y explica los errores del proveedor; modelo y esfuerzo marcados con la estrella; Docs al día con todo lo de 0.9.",
     sections: [
