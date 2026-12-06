@@ -41,8 +41,13 @@ Solo se ofrecen modelos de chat con tool calling.
 - El modelo y el esfuerzo se guardan **por proveedor**: al volver al Coach o cambiar de proveedor se recupera la última elección, no el primer modelo del catálogo.
 - Al cambiar de modelo, el esfuerzo de razonamiento guardado se valida.
 - Si el modelo no declara esfuerzos, el selector de esfuerzo muestra su estado vacío.
-- **Planificar** analiza, propone y compara sin tocar el equipo. **Ejecutar** aplica cambios al equipo en construcción con la herramienta `update_team`, valida y corrige.
+- **Planificar** analiza, propone y compara sin tocar el equipo. Cuando el plan está listo, el Coach te indica que cambies el interruptor **Modo** a **Ejecutar**; él no puede cambiarlo.
+- **Ejecutar** construye directamente en el equipo en construcción, valida y corrige hasta que no queden errores (por ejemplo, un objeto repetido). Después lo guardas con **Guardar equipo** o desde el Constructor.
+- **Detener** corta la respuesta en curso. **Editar** (bajo cada mensaje tuyo) lo vuelve a cargar en el cuadro de texto: al enviar, ese mensaje y todo lo que vino después se reemplazan.
+- Si sales del Coach mientras responde, la app pregunta antes; salir detiene la respuesta, pero lo que ya aplicó al equipo se mantiene.
+- El panel **Equipo en construcción** se pliega con la flecha; **Constructor ↗** lo abre en el Constructor.
 - El razonamiento se muestra en un bloque colapsable; la respuesta final queda separada y renderiza Markdown (listas, tablas, código y negritas).
+- Mientras piensa, el Coach muestra cada herramienta que usa (con su dato principal, como la especie). En cada respuesta, el bloque de razonamiento lista las herramientas de ese turno.
 - Cada respuesta muestra herramientas usadas, tokens de entrada/salida/razonamiento, costo y **tokens por segundo**. La respuesta se puede copiar.
 
 ## Uso
