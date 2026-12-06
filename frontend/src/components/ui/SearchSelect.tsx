@@ -14,6 +14,9 @@ export interface SearchSelectProps<T> {
   /** Optional section heading per option; options keep their order and are
    * grouped under the first heading each group appears with. */
   getOptionGroup?: (opt: T) => string;
+  /** Show the selected option first, marked with the accent star (as in the
+   * language and theme menus) and separated from the rest by a line. */
+  pinSelected?: boolean;
   placeholder?: string;
   emptyText?: string;
   allowClear?: boolean;
@@ -36,6 +39,7 @@ export function SearchSelect<T>({
   getOptionKey,
   renderOption,
   getOptionGroup,
+  pinSelected = false,
   placeholder,
   emptyText,
   allowClear = true,
@@ -54,6 +58,11 @@ export function SearchSelect<T>({
   const containerRef = useRef<HTMLDivElement>(null);
   const listId = useId();
   const keyOf = (opt: T) => (getOptionKey ? getOptionKey(opt) : getOptionLabel(opt));
+  const pinned =
+    pinSelected && value !== null
+      ? (options.find((opt) => keyOf(opt) === keyOf(value)) ?? null)
+      : null;
+  const rest = pinned ? options.filter((opt) => keyOf(opt) !== keyOf(pinned)) : options;
 
   useEffect(() => {
     if (!open) return;
@@ -72,6 +81,77 @@ export function SearchSelect<T>({
   }, [open]);
 
   const display = value !== null ? getOptionLabel(value) : "";
+
+  const renderItem = (opt: T) => {
+                const label = getOptionLabel(opt);
+                const k = keyOf(opt);
+                const selected = value !== null && keyOf(value) === k;
+                const isFavorite = favorite !== null && keyOf(favorite) === k;
+                return (
+                  <Command.Item
+                    key={k}
+                    value={label}
+                    onSelect={() => {
+                      onChange(opt);
+                      setOpen(false);
+                    }}
+                    className={cn(
+                      "flex cursor-pointer items-center gap-1 px-2 py-1.5 text-sm",
+                      "text-[var(--text)] aria-selected:bg-[var(--bg-elev-strong)]",
+                      pinSelected && selected && "bg-[var(--accent-soft)] text-[var(--accent)]",
+                    )}
+                  >
+                    {onFavoriteChange && (
+                      <button
+                        type="button"
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded hover:text-amber-300"
+                        style={{ color: "var(--text-muted)" }}
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onMouseDown={(event) => event.stopPropagation()}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          onFavoriteChange(opt);
+                        }}
+                        title={favoriteTitle ?? t("dashboard.format_favorite")}
+                        aria-label={
+                          favoriteTitle ?? t("dashboard.format_favorite")
+                        }
+                        aria-pressed={isFavorite}
+                      >
+                        <Star
+                          className={cn(
+                            "h-3.5 w-3.5",
+                            isFavorite && "fill-amber-300 text-amber-300",
+                          )}
+                        />
+                      </button>
+                    )}
+                    <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                      {renderOption ? (
+                        renderOption(opt, selected)
+                      ) : (
+                        <span className="truncate">{label}</span>
+                      )}
+                      {selected &&
+                        (pinSelected ? (
+                          <Star
+                            size={13}
+                            fill="currentColor"
+                            className="shrink-0"
+                            style={{ color: "var(--accent)" }}
+                            aria-hidden
+                          />
+                        ) : (
+                          <Check
+                            className="h-4 w-4 shrink-0"
+                            style={{ color: "var(--accent)" }}
+                          />
+                        ))}
+                    </span>
+                  </Command.Item>
+                );
+  };
 
   return (
     <div ref={containerRef} className={cn("relative", className)}>
@@ -143,67 +223,18 @@ export function SearchSelect<T>({
               >
                 {resolvedEmpty}
               </Command.Empty>
-              {groupOptions(options, getOptionGroup).map(([heading, group]) => {
-                const items = group.map((opt) => {
-                const label = getOptionLabel(opt);
-                const k = keyOf(opt);
-                const selected = value !== null && keyOf(value) === k;
-                const isFavorite = favorite !== null && keyOf(favorite) === k;
-                return (
-                  <Command.Item
-                    key={k}
-                    value={label}
-                    onSelect={() => {
-                      onChange(opt);
-                      setOpen(false);
-                    }}
-                    className={cn(
-                      "flex cursor-pointer items-center gap-1 px-2 py-1.5 text-sm",
-                      "text-[var(--text)] aria-selected:bg-[var(--bg-elev-strong)]",
-                    )}
-                  >
-                    {onFavoriteChange && (
-                      <button
-                        type="button"
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded hover:text-amber-300"
-                        style={{ color: "var(--text-muted)" }}
-                        onPointerDown={(event) => event.stopPropagation()}
-                        onMouseDown={(event) => event.stopPropagation()}
-                        onClick={(event) => {
-                          event.preventDefault();
-                          event.stopPropagation();
-                          onFavoriteChange(opt);
-                        }}
-                        title={favoriteTitle ?? t("dashboard.format_favorite")}
-                        aria-label={
-                          favoriteTitle ?? t("dashboard.format_favorite")
-                        }
-                        aria-pressed={isFavorite}
-                      >
-                        <Star
-                          className={cn(
-                            "h-3.5 w-3.5",
-                            isFavorite && "fill-amber-300 text-amber-300",
-                          )}
-                        />
-                      </button>
-                    )}
-                    <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
-                      {renderOption ? (
-                        renderOption(opt, selected)
-                      ) : (
-                        <span className="truncate">{label}</span>
-                      )}
-                      {selected && (
-                        <Check
-                          className="h-4 w-4 shrink-0"
-                          style={{ color: "var(--accent)" }}
-                        />
-                      )}
-                    </span>
-                  </Command.Item>
-                );
-                });
+              {pinned && (
+                <>
+                  {renderItem(pinned)}
+                  <Command.Separator
+                    alwaysRender
+                    className="mx-2 my-1 h-px"
+                    style={{ backgroundColor: "var(--border)" }}
+                  />
+                </>
+              )}
+              {groupOptions(rest, getOptionGroup).map(([heading, group]) => {
+                const items = group.map(renderItem);
                 return heading === null ? (
                   items
                 ) : (

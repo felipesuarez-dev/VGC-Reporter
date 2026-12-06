@@ -29,7 +29,10 @@ fn coach_system_prompt(mode: &str) -> String {
     };
     format!("{SYSTEM_PROMPT}\n\n{mode_prompt}")
 }
-const MAX_TOOL_ROUNDS: usize = 8;
+/// Tool rounds before the Coach is asked to answer with what it has. A build
+/// in Execute mode (rules, meta, sets, update_team, validate, fix) used up the
+/// old limit of 8 and ended in an error with no answer at all.
+const MAX_TOOL_ROUNDS: usize = 20;
 
 /// `(conversation_id, sender)` for a frontend tool awaiting its result.
 type PendingTool = (String, oneshot::Sender<Value>);
@@ -474,7 +477,9 @@ impl CoachService {
     ) {
         let abort = Arc::new(AtomicBool::new(false));
         self.aborts.lock().await.insert(id.clone(), abort.clone());
-        for _round in 0..MAX_TOOL_ROUNDS {
+        for round in 0..=MAX_TOOL_ROUNDS {
+            // Last round: no tools offered, so the model must answer.
+            let final_round = round == MAX_TOOL_ROUNDS;
             if abort.load(Ordering::Relaxed) {
                 emit_error(&app, &id, "Generación detenida.".into());
                 return;
@@ -499,7 +504,7 @@ impl CoachService {
                         &model_stream,
                         effort_stream.as_deref(),
                         &messages_stream,
-                        Some(&tools),
+                        (!final_round).then_some(&tools),
                         abort_stream,
                         tx,
                     )
@@ -548,7 +553,22 @@ impl CoachService {
             if abort.load(Ordering::Relaxed) {
                 return;
             }
-            if result.tool_calls.is_empty() {
+            if result.tool_calls.is_empty() || final_round {
+                let mut result = result;
+                if result.truncated {
+                    let note = "
+
+_(La respuesta se cortó en el límite de tokens del modelo. Escribe «continúa» para seguir.)_";
+                    result.content.push_str(note);
+                    let _ = app.emit(
+                        "coach:delta",
+                        CoachDelta {
+                            conversation_id: id.clone(),
+                            kind: "content".into(),
+                            text: note.into(),
+                        },
+                    );
+                }
                 let usage = enrich_usage(
                     result.usage.as_deref(),
                     round_started.elapsed().as_millis() as u64,
@@ -628,11 +648,7 @@ impl CoachService {
                 });
             }
         }
-        emit_error(
-            &app,
-            &id,
-            "El Coach superó el máximo de rondas de herramientas.".into(),
-        );
+        // Unreachable: the final round is offered no tools and always returns.
     }
 
     async fn execute_tool(&self, app: &AppHandle, conversation_id: &str, call: &ToolCall) -> Value {

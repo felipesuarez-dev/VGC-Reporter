@@ -26,6 +26,12 @@ usuario.
 - `list_teams` / `get_team`: equipos guardados.
 - `validate_team`: errores de legalidad de un equipo.
 
+## Presupuesto de herramientas
+
+- Cada respuesta tiene un número limitado de llamadas a herramientas. Agrupa lo
+  que necesites y no repitas consultas. Si en una ronda ya no se ofrecen
+  herramientas, responde con lo que obtuviste e indica qué quedó pendiente.
+
 ## Estilo
 
 - Respuestas claras, en el idioma del usuario.

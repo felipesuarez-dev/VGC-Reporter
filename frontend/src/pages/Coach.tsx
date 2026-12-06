@@ -509,6 +509,7 @@ export function Coach() {
                   }}
                   getOptionLabel={(entry) => entry.name}
                   getOptionKey={(entry) => entry.id}
+                  pinSelected
                   renderOption={(entry) => (
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className="truncate">{entry.name}</span>
@@ -542,17 +543,18 @@ export function Coach() {
                 {t("coach.effort")}
               </span>
               {efforts.length > 0 ? (
-                <select
-                  className="input h-9 w-full"
+                <SearchSelect<string>
                   value={effort ?? efforts[0]}
-                  onChange={(event) => void savePreference(model, event.target.value)}
-                >
-                  {efforts.map((value) => (
-                    <option key={value} value={value}>
-                      {effortLabel(t, value)}
-                    </option>
-                  ))}
-                </select>
+                  options={efforts}
+                  onChange={(value) => {
+                    if (value) void savePreference(model, value);
+                  }}
+                  getOptionLabel={(value) => effortLabel(t, value)}
+                  getOptionKey={(value) => value}
+                  pinSelected
+                  allowClear={false}
+                  triggerClassName="h-9"
+                />
               ) : (
                 <div
                   className="flex h-9 items-center rounded-lg border px-3 text-[11px]"

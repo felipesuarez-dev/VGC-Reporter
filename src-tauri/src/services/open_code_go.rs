@@ -76,6 +76,8 @@ pub struct StreamResult {
     pub reasoning: String,
     pub tool_calls: Vec<ToolCall>,
     pub usage: Option<String>,
+    /// The model stopped at its output-token limit (`finish_reason: length`).
+    pub truncated: bool,
 }
 
 impl OpenCodeGoClient {
@@ -125,7 +127,14 @@ impl OpenCodeGoClient {
             )));
         }
         let body: Value = response.json().await?;
-        let models = parse_models(&body);
+        let mut models = parse_models(&body);
+        // NVIDIA's developer program is free (rate-limited) for every catalog
+        // model, but /models publishes no prices, so nothing got the badge.
+        if FREE_TIER_PROVIDERS.contains(&provider.id.as_str()) {
+            for model in &mut models {
+                model.free = true;
+            }
+        }
         if models.is_empty() {
             tracing::warn!(provider = %provider.id, "coach model list had no chat models with tools");
         }
@@ -216,25 +225,7 @@ impl OpenCodeGoClient {
         let status = response.status();
         if !status.is_success() {
             let text = response.text().await.unwrap_or_default();
-            let message = if status.as_u16() == 401 || status.as_u16() == 403 {
-                format!(
-                    "{} rechazó la API key o la cuenta no está activa.",
-                    provider.name
-                )
-            } else if text.contains("FreeUsageLimitError") {
-                // OpenCode serves its free models only inside its own client.
-                format!(
-                    "{} no permite usar sus modelos gratis desde otras apps. Elige un modelo gratis de OpenRouter o NVIDIA NIM, o activa OpenCode Go.",
-                    provider.name
-                )
-            } else if status.as_u16() == 429 {
-                format!(
-                    "{} está limitando las peticiones. Espera un momento y reintenta.",
-                    provider.name
-                )
-            } else {
-                format!("{} devolvió {status}: {text}", provider.name)
-            };
+            let message = explain_provider_error(&provider.name, Some(status.as_u16()), &text);
             return Err(AppError::Http(message));
         }
 
@@ -268,11 +259,7 @@ impl OpenCodeGoClient {
                     continue;
                 };
                 if let Some(error) = value.get("error") {
-                    let message = error
-                        .get("message")
-                        .and_then(Value::as_str)
-                        .map(|text| format!("{}: {text}", provider.name))
-                        .unwrap_or_else(|| format!("{} cortó la respuesta.", provider.name));
+                    let message = explain_provider_error(&provider.name, None, &error.to_string());
                     tracing::warn!(provider = %provider.id, %message, "coach stream error");
                     let _ = tx.send(StreamEvent::Error(message.clone())).await;
                     return Err(AppError::Http(message));
@@ -281,6 +268,13 @@ impl OpenCodeGoClient {
                     let text = serde_json::to_string(usage).unwrap_or_default();
                     result.usage = Some(text.clone());
                     let _ = tx.send(StreamEvent::Usage(text)).await;
+                }
+                if value
+                    .pointer("/choices/0/finish_reason")
+                    .and_then(Value::as_str)
+                    == Some("length")
+                {
+                    result.truncated = true;
                 }
                 let Some(choice) = value
                     .get("choices")
@@ -531,9 +525,103 @@ fn looks_reasoning(id: &str) -> bool {
         || id.contains("r1")
 }
 
+/// A provider failure in words the user can act on. Providers word the same
+/// problem many ways ("insufficient_quota", "out of credits", HTTP 402...);
+/// showing the raw body hid that the account had simply run out of credit.
+/// Providers whose whole catalog is free to call with a developer key.
+const FREE_TIER_PROVIDERS: &[&str] = &["nvidia"];
+
+pub fn explain_provider_error(provider: &str, status: Option<u16>, body: &str) -> String {
+    let lower = body.to_lowercase();
+    let has = |needles: &[&str]| needles.iter().any(|n| lower.contains(n));
+    if lower.contains("freeusagelimiterror") {
+        return format!(
+            "{provider} no permite usar sus modelos gratis desde otras apps. Elige un modelo Gratis de OpenRouter o NVIDIA NIM, o activa OpenCode Go."
+        );
+    }
+    if matches!(status, Some(401 | 403))
+        || has(&["invalid api key", "invalid_api_key", "unauthorized"])
+    {
+        return format!("{provider} rechazó la API key o la cuenta no está activa. Revísala en Ajustes → Proveedores.");
+    }
+    if status == Some(402)
+        || has(&[
+            "insufficient_quota",
+            "insufficient credit",
+            "insufficient balance",
+            "out of credits",
+            "credit balance",
+            "payment required",
+            "exceeded your current quota",
+            "billing",
+        ])
+    {
+        return format!(
+            "Sin saldo o cuota en {provider}: recarga créditos o elige un modelo con badge Gratis."
+        );
+    }
+    if has(&[
+        "context_length_exceeded",
+        "maximum context length",
+        "context window",
+        "prompt is too long",
+        "too many tokens",
+        "reduce the length",
+        "input is too long",
+    ]) {
+        return "La conversación ya no cabe en el contexto del modelo. Empieza una conversación nueva o elige un modelo con más contexto.".to_string();
+    }
+    if status == Some(404)
+        || has(&[
+            "model_not_found",
+            "model not found",
+            "does not exist",
+            "no endpoints found",
+        ])
+    {
+        return format!(
+            "El modelo elegido ya no está disponible en {provider}. Elige otro en el selector."
+        );
+    }
+    if status == Some(429) || has(&["rate limit", "rate_limit", "too many requests"]) {
+        return format!("{provider} está limitando las peticiones (límite de uso). Espera un momento y reintenta.");
+    }
+    if status.is_some_and(|s| s >= 500) || has(&["overloaded", "service unavailable"]) {
+        return format!(
+            "{provider} tuvo un error propio ({}). Reintenta o cambia de modelo.",
+            status
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| "sin código".into())
+        );
+    }
+    let snippet: String = body.chars().take(300).collect();
+    match status {
+        Some(code) => format!("{provider} devolvió {code}: {snippet}"),
+        None => format!("{provider} cortó la respuesta: {snippet}"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn explains_the_usual_provider_failures() {
+        let e = |status, body: &str| explain_provider_error("NVIDIA NIM", status, body);
+        assert!(e(Some(402), "").contains("Sin saldo"));
+        assert!(e(Some(429), r#"{"error":{"code":"insufficient_quota"}}"#).contains("Sin saldo"));
+        assert!(e(
+            Some(400),
+            "This model's maximum context length is 8192 tokens"
+        )
+        .contains("contexto"));
+        assert!(e(Some(401), "").contains("API key"));
+        assert!(e(Some(404), "model_not_found").contains("ya no está disponible"));
+        assert!(e(Some(429), "Rate limit reached").contains("limitando"));
+        assert!(e(Some(503), "").contains("error propio"));
+        assert!(e(None, "FreeUsageLimitError").contains("modelos gratis"));
+        assert!(e(Some(418), "teapot").contains("418"));
+    }
 
     #[test]
     fn marks_free_models_only_when_the_list_says_so() {
