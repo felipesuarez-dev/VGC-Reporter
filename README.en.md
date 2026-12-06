@@ -345,6 +345,8 @@ Found something else? [Open an issue](https://github.com/felipesuarez-dev/vgc-re
 
 **Legal notice:** PokéBase, PokéData and Pokémon Zone are external sites not affiliated with, sponsored or endorsed by, or in any way associated with The Pokémon Company International Inc., Nintendo, Creatures Inc. or GAME FREAK Inc. Their data may be unofficial.
 
+> **Labmaus and new sets:** until Labmaus publishes a new set's label, the app takes the tournaments whose title names it (`REG M-D`) from the labels they landed in.
+
 ## Architecture
 
 ```mermaid

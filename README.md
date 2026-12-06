@@ -173,7 +173,7 @@ La página **Aprender** no es un muro de texto. Reúne:
 | infovgc | Fuente primaria de uso, win rate, Top 8 y cores de torneos |
 | MetaVGC | Cores 3–6 y equipos de la regulación anunciada, sin promediar con infovgc |
 | Pokéos | Ranked con gating por temporada, sin inventar uso |
-| Labmaus | Equipos de torneo, trending y validación de regulación (todavía no publica una etiqueta propia de M-D) |
+| Labmaus | Equipos de torneo, trending y validación de regulación. Mientras no publica la etiqueta de un set nuevo, la app toma los torneos cuyo nombre lo indica (`REG M-D`) |
 | Limitless VGC | Torneos, standings, decklists y próximos online |
 | PokéBase | Equipos de torneo y comunidad de Pokémon Champions; equipos Top 8 de oficiales |
 | Calendario oficial Championship Series | LAIC, NAIC, EUIC, Regionales, Especiales y Worlds; fechas, sede, premios y resultados |

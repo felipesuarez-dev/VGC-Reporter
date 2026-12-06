@@ -5,6 +5,7 @@ use crate::config;
 use crate::domain::format::Format;
 use crate::error::AppError;
 use crate::services::date_window::{effective_range, DateRange};
+use crate::services::labmaus_regulation;
 use crate::services::pokedex_service::PokedexService;
 use crate::services::usage_aggregator::prettify_public;
 use crate::storage::CacheRepo;
@@ -150,7 +151,7 @@ impl TopTeamsService {
             .map(|value| value.trim().to_ascii_lowercase())
             .filter(|value| !value.is_empty());
         let key = format!(
-            "top-teams::v13::{}::{}::{}::{from}::{to}",
+            "top-teams::v14::{}::{}::{}::{from}::{to}",
             format.cache_id(),
             limit,
             source.as_deref().unwrap_or("all")
@@ -233,15 +234,22 @@ impl TopTeamsService {
 
     async fn build_from_labmaus(
         &self,
-        _format: Format,
+        format: Format,
         regulation: &str,
         limit: usize,
         (from, to): (String, String),
     ) -> Result<TopTeamsReport, AppError> {
-        let teams = self
+        // Before labmaus publishes a new set's label, its events sit under
+        // other labels; the listing tells which ones and by_name filters them.
+        let listing = self
             .labmaus
-            .get_discover_teams(&from, &to, regulation)
-            .await?;
+            .get_completed_tournaments(&from, &to)
+            .await
+            .unwrap_or_default();
+        let code = format.code();
+        let plan = labmaus_regulation::plan(&listing, regulation, &code);
+        let teams =
+            labmaus_regulation::discover_teams(&self.labmaus, &from, &to, &plan, &code).await?;
         let total = teams.len() as u32;
         let selected: Vec<LabmausDiscoverTeam> = teams.into_iter().take(limit).collect();
 

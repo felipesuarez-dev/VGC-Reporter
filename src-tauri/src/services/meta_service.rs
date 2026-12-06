@@ -23,6 +23,7 @@ use crate::services::aggregation::{self, SourceEntry, SourceSnapshot};
 use crate::services::date_window::{
     chunk_window, effective_range, month_overlaps_range, DateRange,
 };
+use crate::services::labmaus_regulation;
 use crate::services::pokedex_service::PokedexService;
 use crate::services::usage_aggregator::{self, invalid_entry_name, sanitize_entries};
 use crate::storage::{CacheRepo, SettingsRepo};
@@ -140,7 +141,7 @@ impl MetaService {
         // selecting a season/date window would serve the cached full-regulation
         // snapshot and look like the selector did nothing.
         let cache_key = format!(
-            "meta-snapshot-v16::{}::{}::{}::{from_date}::{to_date}",
+            "meta-snapshot-v17::{}::{}::{}::{from_date}::{to_date}",
             format.cache_id(),
             count,
             source.map(|s| s.as_str()).unwrap_or("all")
@@ -319,7 +320,7 @@ impl MetaService {
         let range = effective_range(&format, requested_range);
         let (from_date, to_date) = range.strings();
         let cache_key = format!(
-            "meta-overview-v1::{}::{}::{}::{from_date}::{to_date}",
+            "meta-overview-v2::{}::{}::{}::{from_date}::{to_date}",
             format.cache_id(),
             count,
             source.map(|s| s.as_str()).unwrap_or("all")
@@ -827,15 +828,12 @@ impl MetaService {
             chunks.first().expect("non-empty chunks").0.clone(),
             chunks.last().expect("non-empty chunks").1.clone(),
         );
-        let tournament_list: Vec<LabmausTournament> = match self
+        let listing: Vec<LabmausTournament> = match self
             .labmaus
             .get_completed_tournaments(&window_from, &window_to)
             .await
         {
-            Ok(list) => list
-                .into_iter()
-                .filter(|t| t.regulation.trim() == regulation)
-                .collect(),
+            Ok(list) => list,
             Err(e) => {
                 tracing::warn!(
                     source = "labmaus",
@@ -845,15 +843,26 @@ impl MetaService {
                 Vec::new()
             }
         };
+        let code = format.code();
+        let plan = labmaus_regulation::plan(&listing, &regulation, &code);
+        if plan.by_name {
+            tracing::info!(source = "labmaus", %regulation, labels = ?plan.labels, "own label not published yet, matching tournaments by name");
+        }
+        let tournament_list: Vec<LabmausTournament> = listing
+            .into_iter()
+            .filter(|t| labmaus_regulation::tournament_belongs(t, &plan, &code))
+            .collect();
 
         let fetches: Vec<_> = chunks
             .iter()
             .map(|(from, to)| {
                 let labmaus = self.labmaus.clone();
                 let (from, to) = (from.clone(), to.clone());
-                let regulation = regulation.clone();
+                let (plan, code) = (plan.clone(), code.clone());
                 async move {
-                    match labmaus.get_discover_teams(&from, &to, &regulation).await {
+                    match labmaus_regulation::discover_teams(&labmaus, &from, &to, &plan, &code)
+                        .await
+                    {
                         Ok(teams) => teams,
                         Err(e) => {
                             // One chunk failing must not lose the others: a
@@ -911,8 +920,9 @@ impl MetaService {
 
         let provenance = SourceProvenance {
             source: SourceId::Labmaus,
-            // Labmaus is queried BY regulation label, so whatever came back is
-            // by construction the regulation that was asked for.
+            // Labmaus is queried by regulation label (or, before labmaus
+            // publishes a new label, by tournaments that name the set), so
+            // whatever came back is the regulation that was asked for.
             declared_regulation: Some(regulation.to_string()),
             matches_active_format: true,
             teams: teams.len() as u32,
@@ -1604,6 +1614,17 @@ mod tests {
         let state = crate::state::AppState::bootstrap(&dir.join("live.sqlite")).unwrap();
         state.regulations.ensure_fresh(true).await.unwrap();
         let format = Format::new(state.regulations.active_id().expect("active regulation"));
+        let snapshot = state
+            .meta
+            .get_meta(format.clone(), None, None, None)
+            .await
+            .unwrap();
+        for source in &snapshot.sources {
+            println!(
+                "source {:?}: {} teams, {} tournaments, weight {:.2}",
+                source.source, source.teams, source.tournaments, source.weight
+            );
+        }
         let started = std::time::Instant::now();
         let trends = state.meta.weekly_trends(format.clone(), 6).await.unwrap();
         println!("cold: {:?}", started.elapsed());

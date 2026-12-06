@@ -32,6 +32,7 @@ Todo el fetching pasa por `HttpClient::get_cached` (`src-tauri/src/adapters/http
 ## Notas
 
 - **Poblaciones**: infovgc es la fuente primaria de torneos. MetaVGC y Pokéos se muestran lado a lado; una fuente que describe otra regulación se conserva como evidencia con peso 0. Smogon no cuenta como equipos ni como fuente primaria.
+- **Labmaus y sets nuevos** (`services/labmaus_regulation.rs`): Labmaus tarda semanas en publicar la etiqueta de un set nuevo. Mientras la etiqueta propia (`Regulation Set M-D`) no aparece en `completed_tournaments` de la ventana, el meta y Top Equipos consultan también las etiquetas donde cayeron los torneos cuyo título nombra el set (`REG M-D`, `M-D`, `Reg MD`, `Champions-MD`; ni otro código) y solo conservan los equipos de esos torneos. En M-D, el 2026-12-06 sumó 1.107 equipos de 20 torneos que llegaban como "Custom format" o mal etiquetados "Regulation Set M-C". Cuando Labmaus publica la etiqueta, se vuelve a usar sola. `probe-sources.ts` lo informa como `warn` (fallback activo) y solo falla si no hay ningún torneo con el nombre del set.
 - **Labmaus headers**: `LABMAUS_ORIGIN` y `LABMAUS_REFERER` en `src-tauri/src/config.rs`. Inyectados por `HttpClient` para no filtrarlos a otros hosts.
 - **Pokepaste cacheado a 30 días**: los pastes son inmutables (URL = hash del contenido).
 - **Sprite resolution**: `src-tauri/src/adapters/sprite_resolver.rs` decide URL primaria (Showdown), fallback (Showdown HD) y opcional Home (PokéAPI) por especie.

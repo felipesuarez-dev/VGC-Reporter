@@ -42,6 +42,15 @@ const EXPECTED = [
   { format: "M-A", labmaus: "Regulation Set M-A", smogon: "gen9championsvgc2026regma" },
 ];
 
+/** Mirror of `named_codes` in services/labmaus_regulation.rs. */
+function namesOnly(name: string, code: string): boolean {
+  const codes = new Set<string>();
+  for (const m of name.matchAll(/(?:^|[^a-z0-9])m(?:\s*-\s*)?([a-z])(?=[^a-z0-9]|$)/gi)) {
+    codes.add(`M-${m[1].toUpperCase()}`);
+  }
+  return codes.size === 1 && codes.has(code);
+}
+
 let failures = 0;
 /** labmaus label counts, kept to check the regulation in force later. */
 let labmausLabels: Map<string, number> | null = null;
@@ -96,9 +105,13 @@ async function probeLabmaus() {
 
   for (const { format, labmaus } of EXPECTED) {
     const seen = counts.get(labmaus) ?? 0;
+    // Same rule as services/labmaus_regulation.rs: before labmaus publishes a
+    // set's label, its events are matched by title under other labels.
+    const named = rows.filter((r: { name?: string }) => namesOnly(r.name ?? "", format)).length;
     if (seen > 0) ok(`${format} -> "${labmaus}" (${seen} tournaments)`);
     else if (format === "M-A") warn(`${format} -> "${labmaus}" absent (expected: closed set)`);
-    else bad(`${format} -> "${labmaus}" returns nothing; the label may have been renamed`);
+    else if (named > 0) warn(`${format} -> "${labmaus}" not published yet; ${named} tournaments named ${format} under other labels (title fallback active)`);
+    else bad(`${format} -> "${labmaus}" returns nothing and no tournament names ${format}; the label may have been renamed`);
   }
 }
 
