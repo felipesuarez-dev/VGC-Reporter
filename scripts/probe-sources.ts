@@ -34,6 +34,9 @@ const SMOGON = "https://www.smogon.com/stats";
 
 /** Mirrors Format::default_labmaus_name / default_smogon_slug. */
 const EXPECTED = [
+  // M-D has no static snapshot: its ids come from the dynamic catalog
+  // (regulation_service::dynamic_snapshot); Smogon keys it by season year.
+  { format: "M-D", labmaus: "Regulation Set M-D", smogon: "gen9championsvgc2027regmd" },
   { format: "M-C", labmaus: "Regulation Set M-C", smogon: "gen9championsvgc2026regmc" },
   { format: "M-B", labmaus: "Regulation Set M-B", smogon: "gen9championsvgc2026regmb" },
   { format: "M-A", labmaus: "Regulation Set M-A", smogon: "gen9championsvgc2026regma" },
