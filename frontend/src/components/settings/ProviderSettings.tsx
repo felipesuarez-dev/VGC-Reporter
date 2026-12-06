@@ -38,6 +38,11 @@ export function ProviderSettings() {
     queryFn: () => ipc.coachStatus(),
   });
   const providers: CoachProviderInfo[] = status.data?.providers ?? [];
+  // Connected providers first, in their catalog order, then the rest.
+  const sortedProviders = [
+    ...providers.filter((provider) => provider.connected),
+    ...providers.filter((provider) => !provider.connected),
+  ];
   const selected =
     providers.find((provider) => provider.id === providerId) ??
     providers.find((provider) => provider.id === status.data?.provider) ??
@@ -155,13 +160,30 @@ export function ProviderSettings() {
             <label className="label">{t("coach.provider")}</label>
             <SearchSelect
               value={selected}
-              options={providers}
+              options={sortedProviders}
               onChange={(provider) => {
                 if (provider) void selectProvider(provider);
               }}
-              getOptionLabel={(provider) =>
-                `${provider.name}${provider.connected ? ` · ${t("coach.connected")}` : ""}`
+              getOptionLabel={(provider) => provider.name}
+              getOptionGroup={(provider) =>
+                provider.connected ? t("coach.providers_connected") : t("coach.providers_other")
               }
+              renderOption={(provider) => (
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="truncate">{provider.name}</span>
+                  {provider.connected && (
+                    <span
+                      className="shrink-0 rounded-full px-1.5 py-px text-[9px] font-bold uppercase tracking-wide"
+                      style={{
+                        backgroundColor: "color-mix(in srgb, var(--success) 18%, transparent)",
+                        color: "var(--success)",
+                      }}
+                    >
+                      {t("coach.connected")}
+                    </span>
+                  )}
+                </span>
+              )}
               getOptionKey={(provider) => provider.id}
               allowClear={false}
               className="mt-1"

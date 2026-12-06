@@ -885,7 +885,9 @@
     },
     "hours_suffix": "h",
     "free": "Grátis",
-    "free_hint": "Modelo grátis do provedor: tem limites de uso e pode responder mais devagar."
+    "free_hint": "Modelo grátis do provedor: tem limites de uso e pode responder mais devagar.",
+    "providers_connected": "Conectados",
+    "providers_other": "Não conectados"
   },
   "docs": {
     "title": "Docs",

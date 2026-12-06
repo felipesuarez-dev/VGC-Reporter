@@ -880,7 +880,9 @@
     },
     "hours_suffix": "hrs",
     "free": "Free",
-    "free_hint": "Free model from the provider: it has usage limits and may answer more slowly."
+    "free_hint": "Free model from the provider: it has usage limits and may answer more slowly.",
+    "providers_connected": "Connected",
+    "providers_other": "Not connected"
   },
   "docs": {
     "title": "Docs",

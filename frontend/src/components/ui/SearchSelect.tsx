@@ -11,6 +11,9 @@ export interface SearchSelectProps<T> {
   getOptionLabel?: (opt: T) => string;
   getOptionKey?: (opt: T) => string;
   renderOption?: (opt: T, selected: boolean) => React.ReactNode;
+  /** Optional section heading per option; options keep their order and are
+   * grouped under the first heading each group appears with. */
+  getOptionGroup?: (opt: T) => string;
   placeholder?: string;
   emptyText?: string;
   allowClear?: boolean;
@@ -32,6 +35,7 @@ export function SearchSelect<T>({
   getOptionLabel = (o) => String(o),
   getOptionKey,
   renderOption,
+  getOptionGroup,
   placeholder,
   emptyText,
   allowClear = true,
@@ -139,7 +143,8 @@ export function SearchSelect<T>({
               >
                 {resolvedEmpty}
               </Command.Empty>
-              {options.map((opt) => {
+              {groupOptions(options, getOptionGroup).map(([heading, group]) => {
+                const items = group.map((opt) => {
                 const label = getOptionLabel(opt);
                 const k = keyOf(opt);
                 const selected = value !== null && keyOf(value) === k;
@@ -198,6 +203,18 @@ export function SearchSelect<T>({
                     </span>
                   </Command.Item>
                 );
+                });
+                return heading === null ? (
+                  items
+                ) : (
+                  <Command.Group
+                    key={heading}
+                    heading={heading}
+                    className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-[var(--text-dim)]"
+                  >
+                    {items}
+                  </Command.Group>
+                );
               })}
             </Command.List>
             )}
@@ -206,4 +223,20 @@ export function SearchSelect<T>({
       )}
     </div>
   );
+}
+
+/** Groups in first-appearance order; a single null group when ungrouped. */
+function groupOptions<T>(
+  options: readonly T[],
+  getOptionGroup: ((opt: T) => string) | undefined,
+): [string | null, T[]][] {
+  if (!getOptionGroup) return [[null, [...options]]];
+  const groups = new Map<string, T[]>();
+  for (const opt of options) {
+    const key = getOptionGroup(opt);
+    const list = groups.get(key) ?? [];
+    list.push(opt);
+    groups.set(key, list);
+  }
+  return [...groups.entries()];
 }
