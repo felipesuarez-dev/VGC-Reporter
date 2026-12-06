@@ -47,21 +47,54 @@ const DAMAGE_CALC: GuideSource = {
   url: "https://calc.pokemonshowdown.com/",
 };
 
-export const GUIDE_REVIEWED_AT = "2026-11-28";
+// Tools recommended in r/VGC's "Helpful VGC resource links" thread (2026).
+const SHOWDOWN: GuideSource = {
+  label: "Pokémon Showdown",
+  url: "https://play.pokemonshowdown.com/",
+};
+const VGC_MULTICALC: GuideSource = {
+  label: "VGC Multi Calc",
+  url: "https://vgcmulticalc.com/",
+};
+const NCP_CALC: GuideSource = {
+  label: "NCP VGC Damage Calculator",
+  url: "https://nerd-of-now.github.io/NCP-VGC-Damage-Calculator/",
+};
+const POKESYNERGY: GuideSource = {
+  label: "PokeSynergy",
+  url: "https://pokesynergy.app/",
+};
+const SLATEDEX: GuideSource = {
+  label: "SlateDex",
+  url: "https://www.slatedex.com/",
+};
+
+export const GUIDE_REVIEWED_AT = "2026-12-05";
 
 export const GUIDE_SOURCES: Record<string, GuideSource[]> = {
   start: [OFFICIAL, VGC_GUIDE, CHAMPIONS],
-  team: [VGC_GUIDE, SMOGON, LIMITLESS],
+  team: [VGC_GUIDE, SMOGON, LIMITLESS, POKESYNERGY],
   stats: [VGC_GUIDE, SMOGON, CHAMPIONS],
   speed: [VGC_GUIDE, SMOGON, BULBAPEDIA],
   meta: [LIMITLESS, PIKALYTICS, LABMAUS],
   leads: [VGC_GUIDE, SMOGON, LIMITLESS],
-  damage: [DAMAGE_CALC, SMOGON, VGC_GUIDE],
+  damage: [DAMAGE_CALC, VGC_MULTICALC, NCP_CALC, SMOGON, VGC_GUIDE],
   protect: [VGC_GUIDE, BULBAPEDIA, SMOGON],
   items: [VGC_GUIDE, BULBAPEDIA, SMOGON],
   tournament: [OFFICIAL, LIMITLESS, VGC_GUIDE],
-  review: [VGC_GUIDE, SMOGON, LIMITLESS],
-  resources: [LIMITLESS, LABMAUS, PIKALYTICS, VGC_GUIDE],
+  review: [VGC_GUIDE, SHOWDOWN, SLATEDEX, LIMITLESS],
+  resources: [
+    LIMITLESS,
+    LABMAUS,
+    PIKALYTICS,
+    VGC_GUIDE,
+    SHOWDOWN,
+    DAMAGE_CALC,
+    VGC_MULTICALC,
+    NCP_CALC,
+    POKESYNERGY,
+    SLATEDEX,
+  ],
   "md-changes": [OFFICIAL, CHAMPIONS, LIMITLESS],
   "team-audit": [VGC_GUIDE, SMOGON, LIMITLESS],
 };
