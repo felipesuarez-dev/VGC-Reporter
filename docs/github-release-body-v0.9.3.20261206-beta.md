@@ -15,8 +15,8 @@
 
 ### SHA-256
 
-- MSI en-US: `(se completa tras el build)`
-- MSI es-ES: `(se completa tras el build)`
-- APK arm64: `(se completa tras el build)`
+- MSI en-US: `90aad7adbdd155d39218f5dc90eef32c335e3a10caa6069331cc149f2a8af4a7`
+- MSI es-ES: `d95f6bb6a7edf123dd64984bade39f9fdbda57cdf8b62ec475feb0fdb86b80ce`
+- APK arm64: `e8f5a84bf5486b3b10e8c3271b1eb53c244cc720d70965e79e00a85ef610ea3f`
 
 > Beta sin firma Authenticode en Windows. SmartScreen → Más información → Ejecutar de todas formas.
