@@ -1,9 +1,10 @@
 use crate::adapters::sprite_resolver::{
     canonical_display_name, fallback_sprite_url, primary_sprite_url,
 };
+use crate::adapters::victoryroad_client;
 use crate::adapters::{
     ChampionshipEvent, ChampionshipsClient, LimitlessClient, LimitlessDecklistEntry,
-    LimitlessStanding, LimitlessTournamentSummary,
+    LimitlessStanding, LimitlessTournamentSummary, VictoryRoadClient,
 };
 use crate::domain::champions::{
     ChampionsReport, ChampionsSearchHit, ChampionsTournament, DecklistPokemon, SearchHitKind,
@@ -24,6 +25,7 @@ pub struct ChampionsReportService {
     limitless: LimitlessClient,
     pokedex: Arc<PokedexService>,
     championships: ChampionshipsClient,
+    victory_road: VictoryRoadClient,
 }
 
 impl ChampionsReportService {
@@ -31,11 +33,13 @@ impl ChampionsReportService {
         limitless: LimitlessClient,
         pokedex: Arc<PokedexService>,
         championships: ChampionshipsClient,
+        victory_road: VictoryRoadClient,
     ) -> Self {
         Self {
             limitless,
             pokedex,
             championships,
+            victory_road,
         }
     }
 
@@ -159,11 +163,43 @@ impl ChampionsReportService {
         events.sort_by_key(|event| std::cmp::Reverse(event.start_date));
         let mut seen = HashSet::new();
         events.retain(|event| seen.insert(event.url.clone()));
-        let mut selected = events
+        // An event can keep the previous ruleset after the in-game switch
+        // (Las Vegas 2027 played M-C on 4–6 Dec, after M-D started on 2 Dec),
+        // so a few weeks past the regulation's end are considered and each
+        // candidate's declared ruleset decides.
+        let regulation_end = format.data_window().and_then(|(_, end)| end);
+        let grace = if regulation_end.is_some_and(|end| to >= end) {
+            Duration::days(DECLARED_GRACE_DAYS)
+        } else {
+            Duration::zero()
+        };
+        let candidates: Vec<ChampionshipEvent> = events
             .into_iter()
             .filter(|event| {
-                event.start_date <= today && event.end_date >= from && event.start_date <= to
+                event.start_date <= today
+                    && event.end_date >= from
+                    && event.start_date <= to + grace
             })
+            .take(limit.max(1) * 2)
+            .collect();
+        let declared = futures::future::join_all(candidates.iter().map(|event| {
+            let slugs = victoryroad_client::event_slugs(
+                &event.url,
+                &event.type_code,
+                event.region.as_deref(),
+            );
+            let client = self.victory_road.clone();
+            async move { client.event_regulation(&slugs).await }
+        }))
+        .await;
+        let code = format.code();
+        let mut selected = candidates
+            .into_iter()
+            .zip(declared)
+            .filter(|(event, declared)| {
+                belongs_to_regulation(event.start_date, declared.as_deref(), &code, to)
+            })
+            .map(|(event, _)| event)
             .take(limit.max(1))
             .collect::<Vec<_>>();
         if selected.is_empty() {
@@ -374,6 +410,23 @@ fn into_tournament(
     }
 }
 
+/// Days past a regulation's end in which an event may still declare it.
+const DECLARED_GRACE_DAYS: i64 = 21;
+
+/// An official event counts for regulation `code` when it declares it; with
+/// no declaration, only by date (it must start inside the window).
+fn belongs_to_regulation(
+    start: NaiveDate,
+    declared: Option<&str>,
+    code: &str,
+    window_end: NaiveDate,
+) -> bool {
+    match declared {
+        Some(declared) => declared == code,
+        None => start <= window_end,
+    }
+}
+
 fn into_official_tournament(event: ChampionshipEvent) -> ChampionsTournament {
     ChampionsTournament {
         id: format!("official-{}", event.id),
@@ -466,6 +519,69 @@ fn into_decklist_pokemon(
 mod tests {
     use super::*;
     use crate::adapters::limitless_client::{LimitlessRecord, LimitlessRecordParts};
+
+    fn day(s: &str) -> NaiveDate {
+        NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap()
+    }
+
+    /// Live diagnostic: which official majors land in M-C and M-D today.
+    /// `cargo test --lib live_official_by_regulation -- --ignored --nocapture`.
+    #[tokio::test]
+    #[ignore]
+    async fn live_official_by_regulation() {
+        let dir = std::env::temp_dir().join(format!("vgc-live-official-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let state = crate::state::AppState::bootstrap(&dir.join("live.sqlite")).unwrap();
+        state.regulations.ensure_fresh(true).await.unwrap();
+        for format in [Format::mc(), Format::md()] {
+            let report = state
+                .champions
+                .list_recent(format.clone(), 20, None)
+                .await
+                .unwrap();
+            let names: Vec<String> = report
+                .official_tournaments
+                .iter()
+                .map(|t| format!("{} ({})", t.name, t.date.clone().unwrap_or_default()))
+                .collect();
+            println!("{}: {:?}", format.code(), names);
+        }
+    }
+
+    #[test]
+    fn las_vegas_counts_for_the_ruleset_it_was_played_with() {
+        // Las Vegas 2027 (4–6 Dec 2026) played M-C after M-D started on 2 Dec.
+        let vegas = day("2026-12-04");
+        assert!(belongs_to_regulation(
+            vegas,
+            Some("M-C"),
+            "M-C",
+            day("2026-12-01")
+        ));
+        assert!(!belongs_to_regulation(
+            vegas,
+            Some("M-C"),
+            "M-D",
+            day("2026-12-06")
+        ));
+    }
+
+    #[test]
+    fn undeclared_events_fall_back_to_their_dates() {
+        assert!(belongs_to_regulation(
+            day("2026-11-28"),
+            None,
+            "M-C",
+            day("2026-12-01")
+        ));
+        // Inside the grace weeks but undeclared: not pulled into the old set.
+        assert!(!belongs_to_regulation(
+            day("2026-12-04"),
+            None,
+            "M-C",
+            day("2026-12-01")
+        ));
+    }
 
     #[test]
     fn into_standing_maps_record_parts() {

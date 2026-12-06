@@ -345,6 +345,8 @@ Found something else? [Open an issue](https://github.com/felipesuarez-dev/vgc-re
 
 **Legal notice:** PokéBase, PokéData and Pokémon Zone are external sites not affiliated with, sponsored or endorsed by, or in any way associated with The Pokémon Company International Inc., Nintendo, Creatures Inc. or GAME FREAK Inc. Their data may be unofficial.
 
+> **Official events and their ruleset:** each official event's regulation is read from [Victory Road](https://victoryroad.pro), since an event can keep the previous set after the in-game switch (Las Vegas 2027 was played in M-C after Ranked moved to M-D).
+
 > **Labmaus and new sets:** until Labmaus publishes a new set's label, the app takes the tournaments whose title names it (`REG M-D`) from the labels they landed in.
 
 ## Architecture

@@ -19,6 +19,7 @@ pub mod pokepaste_client;
 pub mod showdown_client;
 pub mod smogon_client;
 pub mod sprite_resolver;
+pub mod victoryroad_client;
 
 pub use championships_client::{
     ChampionshipDetails, ChampionshipEvent, ChampionshipWinner, ChampionshipsClient,
@@ -59,3 +60,4 @@ pub use sprite_resolver::{
     fallback_sprite_url, fallback_sprite_url_parts, primary_sprite_url, primary_sprite_url_parts,
     sprite_slug_parts, sprite_url,
 };
+pub use victoryroad_client::VictoryRoadClient;

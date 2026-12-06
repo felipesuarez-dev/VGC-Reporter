@@ -1,4 +1,5 @@
 use crate::adapters::ChampteamsClient;
+use crate::adapters::VictoryRoadClient;
 use crate::adapters::{
     ChampionshipsClient, HttpClient, InfovgcClient, LabmausClient, LimitlessClient, MetaVgcClient,
     OfficialEventClient, OfficialRegulationClient, OfficialStreamClient, PikalyticsClient,
@@ -95,8 +96,12 @@ impl AppState {
             pokedex.clone(),
             cache.clone(),
         );
-        let champions =
-            ChampionsReportService::new(limitless.clone(), pokedex.clone(), championships.clone());
+        let champions = ChampionsReportService::new(
+            limitless.clone(),
+            pokedex.clone(),
+            championships.clone(),
+            VictoryRoadClient::new(http.clone()),
+        );
         let upcoming = UpcomingTournamentsService::new(
             limitless.clone(),
             pokedata,

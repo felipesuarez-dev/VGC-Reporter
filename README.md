@@ -184,6 +184,7 @@ La página **Aprender** no es un muro de texto. Reúne:
 | Pokepaste | Pastes de equipos |
 | Pikalytics | Breakdown por Pokémon |
 | Showdown / PokéAPI | Pokédex, movimientos, objetos, habilidades, **piedras Mega** y traducciones |
+| Victory Road | Regulación declarada de cada torneo oficial (p. ej. Las Vegas 2027 se jugó en M-C, ya con M-D en el ranked) |
 | YouTube | Directos VGC |
 | pokebase.app | Sprites de Megas inventadas por Champions |
 
@@ -286,7 +287,7 @@ Ideas tomadas de proyectos de la comunidad y **reimplementadas desde cero**, con
 | [pokemon-vgc-ai](https://github.com/Nolelle/pokemon-vgc-ai) | Nolelle | Estimar el bring-4 del rival en la vista previa |
 | [Hilo de recursos de r/VGC](https://www.reddit.com/r/VGC/comments/1u6wlp8/) | comunidad r/VGC | Herramientas recomendadas en Aprender: VGC Multi Calc, NCP Calc, PokeSynergy, SlateDex |
 
-Gracias también a las fuentes de datos de la tabla de arriba, que hacen posible todo esto.
+Gracias también a las fuentes de datos de la tabla de arriba, que hacen posible todo esto, y a [Victory Road](https://victoryroad.pro) por documentar el formato de cada torneo oficial.
 
 ## Licencia
 
