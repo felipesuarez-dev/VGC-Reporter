@@ -16,7 +16,9 @@
 [![License][license-badge]](LICENSE)
 [![PumaSoft][pumasoft-badge]][pumasoft-link]
 
-[Español](README.md) · [Download](#download) · [Screenshots](#screenshots) · [Quick Start](#quick-start) · [Features](#features) · [Known Issues](#known-issues-beta) · [Data Sources](#data-sources) · [Architecture](#architecture) · [Development](#development)
+📖 [Leer en español](README.md)
+
+[What's new](#whats-new-in-090) · [Download](#download) · [Screenshots](#screenshots) · [Quick Start](#quick-start) · [Features](#features) · [Known Issues](#known-issues-beta) · [Data Sources](#data-sources) · [Architecture](#architecture) · [Development](#development) · [Credits](#credits-and-inspiration)
 
 </div>
 
@@ -30,13 +32,13 @@ VGC Reporter is the tool I wanted while team-building for Pokémon Champions: on
 
 ## Solution
 
-- **Real tournament data, not just ladder** - aggregates Limitless VGC standings into usage stats, with Smogon chaos as fallback when the format is too fresh. Recent tournaments are split into **official championships** (LAIC, NAIC, EUIC, Regionals, Specials, Worlds) and **Limitless community** events, each with its own badge; official rows link to their results page and show the published cash prize pool.
+- **Real tournament data, not just ladder** - aggregates Limitless VGC standings into usage stats, with Smogon chaos as fallback when the format is too fresh. Recent tournaments are split into **official championships** (LAIC, NAIC, EUIC, Regionals, Specials, Worlds) and **community** (online Limitless) events, each with its own badge; official rows link to their results page and show the published cash prize pool.
 - **Dynamic regulation calendar** — the app discovers the active Champions regulation and season from the official Pokémon HOME notices, validates the eligible roster, and cross-checks live tournament sources. If TPC moves a date, the app follows the published date; if the notice is late, a source with real decklists can activate the set.
 - **The live scene in one place** - a draggable **Novedades** board with the official VGC stream and official news previews, plus a dedicated **Tournaments** tab for upcoming events, recent results and the calendar. Every panel collapses and can be grouped or separated, and the layout is remembered.
 - **Desktop tabs** in the navbar: `+` next to the search icon. Each tab keeps its route, scroll and **its own playback session**; live streams in one tab never reuse or replace another tab's player. Inside the same tab, the playback setting decides between stopping the video or moving it to the mini-player.
 - **Meta page** with Usage, Cores, Compare sources and Processing: infovgc as the primary tournament source, MetaVGC and Pokéos side by side without averaging, sortable headers, provenance and real dates.
-- **Lab** - your team against a top, official, pasted or manual rival; 6×6 matrix, 4 + 2 plan, turn order and a Coach handoff with the full context.
-- **AI Coach** - a broad OpenAI-compatible provider catalog (OpenCode Go, OpenAI, NVIDIA NIM, Cerebras, SambaNova, Nebius, Qwen, MiniMax and more) with streaming, reasoning, local history, meta/species/team/legality/Lab tools and the current team. Each API key lives only in Settings → Providers.
+- **Lab** - your team against a top, official, pasted, manual or **meta threats** rival; 6×6 matrix with **sure/possible KO**, priority-aware turn order, a 4 + 2 plan, the **rival's likely bring-4** and a Coach handoff with the full context.
+- **AI Coach** - a broad OpenAI-compatible provider catalog (OpenCode Go, OpenAI, NVIDIA NIM, Cerebras, SambaNova, Nebius, Qwen, MiniMax and more) with streaming, reasoning, local history and real tools (damage, matchup, **threats**, **counters**, weekly trends, legality) that keep running while you browse other views. Zero-cost models (OpenRouter `:free`, NVIDIA NIM) carry a **Free** badge. Each API key lives only in Settings → Providers.
 - **In-app Docs** - the real Markdown files from `docs/` with search, TOC, Mermaid diagrams and the complete changelog back to 0.0.1. A discreet entry next to the version, not a main menu item.
 - **Regulation workspace** - eligible Pokémon and items with usage percentages, sprites, localized descriptions, detail modals and usage/alphabetical sorting, not just a plain allow-list.
 - **Official tournament results** - past majors open an in-app sheet with summary, venue, prize, Masters champion and paginated official standings, backed by PokéData when the official feed is late. A collapsible **Top Cut bracket with real bracket rails**, complete per-round match history (wins in green, losses in red), event divisions and **PokéBase Top 8 teams** fill the decklists the official feed does not publish.
@@ -48,7 +50,22 @@ VGC Reporter is the tool I wanted while team-building for Pokémon Champions: on
 - **Consistent controls** - switches for on/off, segmented controls for exclusive choices, checkboxes only for multi-select lists, and 36 px selects across Settings and the rest of the app.
 - **Offline-friendly by design** - SQLite-backed HTTP cache, all network I/O on the Rust side, zero CORS pain.
 
+## What's new in 0.9.0
+
+- **More accurate Lab**: Megas are detected from the real stone (Eviolite and Meganium no longer count), **sure vs possible KO**, turn order honours **priority** (Fake Out goes first) and Intimidate respects Clear Body, Defiant, Competitive and friends.
+- **"Meta threats" rival** and an **estimate of the four the rival brings**, as in team preview.
+- **AI Coach**: damage and matchup tools now really calculate; new **counters**, **threats** and **weekly trends**; tools keep working when you switch views. **Free** badge on zero-cost models.
+- **My box**: mark the Pokémon you own and filter Top Teams to the ones you can build.
+- **Calculator**: *How much to survive it?* finds the least HP and defense stat points that take every roll.
+- **Pokédex** sorts by **Current reg.**, and the Regulation view's newcomers filter covers Pokémon and Megas.
+- **Tournaments**: Official / Community tabs for recent events too; online events show no map.
+- **Mobile**: no leftover overlay when opening Docs, nothing under the status bar, and floating controls fade back when idle.
+- **Docs**: diagrams render correctly in dark themes inside the app and are readable on phones.
+
 ## Screenshots
+
+<details>
+<summary><strong>Show gallery</strong> (reference shots per version)</summary>
 
 <table>
   <tr>
@@ -229,6 +246,8 @@ VGC Reporter is the tool I wanted while team-building for Pokémon Champions: on
   </tr>
 </table>
 
+</details>
+
 > Beta reference shots. 0.8.0 adds the **Meta** page, **Lab**, **AI Coach**, **in-app Docs** with Mermaid diagrams, the Speed calculator, the expanded builder and source synchronization. 0.7.0 shots are kept for Tournaments, Top Cut, tabs, sync, widgets and mobile.
 
 ## Download
@@ -358,17 +377,17 @@ Rule: dependencies always point inward. `domain/` knows nothing about I/O, Tauri
 
 ## Tech Stack
 
-| Frontend | Backend | Build |
-|---|---|---|
-| React 19 | Rust 2021 | Tauri 2.4 |
-| TypeScript | tokio | Vite |
-| TailwindCSS | reqwest + rustls | `cargo` workspace |
-| TanStack Query v5 | rusqlite + r2d2 | `bun run tauri:build` |
-| Zustand | serde / thiserror | ImageMagick (icons) |
-| React Router v7 | ts-rs | MSI installer (Windows) |
-| i18next (5-language UI) | chrono / tracing | |
-| Recharts | | |
-| `@smogon/calc` | | |
+| Layer | Technology |
+|---|---|
+| App | Tauri 2 (Windows MSI, Android arm64 APK) · minisign-signed updater |
+| Frontend | React 19 · TypeScript 5 · Vite 6 · Tailwind CSS 3 · TanStack Query 5 · Zustand 5 · React Router 7 (hash) |
+| UI & content | Recharts · Mermaid 12 · react-markdown · i18next (ES/EN/FR/IT/PT) · lucide-react |
+| Battle engine | `@smogon/calc` 0.10 (Gen 9) · own `lib/competitive` (matchup, plan, threats, survival) |
+| Backend | Rust 2021 (≥ 1.77) · tokio · reqwest 0.12 with rustls · serde · thiserror · tracing · chrono |
+| Data | SQLite (rusqlite 0.31 bundled + r2d2): TTL HTTP cache, teams, settings and Coach |
+| Types | ts-rs generates the TypeScript types from Rust |
+| Tooling | Bun 1.3 (no npm) · Vitest · cargo test · clippy · local release via `scripts/release-local.ps1` |
+
 
 ## Development
 
@@ -431,6 +450,20 @@ VGC-Reporter/
 - **Desktop**: Windows 10/11
 - **Android**: Android Studio + SDK API 24+, NDK r25c, JDK 17–24, `ANDROID_HOME` / `NDK_HOME` set; run `rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android` first
 - First run needs internet access to populate the cache
+
+## Credits and inspiration
+
+Ideas taken from community projects and **reimplemented from scratch** on our multi-source data, with tests; no code was copied:
+
+| Project | Author | Idea it inspired |
+|---|---|---|
+| [vgc-teambuilder-plugin](https://github.com/rborkow/vgc-teambuilder-plugin) (MIT) | rborkow | Coach tools: counters, team vs threats and trends (your teams are never sent anywhere) |
+| [PokeChampions Core](https://github.com/DiegoARRFRA/pokechampions-core-showcase) | Diego de Arriba | Sure/possible KO, *How much to survive it?* (EV Lab) and real turn order |
+| [PokeDD](https://github.com/Seancheey/PokeDD) | Seancheey | Testing a Pokémon or team against the meta's threats |
+| [OpenTeamSheets](https://github.com/AllenZheng-05/OpenTeamSheets) (MIT) | AllenZheng-05 | My box: filter teams by the Pokémon you own |
+| [Champions Forge](https://github.com/otterlyclueless/champions-forge) | otterlyclueless | Suggested roles and Mega Stones tied to their species |
+| [pokemon-vgc-ai](https://github.com/Nolelle/pokemon-vgc-ai) | Nolelle | Estimating the rival's bring-4 at team preview |
+| [r/VGC resource thread](https://www.reddit.com/r/VGC/comments/1u6wlp8/) | r/VGC community | Tools recommended in Learn: VGC Multi Calc, NCP Calc, PokeSynergy, SlateDex |
 
 ## Author
 

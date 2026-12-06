@@ -16,38 +16,45 @@
 [![Licencia][license-badge]](LICENSE)
 [![PumaSoft][pumasoft-badge]][pumasoft-link]
 
-[English](README.en.md) · [Descarga](#descarga) · [Capturas](#capturas) · [Funciones](#funciones) · [Aprender](#aprender) · [Fuentes](#fuentes-de-datos) · [Arquitectura](#arquitectura) · [Desarrollo](#desarrollo)
+📖 [Read in English](README.en.md)
+
+[Novedades 0.9.0](#novedades-de-la-090) · [Descarga](#descarga) · [Capturas](#capturas) · [Funciones](#funciones) · [Fuentes](#fuentes-de-datos) · [Arquitectura](#arquitectura) · [Desarrollo](#desarrollo) · [Créditos](#créditos-e-inspiración)
 
 </div>
 
 ---
 
-## El problema
+## Problema
 
-Pokémon Champions llegó el 8 de abril de 2026 y se convirtió en la plataforma oficial de VGC 2026 / Worlds. Los datos están repartidos entre Pikalytics, Pokemon-Zone, Porygon Labs, Champions Lab, Smogon, Limitless, PokéBase y los avisos de Pokémon HOME. Ninguna fuente tiene una API unificada ni una experiencia offline para mirar el meta **y** armar un equipo en el mismo lugar.
+Pokémon Champions llegó el 8 de abril de 2026 y se convirtió en la plataforma oficial de VGC 2026 / Worlds. Los datos están repartidos entre Pikalytics, Labmaus, Limitless, PokéBase, Smogon, champteams y los avisos de Pokémon HOME. Ninguna fuente tiene una API unificada, y mirar el meta, armar un equipo, probarlo contra el rival y prepararte para un torneo exige saltar entre cinco pestañas del navegador.
 
-VGC Reporter es la herramienta que quería mientras construía equipos para Champions: una ventana, datos reales de torneo, calendario de regulaciones, cobertura de tipos, guías y todo cacheado localmente.
+## Solución
 
-## Qué trae
+VGC Reporter lo junta en una sola app de escritorio y Android, con todo el HTTP en Rust y caché local:
 
-- **Panel Principal** con tres vistas: **Novedades**, **Torneos** y **Regulación**. Las métricas del meta se movieron a la página **Meta**.
-- **Pestañas de escritorio** en el navbar: `+` junto a la lupa. Cada pestaña conserva ruta, scroll y **su propia sesión de reproducción**; los directos de una pestaña no se mezclan con los de otra. Dentro de la misma pestaña, el ajuste de reproducción decide entre detener el video o pasarlo al mini-reproductor.
-- **Meta** con Uso, Cores, Comparar fuentes y Procesamiento: infovgc como fuente primaria, MetaVGC y Pokéos lado a lado sin promediar, cabeceras ordenables, procedencia y fechas reales.
-- **Laboratorio**: tu equipo contra un rival top, oficial, pegado o manual; matriz 6×6, plan de 4 + 2 leads, orden de turno y envío al Coach con todo el contexto.
-- **Coach IA**: catálogo amplio de proveedores OpenAI-compatible (OpenCode Go, OpenAI, NVIDIA NIM, Cerebras, SambaNova, Nebius, Qwen, MiniMax, etc.) con streaming, razonamiento, historial, herramientas de meta/especies/equipos/legalidad/Lab y equipo en construcción. Cada API key vive solo en Ajustes → Proveedores.
-- **Docs in-app**: los Markdown reales de `docs/` con búsqueda, TOC, diagramas Mermaid y changelog completo desde 0.0.1. Acceso discreto junto a la versión, sin ocupar el menú principal.
-- **Aprender 2.0**: 14 guías de 9 secciones con fuentes y fecha de revisión, práctica de 10 preguntas/día, trivia, glosario de 80+ términos con ejemplos en 5 idiomas, 11 arquetipos de cores e insights con muestra y confianza.
-- **Constructor Champions y Showdown**: 66 Stat Points o EVs/IVs con conversión automática al cambiar de modo.
-- **Top Equipos** de Labmaus, Limitless, la comunidad de PokéBase y los **Top 8 de torneos oficiales** recientes, con insignia **Torneo oficial**.
-- **En Vivo** con hasta 9 TVs en la Vitrina, la **última transmisión real** con “hace X” y duración, carga diferida con spinner grande y reproductores independientes por pestaña. Cada tile se inicia con play y el mini-reproductor se configura en Ajustes.
-- **Tablas rápidas** de Tipos y Naturalezas con selección, ancladas en la barra de título o como widget flotante en el rail, atajo configurable y modo landscape.
-- **Sincronización LAN dinámica** entre desktop y Android: el emisor elige qué enviar y el receptor qué importar; QR/ticket y código, estados, expiración y cierre tras una transferencia.
-- **Updater Android interno** con progreso, cancelación, SHA-256/firma y FileProvider.
-- **Torneos** con próximos eventos paginados por grupo, torneos recientes y calendario en una pestaña propia; filtros y paginación separados, modal de resultados/standings, **Top Cut con líneas de llaves**, rondas y equipos de oficiales.
-- **Navegación mobile** híbrida: dock flotante con historial, búsqueda, `+` junto a la lupa, vistas abiertas y accesos, fijo o arrastrable, activable desde Ajustes.
-- **Offline-friendly**: SQLite para caché y equipos, todas las llamadas de red en Rust.
+- **Meta multi-fuente**: el uso se fusiona entre fuentes con peso por muestra, nunca eligiendo una ganadora, y cada panel declara su procedencia y sus fechas.
+- **Regulaciones dinámicas**: el calendario oficial manda. M-D y los sets futuros entran solos, con su roster, Megas y objetos.
+- **Laboratorio**: tu equipo contra un rival (top, oficial, pegado, manual o **las amenazas del meta**), con matriz de daño, KO seguro/posible, orden de turno real y plan de 4 + 2.
+- **Coach IA**: un asistente con herramientas reales (daño, matchup, amenazas, counters, tendencias, legalidad) sobre el proveedor que elijas, incluidos modelos gratis.
+- **Constructor Champions**: 66 Stat Points, auditoría de roles, cobertura, velocidad y legalidad.
+- **Torneos, directos, guías y glosario** en cinco idiomas, más sincronización LAN entre escritorio y móvil.
+
+## Novedades de la 0.9.0
+
+- **Laboratorio** más exacto: la Mega se reconoce por la piedra real (Eviolite y Meganium ya no cuentan), **KO seguro / posible**, el orden de turno respeta la **prioridad** (Fake Out sale primero) e Intimidate respeta Cuerpo Puro, Competitivo, Tenacidad y compañía.
+- **Rival "Amenazas del meta"** y **estimación de los 4 que trae el rival**, como en la vista previa del combate.
+- **Coach IA**: las herramientas de daño y matchup ahora calculan de verdad; nuevas **counters**, **amenazas** y **tendencias semanales**; siguen funcionando si cambias de vista. Badge **Gratis** en los modelos sin costo (OpenRouter `:free`, NVIDIA NIM).
+- **Mi caja**: marca los Pokémon que tienes y filtra Top Equipos a los que puedes armar.
+- **Calculadora**: *¿Cuánto para aguantarlo?* calcula los SP mínimos de PS y defensa para resistir un golpe.
+- **Pokédex** con orden **Reg. actual**, y en Regulación el filtro **Solo los que entran** cubre Pokémon y Megas.
+- **Torneos**: pestañas Oficiales / Comunidad también en recientes; los torneos online no muestran mapa.
+- **Mobile**: sin velo al abrir Docs, nada choca con la barra de estado y los controles flotantes vuelven a ser translúcidos en reposo.
+- **Docs**: los diagramas se ven bien en temas oscuros dentro de la app y se leen en el teléfono.
 
 ## Capturas
+
+<details>
+<summary><strong>Ver galería</strong> (capturas de referencia por versión)</summary>
 
 <div align="center">
   <img src="assets/screen-torneos-0.7.0.png" alt="Pestaña Torneos con Próximos torneos, 10 por página y filtros país/ciudad" width="92%" />
@@ -87,6 +94,8 @@ VGC Reporter es la herramienta que quería mientras construía equipos para Cham
   <img src="assets/screen-docs-changelog-0.8.0.png" alt="Changelog completo por versión con divisores elegantes" width="46%" />
 </div>
 
+</details>
+
 > Capturas de referencia de la beta. La 0.8.0 añade **Meta** como página propia, **Laboratorio** con matriz y plan, **Coach IA** con OpenCode Go, **Docs in-app** con los Markdown reales y diagramas Mermaid, calculadora de Velocidad, constructor ampliado y sincronización de fuentes. Las capturas de 0.7.0 se conservan para Torneos, Top Cut, pestañas, sync, widgets y mobile.
 
 ## Descarga
@@ -121,23 +130,23 @@ bun run tauri:dev
 | **Regulación** | Roster elegible, Megas, objetos permitidos con búsqueda, sprites, descripciones y porcentaje del total de equipos. Procedencia y confianza de cada fuente. |
 | **Novedades** | Resumen de temporada → **En vivo** → **Noticias oficiales**. Las **últimas transmisiones** dentro de En vivo se colapsan y paginan 6 por página. Cada panel carga con su propio skeleton; se arrastran, agrupan y colapsan, y el layout se recuerda. |
 | **En Vivo** | Pantallas de YouTube (YukS, Play! Pokémon, Wolfey, Cybertron, James Baek, PokeAlex, Moxie2D, MoxieBoosted, BlackStormGamesVGC, Pokémon Champions, Sekiam, THATSAplusONE). Hasta 9 en Vitrina 3×3. Solo se marca **en vivo** con señales fuertes de YouTube; estrenos, programados y “Live in…” se rechazan. Los canales offline muestran su **última transmisión real** con badge **No está en vivo**, “hace X” y duración. Cada tile se inicia con play (autoplay al primer click) y cada pestaña mantiene sus propios reproductores; al salir de Novedades, el ajuste de reproducción decide entre detenerlos o mostrarlos en el mini-reproductor. |
-| **Próximos torneos** | Pestañas **Oficiales** (Play! Pokémon presencial + campeonatos de la temporada) y **Comunidad Limitless** (online, no oficiales). Los oficiales incluyen **LAIC, NAIC, EUIC, Regionales, Especiales y Worlds** con badge de nivel, rango de fechas, premio en efectivo, campeón si ya hay resultados y `.ics` multi-día. País y ciudad son **múltiples**; el país local de Ajustes preselecciona el filtro, la ciudad solo lista los países elegidos y agrupa por país. Los majors no se ocultan por el filtro local. **Paginador independiente de 10 por grupo** y grupos colapsables. |
-| **Torneos recientes** | El mismo componente en **Panel → Torneos** y **Top Equipos**: toda la fila abre el detalle, “Ver resultados” es igual para oficiales y comunidad, y cada grupo tiene búsqueda, filtro de país y paginación de 10 en 10. Oficiales con modal de resumen, fecha, sede, premio, campeón, standings (oficiales con respaldo de PokéData), **Top Cut con líneas de llaves**, historial completo por rondas con victorias en verde y derrotas en rojo, divisiones del evento y **equipos Top 8 de PokéBase** con respaldo de PokéData. |
+| **Próximos torneos** | Pestañas **Oficiales** (Play! Pokémon presencial + campeonatos de la temporada) y **Comunidad** (torneos online de Limitless, no oficiales; su detalle no muestra mapa). Los oficiales incluyen **LAIC, NAIC, EUIC, Regionales, Especiales y Worlds** con badge de nivel, rango de fechas, premio en efectivo, campeón si ya hay resultados y `.ics` multi-día. País y ciudad son **múltiples**; el país local de Ajustes preselecciona el filtro, la ciudad solo lista los países elegidos y agrupa por país. Los majors no se ocultan por el filtro local. **Paginador independiente de 10 por grupo** y grupos colapsables. |
+| **Torneos recientes** | El mismo componente en **Panel → Torneos** y **Top Equipos**, con pestañas **Oficiales / Comunidad**: toda la fila abre el detalle, “Ver resultados” es igual para ambos y cada pestaña tiene búsqueda, filtro de país y paginación de 10 en 10. Oficiales con modal de resumen, fecha, sede, premio, campeón, standings (oficiales con respaldo de PokéData), **Top Cut con líneas de llaves**, historial completo por rondas con victorias en verde y derrotas en rojo, divisiones del evento y **equipos Top 8 de PokéBase** con respaldo de PokéData. |
 | **Calendario** | Vive en **Torneos** o anclado en la barra de título. Día actual siempre marcado, dots por categoría, agrupación **Campeonatos oficiales / Torneos de la comunidad / Personales**, botón Hoy, filtro de ciudad solo para oficiales locales, multi-día, zona horaria y `.ics`. Cada grupo del día pagina 6 eventos. |
 | **Noticias** | Avisos oficiales paginados, preview dentro de la app, skeleton/shimmer y “Abrir en el navegador”. |
 | **Aprender** | Progreso, 14 guías de 9 secciones con fuentes y fecha de revisión, práctica de **10 preguntas/día** (tipos, velocidad, lead, naturaleza, Stat Points, cláusulas), trivia ampliada, **11 arquetipos con “Probar core”**, equipos iniciales, glosario de 80+ términos con **ejemplo en 5 idiomas y fuentes**, botón de recarga de datos y 6 insights con muestra/confianza. |
 | **Tablas rápidas** | Atajo configurable (`Ctrl+T` por defecto) y ubicación **anclada en la barra de título** o **widget flotante** en el rail; ya no existe la card fijada en una página. Tipos con selección atacante/defensor; naturalezas en grid × stats con +10%/−10%; modo **Pantalla grande / Landscape**. |
-| **Top Equipos** | Equipos de torneo de Labmaus/Limitless, equipos de comunidad/torneo de PokéBase y **Top 8 de torneos oficiales recientes** con insignia **Torneo oficial**; **Oficial** aparece en la línea de Fuentes. Filtros por rango de fechas, fuente, país, jugador y Pokémon. Las métricas de uso no mezclan los equipos oficiales parciales. |
+| **Top Equipos** | Equipos de torneo de Labmaus/Limitless, equipos de comunidad/torneo de PokéBase y **Top 8 de torneos oficiales recientes** con insignia **Torneo oficial**; **Oficial** aparece en la línea de Fuentes. Filtros por rango de fechas, fuente, país, jugador, Pokémon y **Mi caja** (solo los equipos que puedes armar). Las métricas de uso no mezclan los equipos oficiales parciales. |
 | **Constructor** | Abre por defecto en **Champions** (66 SP, 32 por stat, IVs 31, nivel 50, cláusulas) y permite **Showdown** (EVs/IVs) con conversión EV↔SP. Regulación dinámica con temporada activa; naturaleza con +10 %/▼−10 % o neutra y stats finales marcados. Pestañas **Equipo, Auditoría, Plan, Cobertura, Velocidad, Legalidad y Notas**; tipos, roles, objetos, habilidades y movimientos en el idioma de la app; vista previa de Mega, stats finales y Paste en la cabecera junto a Guardar. |
 | **Sincronización** | QR versionado + código de 8, sesión de 5 minutos, token obligatorio, un solo uso, estados visibles y fallback manual. El **emisor elige qué equipos/ajustes/UI envía** y el **receptor elige qué importar** de ese subconjunto; conflictos renombrar/reemplazar/omitir sobre lo seleccionado. |
 | **Updater** | Desktop con diagnóstico y fallback MSI. Android descarga interna con progreso/cancelación, verificación de tamaño/SHA-256/firma y FileProvider; “Abrir en GitHub” queda como opción secundaria. |
 | **Móvil** | Dock de navegación flotante con atrás/adelante, búsqueda, **`+` junto a la lupa**, vistas abiertas y accesos; fijo abajo centrado o libre arrastrable, activable/desactivable. Al activarse, el topbar oculta atrás/adelante/lupa para no duplicar controles. `100dvh` + safe-area en landscape y tablas táctiles. |
 | **Mis equipos** | Persistencia SQLite, renombrar, **duplicar con icono**, eliminar con confirmación, importar y exportar varios equipos. |
-| **Calculadora** | Dos pestañas: **Daño** con `@smogon/calc` Gen 9 y **Velocidad** con la fórmula de SP de Champions, modificadores y SP necesarios para superar al rival. |
-| **Laboratorio** | Tu equipo (borrador o guardado) contra un rival top, **oficial**, pegado o manual. Matriz 6×6 con daño propio/recibido y orden de turno, plan de 4 + 2 leads, una sola Mega y envío al Coach con equipo, rival, campo, plan y matriz. |
-| **Coach IA** | Catálogo de proveedores OpenAI-compatible con key por proveedor, streaming de contenido y razonamiento, historial local, herramientas de meta/especies/sets/equipos/legalidad/Lab y equipo en construcción con movimientos, habilidad, naturaleza y stats finales. Lista borrador y equipos guardados; las API keys se configuran solo en **Ajustes → Proveedores**. |
+| **Calculadora** | Dos pestañas: **Daño** con `@smogon/calc` Gen 9 y **¿Cuánto para aguantarlo?** (SP mínimos de PS y defensa, aplicables al defensor), y **Velocidad** con la fórmula de SP de Champions, modificadores y SP necesarios para superar al rival. |
+| **Laboratorio** | Tu equipo (borrador o guardado) contra un rival top, **oficial**, pegado, manual o **Amenazas del meta**. Matriz 6×6 con daño propio/recibido, **KO seguro/posible** y orden de turno con **prioridad**; Intimidate según habilidades; plan de 4 + 2 leads con una sola Mega (detectada por la piedra real); **estimación de los 4 del rival**; envío al Coach con todo el contexto. |
+| **Coach IA** | Catálogo de proveedores OpenAI-compatible con key por proveedor y badge **Gratis** en los modelos sin costo, streaming de contenido y razonamiento, historial local, herramientas de meta, tendencias, especies, sets, equipos, legalidad, daño, matchup, **amenazas** y **counters** (corren aunque cambies de vista) y equipo en construcción con movimientos, habilidad, naturaleza y stats finales. Lista borrador y equipos guardados; las API keys se configuran solo en **Ajustes → Proveedores**. |
 | **Docs** | Acceso discreto junto a la versión. Renderiza los Markdown reales de `docs/` con búsqueda, TOC, tablas, código y **diagramas Mermaid**; incluye guía de usuario, documentación técnica, notas de release y **changelog completo desde 0.0.1**. |
-| **Pokédex** | Rediseñada: orden por generación/alfabeto/uso, filtros con chips activos, cards con uso/tipos/BST, ficha con sets, stats, tipos, matchups y Pikalytics. |
+| **Pokédex** | Rediseñada: orden **Reg. actual** (solo la regulación en vigor), uso, generación o alfabeto; botón **Añadir a mi caja**; filtros con chips activos, cards con uso/tipos/BST, ficha con sets, stats, tipos, matchups y Pikalytics. |
 | **Ajustes** | Grupos General, Widgets y navegación, Reproducción y directos, Datos y fuentes, **Proveedores**, Sincronización y Avanzado. **Todas las secciones y cards son colapsables**, con Expandir/Contraer todo. Controles coherentes (switch/segmentado/checkbox/select), divisores sutiles entre opciones, etiquetas humanas en sync, slider de fuente con contraste por tema, navegación mobile, sync QR-first y key del Coach en Proveedores con uso en barras. |
 | **5 idiomas** | ES / EN / FR / IT / PT en UI, datos localizados y Learn. |
 
@@ -164,16 +173,17 @@ La página **Aprender** no es un muro de texto. Reúne:
 | infovgc | Fuente primaria de uso, win rate, Top 8 y cores de torneos |
 | MetaVGC | Cores 3–6 y equipos de la regulación anunciada, sin promediar con infovgc |
 | Pokéos | Ranked con gating por temporada, sin inventar uso |
-| Labmaus | Equipos de torneo, trending y validación de regulación |
+| Labmaus | Equipos de torneo, trending y validación de regulación (todavía no publica una etiqueta propia de M-D) |
 | Limitless VGC | Torneos, standings, decklists y próximos online |
 | PokéBase | Equipos de torneo y comunidad de Pokémon Champions; equipos Top 8 de oficiales |
 | Calendario oficial Championship Series | LAIC, NAIC, EUIC, Regionales, Especiales y Worlds; fechas, sede, premios y resultados |
 | PokéData | Eventos presenciales, dirección, contacto y precio; standings de respaldo, equipos de todos los jugadores, divisiones `Masters`/`Master` y Top Cut derivado del historial cuando falta el HTML |
 | Pokémon Zone | Agregador externo de torneos y equipos de Pokémon Champions (enlace, sin scraping) |
-| Smogon | Fallback de ladder |
+| Smogon | Fallback de ladder (chaos JSON mensual) |
+| champteams | Uso de torneos de la comunidad con regulación declarada |
 | Pokepaste | Pastes de equipos |
 | Pikalytics | Breakdown por Pokémon |
-| Showdown / PokéAPI | Pokédex, movimientos, objetos, habilidades y traducciones |
+| Showdown / PokéAPI | Pokédex, movimientos, objetos, habilidades, **piedras Mega** y traducciones |
 | YouTube | Directos VGC |
 | pokebase.app | Sprites de Megas inventadas por Champions |
 
@@ -251,16 +261,32 @@ bun run --cwd frontend build && bun run --cwd frontend test
 
 ## Stack
 
-| Frontend | Backend | Build |
+| Capa | Tecnología |
+|---|---|
+| App | Tauri 2 (Windows MSI, Android APK arm64) · updater firmado con minisign |
+| Frontend | React 19 · TypeScript 5 · Vite 6 · Tailwind CSS 3 · TanStack Query 5 · Zustand 5 · React Router 7 (hash) |
+| UI y contenido | Recharts · Mermaid 12 · react-markdown · i18next (ES/EN/FR/IT/PT) · lucide-react |
+| Motor competitivo | `@smogon/calc` 0.10 (Gen 9) · `lib/competitive` propio (matchup, plan, amenazas, supervivencia) |
+| Backend | Rust 2021 (≥ 1.77) · tokio · reqwest 0.12 con rustls · serde · thiserror · tracing · chrono |
+| Datos | SQLite (rusqlite 0.31 bundled + r2d2): caché HTTP con TTL, equipos, ajustes y Coach |
+| Tipos | ts-rs: los tipos de TypeScript se generan desde Rust |
+| Tooling | Bun 1.3 (sin npm) · Vitest · cargo test · clippy · release local con `scripts/release-local.ps1` |
+
+## Créditos e inspiración
+
+Ideas tomadas de proyectos de la comunidad y **reimplementadas desde cero**, con nuestros datos multi-fuente y tests; no se copió código de ninguno:
+
+| Proyecto | Autor | Idea que inspiró |
 |---|---|---|
-| React 19 | Rust 2021 | Tauri 2 |
-| TypeScript | tokio | Vite |
-| TailwindCSS | reqwest + rustls | Bun |
-| TanStack Query | rusqlite + r2d2 | MSI / APK |
-| Zustand | serde / thiserror | GitHub Releases |
-| React Router | ts-rs | |
-| Recharts | | |
-| `@smogon/calc` | | |
+| [vgc-teambuilder-plugin](https://github.com/rborkow/vgc-teambuilder-plugin) (MIT) | rborkow | Herramientas del Coach: counters, equipo vs amenazas y tendencias (sin enviar tus equipos a nadie) |
+| [PokeChampions Core](https://github.com/DiegoARRFRA/pokechampions-core-showcase) | Diego de Arriba | KO garantizado/posible, *¿Cuánto para aguantarlo?* (EV Lab) y orden real del turno |
+| [PokeDD](https://github.com/Seancheey/PokeDD) | Seancheey | Probar un Pokémon o equipo contra las amenazas del meta |
+| [OpenTeamSheets](https://github.com/AllenZheng-05/OpenTeamSheets) (MIT) | AllenZheng-05 | Mi caja: filtrar equipos por los Pokémon que tienes |
+| [Champions Forge](https://github.com/otterlyclueless/champions-forge) | otterlyclueless | Roles sugeridos y piedra Mega ligada a su especie |
+| [pokemon-vgc-ai](https://github.com/Nolelle/pokemon-vgc-ai) | Nolelle | Estimar el bring-4 del rival en la vista previa |
+| [Hilo de recursos de r/VGC](https://www.reddit.com/r/VGC/comments/1u6wlp8/) | comunidad r/VGC | Herramientas recomendadas en Aprender: VGC Multi Calc, NCP Calc, PokeSynergy, SlateDex |
+
+Gracias también a las fuentes de datos de la tabla de arriba, que hacen posible todo esto.
 
 ## Licencia
 
