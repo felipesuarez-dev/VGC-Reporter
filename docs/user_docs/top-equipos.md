@@ -13,6 +13,7 @@ Listado de equipos campeones reales, recolectados de torneos Champions recientes
 ## Qué puedes hacer
 
 - Filtrar para ver, por ejemplo, "todos los equipos top que llevan Calyrex-Shadow".
+- **Solo los que puedo armar**: muestra solo los equipos cuyos seis Pokémon marcaste en **Mi caja** (desde la ficha de la Pokédex).
 - Click en una card para abrir el **detalle**:
   - Vista completa de los 6 miembros con item, ability, naturaleza, Tera, EVs, IVs y los 4 movimientos.
   - Botón para **exportar a texto Showdown** y copiarlo al constructor o a tu cliente de batalla.

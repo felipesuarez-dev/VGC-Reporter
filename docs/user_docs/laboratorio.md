@@ -22,6 +22,7 @@ Cada lado puede venir de la misma lista de fuentes:
 - **Guardado**: cualquiera de tus equipos de Mis equipos.
 - **Top del meta**: los equipos con mejor resultado de la fuente primaria. El selector muestra torneo y jugador.
 - **Oficial**: los Top 8 de los últimos torneos oficiales de PokéBase.
+- **Amenazas**: los seis Pokémon más usados de la regulación con su set más común (todas las fuentes fusionadas). El reparto de SP es estimado. Sirve para probar tu equipo contra el meta real.
 - **Paste de Showdown**: pega un equipo y el Laboratorio lo importa con sus sets.
 - **Manual**: elige hasta seis especies y activa **Completar sets probables** para rellenar objeto, habilidad, naturaleza y movimientos con el primer set publicado.
 
@@ -35,6 +36,8 @@ La matriz cruza tus seis miembros con los seis del rival.
 - **Columnas**: el rival.
 - **Celda**: el mejor daño que puedes hacer, el daño máximo que recibes y quién mueve primero.
 - **Porcentaje**: es el máximo del mejor movimiento, no un promedio.
+- **KO seguro / KO posible**: seguro si hasta la tirada mínima tumba; posible si solo la máxima llega.
+- **Quién mueve primero**: primero cuenta la prioridad del mejor movimiento (Fake Out, Sucker Punch, Grassy Glide en Campo de Hierba…) y después la Velocidad, Viento Afín y Espacio Raro.
 - **Movimiento ilegal**: se descarta. Nunca se muestra un 0 % falso.
 
 La cabecera y la primera columna quedan fijas al hacer scroll. La leyenda explica los colores y el orden de turno.
@@ -45,6 +48,7 @@ Los interruptores de campo se aplican a todo el cálculo:
 
 - **Viento Afín nuestro** y **Viento Afín del rival**: duplican la velocidad del lado correspondiente.
 - **Espacio Raro**: invierte el orden de velocidad sin cambiar el valor de la estadística.
+- **Intimidación**: baja el Ataque del lado contrario salvo que tenga Cuerpo Puro, Foco Interno, Despiste, Ritmo Propio, Intrépido o similares; Tenacidad (Competitive) sube el Ataque Especial y Competitivo (Defiant) el Ataque.
 
 El orden de turno de la matriz y de la tabla final usa estos modificadores.
 
@@ -53,7 +57,12 @@ El orden de turno de la matriz y de la tabla final usa estos modificadores.
 El plan elige cuatro Pokémon para llevar y dos leads.
 
 - Prioriza el daño que puedes hacer, el daño que recibes y la ventaja de velocidad.
-- Solo una Mega puede megaevolucionar por combate. Si llevas dos piedras, el plan elige una.
+- Solo una Mega puede megaevolucionar por combate. Si llevas dos piedras, el plan elige una. La Mega se reconoce por la piedra real de la especie: Eviolite o Meganium no cuentan.
+- El daño se cuenta hasta 100 %: un golpe exagerado contra un solo rival no pesa más que varios intercambios buenos.
+
+### Lo que probablemente trae el rival
+
+Si el rival tiene más de cuatro Pokémon, el Laboratorio estima sus 4 y sus 2 leads como en la vista previa del combate. Combina cómo le va a cada uno contra tu equipo, cuánto se usa en el meta y con qué frecuencia aparece junto al resto de su equipo. Es una estimación, no una lectura del rival. La tabla de orden de turno usa esos cuatro probables.
 - Los reservas se muestran aparte de los leads.
 
 ## Orden de turno

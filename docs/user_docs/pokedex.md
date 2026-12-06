@@ -7,15 +7,17 @@ La Pokédex es el catálogo completo de Pokémon, filtrable y ordenable.
 - Grid rediseñado de cards con sprite, nombre, tipos, uso, generación, base stat total y barra de uso.
 - Filtros: búsqueda por nombre, tipo, ability, movimiento, generación, debilidades/fortalezas; chips de filtros activos y contador de resultados.
 - El filtro de **tipo** usa el mismo combo con búsqueda que habilidad y movimiento. El combo de movimiento abre al instante y muestra un spinner mientras carga la lista.
-- Selector de orden: por uso (meta actual), por generación o alfabético. Al cambiar el orden se muestra un spinner sobre la cuadrícula atenuada hasta que las cards terminan de reordenarse.
+- Selector de orden: **Reg. actual** (solo los Pokémon elegibles en la regulación en vigor, ordenados por uso), por uso en el meta, por generación o alfabético. Al cambiar el orden se muestra un spinner sobre la cuadrícula atenuada hasta que las cards terminan de reordenarse.
 - Sin bloque de tablas rápidas: ahora viven en el widget flotante o ancladas en la barra de título.
 
 ## Qué puedes hacer
 
-- **Primero los de la regulación actual** (desactivado por defecto): sube al
-  principio los Pokémon elegibles en la regulación seleccionada en el Panel,
-  sin ocultar el resto. Dentro de cada grupo se mantiene el orden elegido
-  (uso, generación o alfabético).
+- **Reg. actual** filtra la Pokédex a la regulación en vigor aunque Novedades
+  tenga fijado un set archivado.
+- **Mi caja**: en la ficha de cada Pokémon, el botón **Añadir a mi caja** lo
+  marca como tuyo. Top Equipos usa esa lista para mostrarte solo los equipos
+  que puedes armar. Una Mega cuenta si tienes su forma base; las formas
+  regionales son Pokémon distintos. La lista viaja con la Sincronización.
 - Click en una card para abrir el **detalle** del Pokémon.
 - En el detalle:
   - Stats base con barras visuales.

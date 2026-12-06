@@ -6,9 +6,9 @@
 
 Inventario:
 
-- **Meta / trends**: `getMetaStats`, `getTrending`.
+- **Meta / trends**: `getMetaStats`, `getTrending`, `getMetaTrends` (semanas multi-fuente).
 - **Regulaciones**: `getRegulations`, `getRegulationStatus`, `refreshRegulations`, `getAllowedSpecies`, `getAllowedItems`, `getAllowedMoves`, `getRegulationNews`, `getOfficialLiveStream`, `getLiveStreams` (todas las pantallas configuradas, incluidas las offline).
-- **Pokédex**: `listPokemon`, `searchPokemon`, `getPokemon`, `getEntityDescriptions`, `getLearnsetsIndex`, `getMoveCatalog`, `getPokemonSets`, `getPikalyticsEntry`, `listItems`, `listMoves`, `listMovesForSpecies`.
+- **Pokédex**: `listPokemon`, `searchPokemon`, `getPokemon`, `getEntityDescriptions`, `getLearnsetsIndex`, `getMoveCatalog`, `getPokemonSets`, `getPikalyticsEntry`, `listItems`, `listMegaStones` (piedra → especie, de `items.js` de Showdown), `listMoves`, `listMovesForSpecies`.
 - **Teams**: `saveTeam`, `listTeams`, `getTeam`, `deleteTeam`, `importShowdownText`, `exportTeamToShowdown`, `validateTeam`.
 - **Tournaments**: `getTopTeams`, `listChampionsTournaments`, `getTournamentStandings`, `listUpcomingTournaments(country?)` (`null` = todos), `getOfficialEventDetails(url)` (organizador/precio, best-effort).
 - **Settings**: `getSettings`, `setSetting`, `getTranslationTable`.

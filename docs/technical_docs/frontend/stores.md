@@ -6,7 +6,7 @@
 |---|---|---|
 | `teamBuilderStore` | `team` (draft), `pendingImport`, `pendingImportMissing` | en memoria |
 | `dashboardStore` | `format`, `favoriteFormat`, `formatPinned`, `showArchived`, `topPokemonView`, `dashboardView`, `feedRows/feedPanels`, `tournamentRows/tournamentPanels`, `metricsRows/metricsPanels`, `regulationRows/regulationPanels`, `sourceFilter` | `localStorage` (versión 26) |
-| `pokedexStore` | `sort` (generation/alphabetical/usage), `selectedPokemonId` (modal target), `scrollY`, filtros | parcial en `localStorage` |
+| `pokedexStore` | `sort` (regulation/usage/generation/alphabetical; `regulation` filtra a la regulación activa), `selectedPokemonId` (modal target), `scrollY`, filtros | parcial en `localStorage` |
 | `filtersStore` | `query`, `typeFilter` | — |
 | `uiStore` | `theme`, `timeZone`, `homeCountry`, filtros de próximos (`upcomingCountries`/`upcomingCities`), sidebar, fuente, `settingsCollapsed`, `hiddenLiveScreens`, rail (`floatingWidgetsGrouped`, `floatingWidgetsCorner`), calendario (`calendarMode`), tablas (`quickTablesMode`, `quickTablesShortcut`, pestaña inicial) y navegación mobile (`mobileNavEnabled`, `mobileNavPlacement`, `mobileNavPosition`) | `localStorage` (versión 21) |
 | `viewTabsStore` | `views[]` (`id`, `path`, `labelKey`, `scrollY`), `activeId`, sync/create/activate/close/setScroll para pestañas desktop y vistas mobile; máximo 8 | en memoria |
@@ -125,3 +125,10 @@ seguir el país local.
 - `uiStore` v17: `floatingWidgetsGrouped`, `quickTablesFloating`, `quickTablesPinnedPage` y `settingsCollapsed`. Elimina `quickTablesMode` y `pokedexQuickTables`.
 - `uiStore` v19: `quickTablesMode` y `calendarMode` (`titlebar`/`floating`); retira `quickTablesFloating`, `quickTablesPinnedPage` y `quickTablesTitlebarButton`. La migración conserva la elección anterior y cae a `floating` para Tablas y `titlebar` para el calendario.
 - `FloatingWidgetDock` usa las posiciones existentes de calendario/tablas y mantiene ScrollToTop libre con z-index y offsets seguros.
+
+## Stores 0.9.0
+
+- `pokedexStore`: retira `regulationFirst`; el orden `regulation` reemplaza al toggle y filtra (no persiste, sin migración).
+- `coachToolStore` (nuevo): pasos de herramientas del Coach. Lo escribe `useCoachToolBridge` (montado en `AppShell`) y lo lee la página del Coach.
+- **Mi caja**: no es un store. `useOwnedSpecies` guarda `owned_species` (JSON) en settings vía `ipc.setSetting`, query `queryKeys.ownedSpecies`; la clave está en la whitelist de Sync.
+- Hooks nuevos: `useIdleFade` (opacidad en reposo de los flotantes, robusta al hover pegado del táctil), `useMobileDrawerAutoClose` (cierra el drawer al navegar), `useMegaStones`.

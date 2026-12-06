@@ -20,8 +20,8 @@ Es el feed de la temporada.
 
 Reúne los eventos oficiales y de la comunidad.
 
-- **Próximos torneos**: dos grupos, campeonatos oficiales y torneos de la comunidad. Cada grupo pagina de 10 en 10 por separado.
-- **Torneos recientes**: dos grupos con filtros independientes de búsqueda y país, y paginación de 10 en 10.
+- **Próximos torneos**: pestañas **Oficiales** y **Comunidad**. Los oficiales son eventos presenciales de Play! Pokémon; los de Comunidad son torneos online de Limitless, por eso su detalle no muestra mapa ni dirección. Cada pestaña pagina de 10 en 10.
+- **Torneos recientes**: las mismas pestañas **Oficiales** y **Comunidad**, cada una con su búsqueda, país y paginación de 10 en 10.
 - **Calendario**: vista mensual con eventos oficiales y de comunidad, paginada de 6 en 6 por grupo. Los grupos son colapsables.
 - **Filtros de país y ciudad**: múltiples. El país local se preselecciona; si no hay datos, cae a “Todos”. El combo de ciudad solo muestra ciudades de los países elegidos y las agrupa por país.
 - **Detalle**: abre el torneo con standings, Top Cut, rondas, equipos y enlaces a la fuente.

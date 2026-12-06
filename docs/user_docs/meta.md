@@ -15,6 +15,10 @@ Es la vista principal. Muestra el uso de cada especie, su win rate, los equipos 
 
 Cada panel muestra su fuente y su fecha. Si una fuente no publica un valor, la app no lo inventa.
 
+### Tendencias semanales
+
+En el panel de tendencias, **Tendencias semanales (todas las fuentes)** compara el uso semana a semana dentro de la regulación, con todas las fuentes fusionadas (no solo una ladder). Muestra quién sube y quién baja, con una mini línea por semana. Las semanas con menos de 8 equipos se muestran como hueco y no cuentan. Hacen falta al menos dos semanas con datos: al empezar una regulación la tarjeta lo indica en vez de inventar movimiento. La primera carga de cada semana nueva tarda unos segundos; después queda en caché.
+
 ## Cores
 
 Los cores son combinaciones de dos a seis especies que aparecen juntas en equipos reales.

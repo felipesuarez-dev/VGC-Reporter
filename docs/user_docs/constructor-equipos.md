@@ -29,12 +29,15 @@ Seis slots. Por cada miembro:
 
 Detecta roles cubiertos y ausentes, debilidades compartidas y huecos ofensivos por STAB. Sirve para ver si el equipo tiene respuesta para lo que el meta usa más.
 
+- **Pivot** (U-turn, Volt Switch, Flip Turn, Parting Shot…) aparece como rol, pero no se marca como carencia.
+- Avisa cuando un Pokémon lleva una **Mega Piedra que no es la suya**: es legal, pero no megaevolucionará.
+
 ### Plan de partida
 
 Elige cuatro Pokémon para llevar y dos leads.
 
 - Prioriza daño, daño recibido y ventaja de velocidad.
-- Solo una Mega puede megaevolucionar.
+- Solo una Mega puede megaevolucionar. Una Mega se reconoce por la piedra real de la especie (datos de Showdown): Eviolite o Meganium no cuentan.
 - Los reservas quedan separados de los leads.
 - Cada pick muestra su objeto localizado; los leads muestran “Lead · objeto”.
 

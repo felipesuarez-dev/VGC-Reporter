@@ -22,7 +22,17 @@ La API key se configura en **Ajustes → Proveedores**. Es el único lugar para 
 - La app nunca devuelve la key completa al frontend.
 - **Eliminar clave** pide confirmación y deja el proveedor desconectado. Si había una variable de entorno de desarrollo, también se desactiva para ese proveedor.
 
-La variable `OPENCODE_GO` se usa solo como fallback de desarrollo. No sustituye la configuración del usuario ni se persiste.
+Las variables de entorno (`OPENCODE_GO`, `OPEN_ROUTER`/`OPENROUTER_API_KEY`, `NVIDIA`/`NVIDIA_API_KEY`…) se usan solo como fallback de desarrollo. No sustituyen la configuración del usuario ni se persisten.
+
+### Modelos gratis
+
+El selector marca con **Gratis** los modelos que el proveedor publica con costo cero y los pone primero:
+
+- **OpenRouter**: los modelos `:free` (por ejemplo los Nemotron gratuitos). Funcionan con cualquier key de OpenRouter, sin saldo.
+- **NVIDIA NIM**: la key gratuita de desarrollador da acceso a modelos como Nemotron Lightning o GLM Flash, con límites de uso.
+- **OpenCode Zen**: lista modelos gratis (`big-pickle`, `*-free`), pero OpenCode solo los permite dentro de su propia app. Desde VGC Reporter devuelven `FreeUsageLimitError` y el Coach lo explica; para usarlos aquí hace falta OpenCode Go.
+
+Los modelos gratis tienen límites de uso y pueden responder más lento.
 
 ## Modelo, esfuerzo y modo
 
@@ -70,13 +80,23 @@ El Coach no carga un equipo automáticamente. Tú eliges cuál usar. Al seleccio
 
 El Coach puede llamar a estas herramientas:
 
-- **Meta**: uso, win rate, Top 8, cores y procedencia.
-- **Especie**: tipos, stats base, habilidades, movimientos y sets.
-- **Equipos**: top teams, equipos guardados y equipos oficiales.
-- **Legalidad**: especie, objeto, movimiento, habilidad, duplicados y SP.
-- **Laboratorio**: daño, velocidad, auditoría y matchup.
+| Herramienta | Qué hace |
+|---|---|
+| Regulación | Regulación activa, temporada, fechas y estado del roster. |
+| Meta | Uso, win rate y Top 8 con todas las fuentes fusionadas. |
+| Tendencias | Quién sube y quién baja semana a semana en la regulación. |
+| Cores | Cores publicados del tamaño pedido. |
+| Especie y sets | Tipos, stats, habilidades, movimientos y sets publicados. |
+| Equipos | Top teams, equipos guardados y equipos oficiales. |
+| Legalidad | Especie, objeto, movimiento, habilidad, duplicados y SP. |
+| Daño | Rango de daño, KO seguro o posible y prioridad del movimiento. |
+| Velocidad | Rango de Velocidad de cada especie a nivel 50. |
+| Auditoría | Roles que cubre el equipo y los que le faltan. |
+| Matchup | Matriz completa de dos equipos, plan de 4 y leads. |
+| Amenazas | Tu equipo contra los Pokémon más usados de la regulación. |
+| Counters | Pokémon del meta que le ganan a una especie. |
 
-Las herramientas leen los mismos servicios que la interfaz. Si una fuente está caída, el Coach recibe el estado y lo dice; no rellena el hueco con una invención.
+Daño, matchup, amenazas y counters usan el mismo motor que el Laboratorio y los sets más comunes del meta; nada se envía a servicios externos aparte del proveedor de IA. Las herramientas siguen funcionando aunque cambies de vista mientras el Coach responde. Si una fuente está caída, el Coach recibe el estado y lo dice; no rellena el hueco con una invención.
 
 ## Privacidad
 

@@ -46,12 +46,15 @@ flowchart LR
 main.tsx              QueryClientProvider + RouterProvider + i18n
 router.tsx            hash router
 i18n.ts               i18next, persiste idioma en localStorage
-locales/{es,en}.json  traducciones
+locales/*.json        traducciones (es, en, fr, it, pt)
 styles.css            tailwind base + clases (card/btn/input/label)
 lib/                  ipc, queryKeys, types.generated, helpers
+lib/competitive/      motor puro del Lab/Coach: calc, matchup, plan, speed,
+                      mega, threats, preview, survival, audit (con tests)
+lib/coach/tools.ts    herramientas de frontend del Coach (deps inyectadas)
 stores/               Zustand
 pages/                una por ruta, named export
-components/           layout, pokemon, charts, team, tournament, dashboard, filters, info, ui
+components/           layout, pokemon, charts, team, tournament, dashboard, filters, info, ui, lab, calc, docs, coach
 hooks/                useTranslations, useModalBack, useAutoUpdate, useNavHistorySync
 ```
 

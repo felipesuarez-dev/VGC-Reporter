@@ -18,6 +18,7 @@ Usa `@smogon/calc` (generación 9), el mismo motor que las herramientas estánda
 - Calcular cuánto daño hace un movimiento en un escenario concreto.
 - Probar variantes de EVs, objeto o Tera para ajustar spreads.
 - Ver el detalle del cálculo para comprobar qué modificadores se aplicaron.
+- **¿Cuánto para aguantarlo?**: en cada resultado calcula los SP mínimos de PS y Defensa (o Defensa Especial, según el movimiento) para que el defensor aguante **todas** las tiradas. Respeta el resto de sus SP y el límite de 66; **Aplicar al defensor** copia el reparto. Si ningún reparto alcanza, lo indica.
 
 El cálculo es determinístico. La aleatoriedad del juego viene del damage roll (16 valores entre 0,85× y 1,00×); la calculadora muestra el rango completo y la probabilidad.
 

@@ -54,9 +54,9 @@ En la vista **Regulación** cada Pokémon y cada objeto permitido muestra su
 sprite, nombre localizado y **porcentaje de uso** de la temporada. Puedes
 ordenar ambas listas por uso (de mayor a menor) o alfabéticamente.
 
-- **Solo nuevos en esta regulación** viene activado cuando el set trae
-  especies nuevas: muestra solo las que no eran elegibles en la regulación
-  anterior (en M-D, por ejemplo, Latias, Latios, Heatran, Dondozo, Tatsugiri
+- **Solo los que entran en {código}** viene activado cuando el set trae
+  novedades y filtra a la vez la lista de Pokémon y la de **Megas**: muestra
+  solo lo que no era elegible en la regulación anterior (en M-D, por ejemplo, Latias, Latios, Heatran, Dondozo, Tatsugiri
   y los Regis). Desactívalo para ver el roster completo. Las formas regionales
   o alternativas de una especie que ya estaba (Raichu de Alola, Rotom Lavado)
   no cuentan como nuevas.

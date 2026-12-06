@@ -36,6 +36,10 @@ flowchart LR
 | Inferencia | `groq`, `cerebras`, `sambanova`, `nvidia`, `hyperbolic`, `nebius`, `deepinfra`, `siliconflow`, `qwen`, `minimax`. |
 | Personalizado | `custom` con `coach_base_url`; las rutas se derivan como `<base>/models` y `<base>/chat/completions`. |
 
+Variables de entorno aceptadas (fallback de desarrollo): el nombre documentado del preset más alias, por ejemplo `OPEN_ROUTER` para OpenRouter, `NVIDIA` para NVIDIA NIM y `OPENCODE_GO` también para Zen (una cuenta de OpenCode sirve en ambos).
+
+**Modelos gratis**: `parse_models` marca `CoachModel.free` cuando el listado lo prueba: costo `cost.text.input/output.price = 0` (OpenCode), `pricing.prompt/completion = "0"` o sufijo `:free` (OpenRouter). Un proveedor sin datos de precio nunca se marca gratis. OpenCode bloquea sus modelos gratis fuera de su cliente y responde `FreeUsageLimitError`; `chat_stream` lo traduce a un mensaje que sugiere OpenRouter `:free` o NVIDIA NIM.
+
 `set_provider` guarda el id activo y limpia modelo/effort para que la UI elija uno válido del nuevo catálogo. `coach_usage` devuelve `null` cuando el proveedor no publica uso.
 
 El cliente es OpenAI-compatible: usa `Authorization: Bearer`, `stream: true`, `stream_options.include_usage`, `reasoning_effort` y `tools`. Añade `x-opencode-session` solo a los proveedores OpenCode, cabeceras de atribución a OpenRouter y `anthropic-version` a Anthropic. Las variantes de esfuerzo se leen de `variants` y, si no existen, de `capabilities.reasoning.effort`.
@@ -109,7 +113,8 @@ El bucle de herramientas tiene un máximo de **8 rondas**. Si el modelo no pide 
 | Herramienta | Ejecuta | Devuelve |
 |---|---|---|
 | `get_format_state` | Rust | Regulación, temporada, fechas y roster. |
-| `get_meta_usage` | Rust | Uso, win rate, Top 8 y equipos por fuente. |
+| `get_meta_usage` | Rust | Snapshot fusionado; `top` recorta especies (no torneos). |
+| `get_meta_trends` | Rust | `MetaService::weekly_trends`: subidas, bajadas y serie semanal multi-fuente. |
 | `get_cores` | Rust | Cores publicados de tamaño 2–6. |
 | `get_species` | Rust | Tipos, stats base y habilidades. |
 | `get_sets` | Rust | Sets publicados por especie. |
@@ -117,12 +122,14 @@ El bucle de herramientas tiene un máximo de **8 rondas**. Si el modelo no pide 
 | `list_teams` | Rust | Equipos guardados. |
 | `get_team` | Rust | Un equipo guardado por id. |
 | `validate_team` | Rust | Errores de legalidad. |
-| `damage_calc` | Frontend | Cálculo de daño. |
-| `speed_tiers` | Frontend | Comparación de velocidad. |
-| `audit_team` | Frontend | Roles, debilidades y amenazas. |
-| `matchup` | Frontend | Matriz, plan y orden de turno. |
+| `damage_calc` | Frontend | Rango min/max (% PS), `ko` (`guaranteed`/`possible`/`none`) y prioridad. |
+| `speed_tiers` | Frontend | Velocidad mín., neutra y máx. a nivel 50. |
+| `audit_team` | Frontend | Roles cubiertos y ausentes. |
+| `matchup` | Frontend | Matriz completa, plan 4 + 2 y orden por pareja. |
+| `threats` | Frontend | Equipo contra el top-N del meta (sets más comunes); amenazas sin respuesta. |
+| `counters` | Frontend | Especies del meta que le ganan a una dada, ordenadas por daño, aguante y velocidad. |
 
-Las herramientas de frontend se ejecutan en la UI y vuelven al backend con `coachToolResult`. Las de Rust usan los mismos services que la interfaz, así que respetan caché, procedencia y validaciones.
+Las herramientas de frontend viven en `frontend/src/lib/coach/tools.ts`: un registro `nombre → handler` con dependencias inyectadas (`CoachToolDeps`), probado sin red. Las ejecuta `useCoachToolBridge`, montado una sola vez en `AppShell`, no la página del Coach: si el usuario cambia de vista mientras el modelo responde, la herramienta igual contesta y el backend no queda esperando los 90 s del timeout. El progreso se publica en `coachToolStore` y la página solo lo lee. Daño, matchup, amenazas y counters reutilizan `lib/competitive/{calc,matchup,threats}.ts`, el mismo motor del Laboratorio. Las de Rust usan los mismos services que la interfaz, así que respetan caché, procedencia y validaciones.
 
 ## Historial
 

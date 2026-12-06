@@ -63,6 +63,9 @@ Los bloques ` ```mermaid ` se detectan en el componente `pre` de `react-markdown
 - `DocMarkdown` está memoizado: el scroll que actualiza el TOC no remonta los diagramas.
 - El spinner de carga es compacto. Si el diagrama falla, se muestra un aviso con **Reintentar**, no el código fuente.
 - En tests (`MODE === "test"`) se usa el estado de error porque jsdom no puede medir texto SVG.
+- **CSP de Tauri**: Mermaid colorea cada SVG con un `<style>` interno. Tauri inyecta por defecto nonces/hashes en `style-src`, y con un nonce presente el navegador ignora `'unsafe-inline'`: el `<style>` se descartaba y las cajas quedaban negras con texto recortado (en temas claros pasaba casi inadvertido). `tauri.conf.json` declara `"dangerousDisableAssetCspModification": ["style-src"]`; `script-src` conserva la protección inyectada. Vite dev no aplica la CSP, así que este fallo solo se ve en la app empaquetada: se reproduce con `vite build` + `vite preview` y un header CSP con nonce.
+- `sequenceNumberColor` se fija al fondo del tema; sin él, los números de los diagramas de secuencia tomaban el color del círculo tras cambiar de tema.
+- **Mobile** (< 768 px): el SVG se muestra a su ancho natural (`--mermaid-w`, leído del `viewBox` con `svgNaturalWidth`) y el contenedor hace scroll horizontal; encogido al ancho de pantalla era ilegible. Las tablas de los docs tienen `min-width: 560px` dentro de su envoltorio con scroll.
 
 ## Búsqueda
 
