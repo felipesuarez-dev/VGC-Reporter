@@ -71,3 +71,15 @@ El ajuste de reproducción decide qué pasa al cambiar de página dentro de la m
 - Tus **equipos guardados** viven solo en tu dispositivo (SQLite local). No se suben a ningún servidor.
 - La app consulta fuentes públicas (avisos oficiales de Pokémon HOME, infovgc, MetaVGC, Pokéos, Labmaus, Limitless, PokéData, YouTube de Play! Pokémon, Pikalytics, Showdown, Smogon, PokéAPI y Pokepaste) para obtener estadísticas. No se envía información personal.
 - Cada API key de proveedor se guarda en el Keychain del sistema o en el almacenamiento privado de Android. Los mensajes se envían al proveedor activo solo cuando usas el Coach.
+
+## Créditos e inspiración
+
+Algunas funciones nacieron de ideas de proyectos de la comunidad. Se **reimplementaron desde cero** con los datos de la app y sin copiar código:
+
+- [vgc-teambuilder-plugin](https://github.com/rborkow/vgc-teambuilder-plugin) (rborkow, MIT): counters, equipo contra amenazas y tendencias del Coach.
+- [PokeChampions Core](https://github.com/DiegoARRFRA/pokechampions-core-showcase) (Diego de Arriba): KO seguro/posible, *¿Cuánto para aguantarlo?* y orden real del turno.
+- [PokeDD](https://github.com/Seancheey/PokeDD) (Seancheey): probar un equipo contra las amenazas del meta.
+- [OpenTeamSheets](https://github.com/AllenZheng-05/OpenTeamSheets) (AllenZheng-05, MIT): Mi caja.
+- [Champions Forge](https://github.com/otterlyclueless/champions-forge) (otterlyclueless): roles y piedra Mega ligada a su especie.
+- [pokemon-vgc-ai](https://github.com/Nolelle/pokemon-vgc-ai) (Nolelle): estimar los 4 que trae el rival.
+- [Hilo de recursos de r/VGC](https://www.reddit.com/r/VGC/comments/1u6wlp8/): herramientas recomendadas en Aprender.

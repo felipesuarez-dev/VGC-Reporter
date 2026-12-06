@@ -122,6 +122,23 @@ Sin `-NoPublish` publica el release al terminar. El script:
 4. Reúne los assets, genera `latest.json` y crea o actualiza el draft.
 5. Sube todo y publica si no se pasó `-NoPublish`.
 
+Desde 0.8.0 el harness corta si cualquier build falla y rechaza un APK o MSI
+más viejo que el build en curso. Si `tauri android build` falla por el symlink
+de `jniLibs` (Windows sin Modo de desarrollador), copia la `.so` ya compilada y
+empaqueta con Gradle (`assembleUniversalRelease -PabiList=arm64-v8a`, sin
+`rustBuild*`).
+
+### Verificación antes de publicar
+
+Con el draft creado por `-NoPublish`:
+
+1. `versionName` del APK = versión nueva (`aapt dump badging` o `apkanalyzer`).
+2. SHA-256 de APK y MSI distintos de los del release anterior.
+3. Cada firma de `latest.json` verifica contra la pubkey del updater de
+   `tauri.conf.json`.
+4. Hashes en el body del release.
+5. Con el OK de Felipe: `gh release edit <tag> --draft=false --latest`.
+
 Las llaves viven fuera del repo, en `%LOCALAPPDATA%\vgc-reporter`:
 `updater.key`, `updater-password.txt` y `android-keystore.txt`. El keystore
 Android está en la raíz del repo y está cubierto por `*.keystore` en
@@ -131,10 +148,15 @@ Android está en la raíz del repo y está cubierto por `*.keystore` en
 
 1. `bun scripts/bump-version.ts --check --tag vX.Y.Z.FECHA-beta`
 2. `bun scripts/check-locales.ts`
-3. `bun scripts/probe-sources.ts` (identificadores vivos)
-4. `cargo fmt --check`, `cargo clippy`, `cargo test`
+3. `bun scripts/probe-sources.ts` (identificadores vivos; incluye la
+   regulación en vigor)
+4. `cargo fmt --check`, `cargo clippy`, `cargo test` (suite completo: un
+   filtro que toque `export_bindings_*` reescribe `types.generated.ts` con un
+   subconjunto; para filtrar usa `-- --skip export_bindings`)
 5. `bun run --cwd frontend build && bun run --cwd frontend test`
-6. `bun run tauri:build -- --bundles msi` y validación local del instalador
+6. `bun run tauri:build -- --bundles msi` y validación local del instalador.
+   Probar Docs en tema oscuro **en la app empaquetada**: Vite dev no aplica la
+   CSP de Tauri (ver `frontend/docs.md`).
 7. `bun x tauri android build --apk`, firmar y verificar el APK
 8. Capturas del README actualizadas
 9. Confirmación de Felipe; recién entonces commit `[release] ...`, tag y push
