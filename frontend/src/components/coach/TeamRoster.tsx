@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { PokemonSprite } from "../pokemon/PokemonSprite";
 import { showdownSpriteFor } from "../../lib/spriteUrl";
+import { resolveSpecies } from "../../lib/speciesLookup";
 import { finalStats, STAT_KEYS } from "../../lib/competitive/stats";
 import { evsToStatPoints } from "../../lib/champions";
-import { canonicalSpeciesId } from "../../lib/types";
 import type { BuildMode, Pokemon, TeamMember } from "../../lib/types";
 import { natureLabel } from "../../lib/labels";
 import { useLocalize } from "../../hooks/useTranslations";
@@ -68,15 +68,8 @@ function RosterCard({
 }) {
   const { t } = useTranslation();
   const localize = useLocalize();
-  const speciesId = canonicalSpeciesId(member.species);
   const baseName = member.species.replace(/-Mega(-[XY])?$/i, "");
-  const mon =
-    pokedex.find(
-      (entry) => entry.id === speciesId || entry.name === member.species,
-    ) ??
-    pokedex.find(
-      (entry) => entry.name === baseName || entry.id === canonicalSpeciesId(baseName),
-    );
+  const mon = resolveSpecies(member.species, pokedex) ?? resolveSpecies(baseName, pokedex);
 
   const pointsTotal = STAT_KEYS.reduce(
     (sum, stat) => sum + (member.stat_points?.[stat] ?? 0),
@@ -102,7 +95,7 @@ function RosterCard({
     >
       <div className="flex min-w-0 items-center gap-1.5">
         <PokemonSprite
-          url={showdownSpriteFor(member.species)}
+          url={showdownSpriteFor(mon?.name ?? member.species)}
           name={member.species}
           size={24}
           className="shrink-0"

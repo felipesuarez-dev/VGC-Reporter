@@ -19,6 +19,9 @@ import { useLocalize } from "../../hooks/useTranslations";
 import { EVSliders } from "./EVSliders";
 import { StatPointSliders } from "./StatPointSliders";
 import { PokemonSprite } from "../pokemon/PokemonSprite";
+import { resolveSpecies } from "../../lib/speciesLookup";
+import { canonicalSpeciesId } from "../../lib/types";
+import { useMegaStones } from "../../hooks/useMegaStones";
 import { TypeBadge } from "../pokemon/TypeBadge";
 import { SearchSelect } from "../ui/SearchSelect";
 
@@ -67,7 +70,7 @@ export function TeamMemberForm({
   }, [moveOptions]);
 
   const selected = useMemo(
-    () => pokedex.find((p) => p.id === value.species || p.name === value.species),
+    () => resolveSpecies(value.species, pokedex),
     [pokedex, value.species],
   );
   const final = selected
@@ -76,22 +79,18 @@ export function TeamMemberForm({
   const natureEffect = value.nature
     ? NATURE_EFFECTS.find((entry) => entry.nature === value.nature) ?? null
     : null;
+  const stones = useMegaStones();
+  // The real stone → Mega mapping (Showdown items.js), not "-ite" in the
+  // name: Eviolite is not a Mega Stone and X/Y stones pick their own forme.
   const mega = useMemo(() => {
-    if (!selected) return undefined;
-    const item = (value.item ?? "").toLowerCase();
-    if (!item.includes("ite")) return undefined;
-    const preferred = item.includes(" x")
-      ? `${selected.name}-Mega-X`
-      : item.includes(" y")
-        ? `${selected.name}-Mega-Y`
-        : null;
-    return (
-      pokedex.find((p) => preferred !== null && p.name === preferred) ??
-      pokedex.find((p) =>
-        p.name.toLowerCase().startsWith(`${selected.name.toLowerCase()}-mega`),
-      )
+    if (!selected || !value.item) return undefined;
+    const item = canonicalSpeciesId(value.item);
+    const base = canonicalSpeciesId(selected.name);
+    const entry = (stones.data ?? []).find(
+      (stone) => canonicalSpeciesId(stone.item) === item && canonicalSpeciesId(stone.species) === base,
     );
-  }, [pokedex, selected, value.item]);
+    return entry ? resolveSpecies(entry.mega, pokedex) : undefined;
+  }, [pokedex, selected, value.item, stones.data]);
 
   const setMove = (i: number, mv: MoveSummary | null) => {
     const next = [...value.moves];

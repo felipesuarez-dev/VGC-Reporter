@@ -12,6 +12,7 @@ import { buildMatrix, scoreCandidates, type MatchupMember } from "../competitive
 import { buildMegaStoneIndex } from "../competitive/mega";
 import { selectPlan } from "../competitive/plan";
 import { finalStat } from "../competitive/stats";
+import { resolveSpecies } from "../speciesLookup";
 import { buildThreatTeam, counterReports, estimatedMember, threatReports } from "../competitive/threats";
 import {
   canonicalSpeciesId,
@@ -112,11 +113,17 @@ async function updateTeam(args: Args, deps: CoachToolDeps) {
   const raw = (args.team && typeof args.team === "object" ? args.team : args) as Args;
   const current = deps.draft.get();
   const rawMembers = Array.isArray(raw.members) ? raw.members : [];
-  const members = Array.from({ length: 6 }, (_, index) =>
-    rawMembers[index] && typeof rawMembers[index] === "object"
-      ? parseMember(rawMembers[index])
-      : (current.members[index] ?? emptyTeamMember()),
-  );
+  const pokedex = await deps.pokedex();
+  const members = Array.from({ length: 6 }, (_, index) => {
+    if (!rawMembers[index] || typeof rawMembers[index] !== "object") {
+      return current.members[index] ?? emptyTeamMember();
+    }
+    const member = parseMember(rawMembers[index]);
+    // Store the Pokédex spelling ("Heatran-Mega", not "Mega Heatran") so the
+    // builder finds its sprite, stats and Mega preview.
+    const known = resolveSpecies(member.species, pokedex);
+    return known ? { ...member, species: known.name } : member;
+  });
   const format =
     typeof raw.format === "string" && raw.format.startsWith("regulation-")
       ? (raw.format as Team["format"])
