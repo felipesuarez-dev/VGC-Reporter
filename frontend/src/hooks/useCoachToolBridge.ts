@@ -4,6 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { ipc } from "../lib/ipc";
 import { queryKeys } from "../lib/queryKeys";
 import { runCoachTool, type CoachToolDeps } from "../lib/coach/tools";
+import { activeRegulation } from "../lib/regulations";
 import type { CoachStep, CoachToolCall, Format } from "../lib/types";
 import { useCoachToolStore } from "../stores/coachToolStore";
 import { useDashboardStore } from "../stores/dashboardStore";
@@ -49,7 +50,12 @@ export function useCoachToolBridge() {
             staleTime: 5 * 60 * 1000,
           })
         ).pokemon,
-      activeFormat: () => useDashboardStore.getState().format,
+      activeFormat: async () => {
+        const regulations = await qc
+          .fetchQuery({ queryKey: queryKeys.regulations, queryFn: ipc.getRegulations, staleTime: 60_000 })
+          .catch(() => []);
+        return activeRegulation(regulations)?.id ?? useDashboardStore.getState().format;
+      },
       draft: {
         get: () => useTeamBuilder.getState().team,
         set: (team) => useTeamBuilder.getState().setTeam(team),

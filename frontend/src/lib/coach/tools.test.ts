@@ -35,7 +35,7 @@ function deps(): CoachToolDeps & { saved: Team[] } {
     translations: async () => undefined,
     megaStones: async () => [],
     meta: async () => META,
-    activeFormat: () => "regulation-m-d",
+    activeFormat: async () => "regulation-m-d",
     draft: {
       get: () => draft,
       set: (team) => {
@@ -91,6 +91,40 @@ describe("runCoachTool", () => {
       counters: { species: string }[];
     };
     expect(result.counters.map((c) => c.species)).not.toContain("Incineroar");
+  });
+
+  it("update_team builds for the regulation in force, not the draft's old one", async () => {
+    // 0.9.2: the draft was M-C, so an M-D team got Heatran flagged and the
+    // Coach swapped Pokémon away from the plan.
+    const d = deps();
+    d.draft.set(emptyTeam("regulation-m-c" as Team["format"]));
+    const result = (await call("update_team", { team: { members: [{ species: "Heatran" }] } }, d)) as {
+      regulation: string;
+    };
+    expect(result.regulation).toBe("regulation-m-d");
+    expect(d.draft.get().format).toBe("regulation-m-d");
+  });
+
+  it("update_team mirrors stat points into EVs so they count as assigned", async () => {
+    const d = deps();
+    await call(
+      "update_team",
+      { team: { members: [{ species: "Rillaboom", stat_points: { hp: 28, atk: 32, spd: 6 } }] } },
+      d,
+    );
+    const member = d.draft.get().members[0];
+    expect(member.stat_points.atk).toBe(32);
+    expect(Object.values(member.evs).reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
+  });
+
+  it("update_team flags a resend that fails the same way", async () => {
+    const d = deps();
+    d.validateTeam = vi.fn(async () => [{ kind: "item_clause", item: "Focus Sash" }] as never);
+    const team = { team: { members: [{ species: "Whimsicott", item: "Focus Sash" }] } };
+    const first = (await call("update_team", team, d)) as { note?: string };
+    const second = (await call("update_team", team, d)) as { note?: string };
+    expect(first.note).toBeUndefined();
+    expect(second.note).toMatch(/Same violations/);
   });
 
   it("update_team writes the draft and validates it", async () => {

@@ -33,6 +33,10 @@ fn coach_system_prompt(mode: &str) -> String {
 /// in Execute mode (rules, meta, sets, update_team, validate, fix) used up the
 /// old limit of 8 and ended in an error with no answer at all.
 const MAX_TOOL_ROUNDS: usize = 20;
+/// Sent (not stored) with the last round, which offers no tools.
+const FINAL_ROUND_NUDGE: &str = "Ya no quedan herramientas en este turno. Responde ahora al usuario con lo que obtuviste: qué quedó hecho, qué falta y por qué (cita las violaciones o errores concretos), y cómo seguir.";
+/// Shown when a model ends a turn with no visible text, so the user never gets a blank reply.
+const EMPTY_ANSWER_FALLBACK: &str = "_(El modelo terminó sin escribir una respuesta. Revisa los pasos de herramientas de arriba y escribe «continúa», o prueba con otro modelo.)_";
 
 /// `(conversation_id, sender)` for a frontend tool awaiting its result.
 type PendingTool = (String, oneshot::Sender<Value>);
@@ -492,7 +496,19 @@ impl CoachService {
             let id_for_stream = id.clone();
             let model_stream = model.clone();
             let effort_stream = effort.clone();
-            let messages_stream = messages.clone();
+            let mut messages_stream = messages.clone();
+            if final_round {
+                // Without this the model kept "planning" its next tool call in
+                // the reasoning and returned an empty answer (0.9.2, Nemotron).
+                messages_stream.push(ChatMessage {
+                    role: "user".into(),
+                    content: FINAL_ROUND_NUDGE.into(),
+                    reasoning: None,
+                    tool_calls: None,
+                    tool_call_id: None,
+                    name: None,
+                });
+            }
             let abort_stream = abort.clone();
             let tools = tools_json(&mode);
             let handle = tokio::spawn(async move {
@@ -555,6 +571,17 @@ impl CoachService {
             }
             if result.tool_calls.is_empty() || final_round {
                 let mut result = result;
+                if result.content.trim().is_empty() {
+                    result.content = EMPTY_ANSWER_FALLBACK.into();
+                    let _ = app.emit(
+                        "coach:delta",
+                        CoachDelta {
+                            conversation_id: id.clone(),
+                            kind: "content".into(),
+                            text: EMPTY_ANSWER_FALLBACK.into(),
+                        },
+                    );
+                }
                 if result.truncated {
                     let note = "
 
@@ -805,11 +832,13 @@ _(La respuesta se cortó en el límite de tokens del modelo. Escribe «continúa
                 }
             }
             "validate_team" => {
-                let team = args.get("team").cloned().and_then(|value| {
-                    serde_json::from_value::<crate::domain::team::Team>(value).ok()
-                });
-                let Some(team) = team else {
-                    return Some(json!({ "error": "invalid team payload" }));
+                let Some(team) = args
+                    .get("team")
+                    .and_then(|value| team_from_tool_args(value, format.clone()))
+                else {
+                    return Some(json!({
+                        "error": "invalid team payload: send team.members as a list of {species, item, ability, nature, moves, stat_points}"
+                    }));
                 };
                 match crate::services::regulations::rules_for_code(format.cache_id()) {
                     Some(rules) => Some(json!({ "violations": rules.validate_team(&team) })),
@@ -910,10 +939,10 @@ fn tools_json(mode: &str) -> Value {
         ),
         tool(
             "validate_team",
-            "Legality errors for a team.",
+            "Legality errors for a team (empty list = legal). Same member shape as update_team.",
             json!({
-                "format": { "type": "string" },
-                "team": { "type": "object" }
+                "format": { "type": "string", "description": "Regulation id; defaults to the one in force." },
+                "team": team_schema()
             }),
         ),
         tool(
@@ -969,15 +998,48 @@ fn tools_json(mode: &str) -> Value {
         out.push(tool(
             "update_team",
             "Replace the current team in construction. Build mode only. Send the six members with species, item, ability, nature, moves and stat_points (0-32 each, 66 total).",
-            json!({
-                "team": {
-                    "type": "object",
-                    "description": "Full team object; members must contain six slots."
-                }
-            }),
+            json!({ "team": team_schema() }),
         ));
     }
     Value::Array(out)
+}
+
+/// The member shape both team tools take. Spelled out because a bare
+/// `"type": "object"` left models guessing (0.9.2: six failed shapes in a row).
+fn team_schema() -> Value {
+    let stats = |max: u64| {
+        json!({
+            "type": "object",
+            "properties": {
+                "hp": { "type": "integer", "maximum": max }, "atk": { "type": "integer", "maximum": max },
+                "def": { "type": "integer", "maximum": max }, "spa": { "type": "integer", "maximum": max },
+                "spd": { "type": "integer", "maximum": max }, "spe": { "type": "integer", "maximum": max }
+            }
+        })
+    };
+    json!({
+        "type": "object",
+        "properties": {
+            "name": { "type": "string" },
+            "members": {
+                "type": "array",
+                "maxItems": 6,
+                "items": {
+                    "type": "object",
+                    "required": ["species"],
+                    "properties": {
+                        "species": { "type": "string", "description": "English Pokédex name, e.g. Heatran or Heatran-Mega." },
+                        "item": { "type": "string", "description": "English item name; no item may repeat." },
+                        "ability": { "type": "string" },
+                        "nature": { "type": "string", "description": "English nature, e.g. Adamant." },
+                        "moves": { "type": "array", "items": { "type": "string" }, "maxItems": 4 },
+                        "stat_points": stats(32)
+                    }
+                }
+            }
+        },
+        "required": ["members"]
+    })
 }
 
 /// Adds wall-clock metrics to the provider usage object so the UI can show
@@ -1002,13 +1064,6 @@ fn member_schema() -> Value {
     json!({
         "type": "object",
         "description": "species, item, ability, nature, moves (up to 4) and stat_points (hp/atk/def/spa/spd/spe, 0-32 each, 66 total)"
-    })
-}
-
-fn team_schema() -> Value {
-    json!({
-        "type": "object",
-        "description": "Object with a members array of team members"
     })
 }
 
@@ -1083,6 +1138,88 @@ fn normalize_history(messages: Vec<ChatMessage>) -> Vec<ChatMessage> {
     }
     close_open_calls(&mut out, &mut open_calls);
     out
+}
+
+/// A team from the loose JSON a model sends to `validate_team`: an object with
+/// `members`, a bare list of members, or a single member. Only `species` is
+/// required; unknown or misspelled fields are ignored and `stat_points` feed
+/// the EVs. Strict `Team` deserialisation rejected every payload, so the
+/// Coach looped on "invalid team payload" until it ran out of rounds.
+fn team_from_tool_args(
+    value: &Value,
+    format: crate::domain::format::Format,
+) -> Option<crate::domain::team::Team> {
+    use crate::domain::stat_points::{evs_to_stat_points, stat_points_to_evs};
+    use crate::domain::team::{Team, TeamMember};
+    use crate::domain::{EvSpread, StatPointSpread};
+    let list: Vec<&Value> = match value {
+        Value::Array(items) => items.iter().collect(),
+        Value::Object(map) => match map.get("members") {
+            Some(Value::Array(items)) => items.iter().collect(),
+            _ if map.contains_key("species") => vec![value],
+            _ => return None,
+        },
+        _ => return None,
+    };
+    let text = |v: &Value, key: &str| v.get(key).and_then(Value::as_str).map(str::to_string);
+    let members: Vec<TeamMember> = list
+        .into_iter()
+        .filter_map(|raw| {
+            let species = text(raw, "species")?.trim().to_string();
+            if species.is_empty() {
+                return None;
+            }
+            let mut member = TeamMember::empty(species);
+            member.item = text(raw, "item");
+            member.ability = text(raw, "ability");
+            member.nature = raw
+                .get("nature")
+                .and_then(|n| serde_json::from_value(n.clone()).ok());
+            member.moves = raw
+                .get("moves")
+                .and_then(Value::as_array)
+                .map(|moves| {
+                    moves
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_string)
+                        .take(4)
+                        .collect()
+                })
+                .unwrap_or_default();
+            let points: Option<StatPointSpread> = raw
+                .get("stat_points")
+                .and_then(|v| serde_json::from_value(v.clone()).ok());
+            let evs: Option<EvSpread> = raw
+                .get("evs")
+                .and_then(|v| serde_json::from_value(v.clone()).ok());
+            match (points, evs) {
+                (Some(points), _) if points.total() > 0 => {
+                    member.evs = stat_points_to_evs(&points);
+                    member.stat_points = points;
+                }
+                (_, Some(evs)) => {
+                    member.stat_points = evs_to_stat_points(&evs);
+                    member.evs = evs;
+                }
+                _ => {}
+            }
+            Some(member)
+        })
+        .collect();
+    if members.is_empty() {
+        return None;
+    }
+    Some(Team {
+        id: None,
+        name: String::new(),
+        format,
+        build_mode: crate::domain::BuildMode::Champions,
+        notes: None,
+        members,
+        created_at: None,
+        updated_at: None,
+    })
 }
 
 /// Sends a Coach error to the UI and keeps it in the log: before this the
@@ -1204,5 +1341,47 @@ arma el equipo"
             msg("user", "c"),
         ]);
         assert_eq!(roles(&out), vec!["system", "user", "assistant", "user"]);
+    }
+}
+
+#[cfg(test)]
+mod tool_args_tests {
+    use super::*;
+    use crate::domain::format::Format;
+
+    fn rillaboom() -> Value {
+        json!({ "species": "Rillaboom", "item": "Assault Vest", "ability": "Grassy Surge",
+                "nature": "Adamant", "moves": ["Grassy Glide", "Fake Out", "Wood Hammer", "High Horsepower"],
+                "stat_points": { "hp": 28, "atk": 32, "def": 0, "spa": 0, "spd": 6, "spe": 0 } })
+    }
+
+    #[test]
+    fn accepts_every_shape_the_model_sent() {
+        for value in [
+            json!({ "members": [rillaboom()] }),
+            json!([rillaboom()]),
+            rillaboom(),
+        ] {
+            let team = team_from_tool_args(&value, Format::md()).expect("parsed");
+            assert_eq!(team.members.len(), 1);
+            assert_eq!(team.members[0].species, "Rillaboom");
+        }
+        assert!(team_from_tool_args(&json!({ "foo": 1 }), Format::md()).is_none());
+    }
+
+    #[test]
+    fn stat_points_count_as_assigned_evs() {
+        let team = team_from_tool_args(&json!({ "members": [rillaboom()] }), Format::md()).unwrap();
+        let member = &team.members[0];
+        assert_eq!(member.stat_points.total(), 66);
+        assert!(member.evs.total() > 0, "EVs mirror the stat points");
+    }
+
+    #[test]
+    fn a_misspelled_nature_is_dropped_not_fatal() {
+        let mut raw = rillaboom();
+        raw["nature"] = json!("Firme");
+        let team = team_from_tool_args(&raw, Format::md()).unwrap();
+        assert!(team.members[0].nature.is_none());
     }
 }

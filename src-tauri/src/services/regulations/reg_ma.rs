@@ -267,7 +267,7 @@ impl RegulationRules for RegMaRules {
                 }
             }
 
-            if m.evs.total() == 0 {
+            if m.evs.total() == 0 && m.stat_points.total() == 0 {
                 out.push(Violation::EvsNotAssigned {
                     slot,
                     species: raw.to_string(),

@@ -1,5 +1,5 @@
 import { Field } from "@smogon/calc";
-import { evsToStatPoints } from "../champions";
+import { evsToStatPoints, statPointsToEvs } from "../champions";
 import { auditTeam } from "../competitive/audit";
 import {
   bestDamage,
@@ -31,7 +31,8 @@ export interface CoachToolDeps {
   translations: () => Promise<TranslationTable | undefined>;
   megaStones: () => Promise<MegaStone[]>;
   meta: (format: string) => Promise<PokemonUsage[]>;
-  activeFormat: () => string;
+  /** The regulation in force (not the one Novedades may be pinned to). */
+  activeFormat: () => Promise<string>;
   draft: { get: () => Team; set: (team: Team) => void };
   validateTeam: (team: Team) => Promise<unknown>;
 }
@@ -39,6 +40,8 @@ export interface CoachToolDeps {
 type Args = Record<string, unknown>;
 
 const DEFAULT_THREATS = 12;
+/** Violations of the last update_team call, to spot a model resending the same team. */
+let lastViolations = "";
 
 /** A team member from the loose JSON a model sends. Unknown fields drop. */
 export function parseMember(raw: unknown): TeamMember {
@@ -49,10 +52,17 @@ export function parseMember(raw: unknown): TeamMember {
     member.evs && typeof member.evs === "object"
       ? { ...base.evs, ...(member.evs as TeamMember["evs"]) }
       : base.evs;
-  const statPoints =
+  const givenPoints =
     member.stat_points && typeof member.stat_points === "object"
       ? { ...base.stat_points, ...(member.stat_points as TeamMember["stat_points"]) }
-      : evsToStatPoints(evs);
+      : null;
+  const statPoints = givenPoints ?? evsToStatPoints(evs);
+  // Champions builds send stat points; the EVs mirror them. Left at zero,
+  // validation flagged every slot "evs_not_assigned" and the Coach looped.
+  const mirroredEvs =
+    givenPoints && Object.values(evs).every((value) => value === 0)
+      ? statPointsToEvs(givenPoints)
+      : evs;
   return {
     ...base,
     item: typeof member.item === "string" ? member.item : null,
@@ -61,7 +71,7 @@ export function parseMember(raw: unknown): TeamMember {
     moves: Array.isArray(member.moves)
       ? member.moves.filter((move): move is string => typeof move === "string").slice(0, 4)
       : [],
-    evs,
+    evs: mirroredEvs,
     stat_points: statPoints,
     level: 50,
   };
@@ -98,7 +108,7 @@ function toMatchup(members: TeamMember[], ctx: Ctx): MatchupMember[] {
 
 const round = (value: number | null) => (value === null ? null : Math.round(value * 10) / 10);
 
-function formatOf(args: Args, deps: CoachToolDeps): string {
+async function formatOf(args: Args, deps: CoachToolDeps): Promise<string> {
   return typeof args.format === "string" && args.format.startsWith("regulation-")
     ? args.format
     : deps.activeFormat();
@@ -124,10 +134,13 @@ async function updateTeam(args: Args, deps: CoachToolDeps) {
     const known = resolveSpecies(member.species, pokedex);
     return known ? { ...member, species: known.name } : member;
   });
-  const format =
+  // Build for the regulation in force unless the model names one: keeping the
+  // draft's old format validated an M-D team against M-C and flagged Heatran.
+  const format = (
     typeof raw.format === "string" && raw.format.startsWith("regulation-")
-      ? (raw.format as Team["format"])
-      : current.format;
+      ? raw.format
+      : await deps.activeFormat()
+  ) as Team["format"];
   const next: Team = {
     ...current,
     name: typeof raw.name === "string" && raw.name.trim() ? raw.name.trim() : current.name,
@@ -137,12 +150,19 @@ async function updateTeam(args: Args, deps: CoachToolDeps) {
   };
   deps.draft.set(next);
   const violations = await deps.validateTeam(next).catch(() => []);
+  const signature = JSON.stringify(violations);
+  const repeated = signature !== "[]" && signature === lastViolations;
+  lastViolations = signature;
   return {
     ok: true,
     applied: true,
+    regulation: format,
     name: next.name,
     members: members.filter((member) => member.species).length,
     violations,
+    ...(repeated && {
+      note: "Same violations as the previous call. Do not resend the same team: change what the violations point at, or stop and explain to the user what is blocking.",
+    }),
   };
 }
 
@@ -226,7 +246,7 @@ async function matchup(args: Args, deps: CoachToolDeps) {
 async function threats(args: Args, deps: CoachToolDeps) {
   const ours = parseMembers(args.team);
   if (ours.length === 0) return { error: "team.members is required" };
-  const format = formatOf(args, deps);
+  const format = await formatOf(args, deps);
   const [meta, ctx] = await Promise.all([deps.meta(format), calcContext(deps)]);
   const threatTeam = buildThreatTeam(meta, topOf(args));
   const matrix = buildMatrix(
@@ -245,7 +265,7 @@ async function threats(args: Args, deps: CoachToolDeps) {
 async function counters(args: Args, deps: CoachToolDeps) {
   const species = typeof args.species === "string" ? args.species.trim() : "";
   if (!species) return { error: "species is required" };
-  const format = formatOf(args, deps);
+  const format = await formatOf(args, deps);
   const [meta, ctx] = await Promise.all([deps.meta(format), calcContext(deps)]);
   const known = meta.find((entry) => canonicalSpeciesId(entry.species) === canonicalSpeciesId(species));
   const target = args.set ? parseMember({ ...(args.set as Args), species }) : known ? estimatedMember(known) : emptyTeamMember(species);

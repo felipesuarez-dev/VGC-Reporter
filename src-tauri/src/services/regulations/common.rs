@@ -188,7 +188,8 @@ impl OpenRoster {
                 }
             }
 
-            if m.evs.total() == 0 {
+            // Champions builds carry stat points; EVs are only their mirror.
+            if m.evs.total() == 0 && m.stat_points.total() == 0 {
                 out.push(Violation::EvsNotAssigned {
                     slot,
                     species: raw.to_string(),

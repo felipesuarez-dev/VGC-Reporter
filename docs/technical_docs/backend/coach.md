@@ -147,6 +147,10 @@ El historial se lista al abrir la página. El título se puede renombrar y la co
 - `normalize_history` repara el historial antes de cada envío: une mensajes de usuario seguidos, cierra rondas de herramientas interrumpidas y descarta resultados huérfanos (plantillas estrictas como NVIDIA NIM los rechazaban).
 - `explain_provider_error` traduce los fallos del proveedor: sin saldo o cuota (402, `insufficient_quota`), contexto excedido, modelo inexistente (404), límite de peticiones (429), caída (5xx) y `FreeUsageLimitError` de OpenCode. `finish_reason: length` agrega una nota de respuesta cortada.
 - Errores del Coach se registran en el log (`emit_error`).
+- La ronda final agrega una instrucción (no se guarda) para que el modelo responda con lo que tiene; si aun así devuelve texto vacío, se muestra un aviso en vez de un mensaje en blanco.
+- `validate_team` (Rust) acepta el equipo como `{members:[…]}`, como lista o como un solo miembro (`team_from_tool_args`); los campos desconocidos se ignoran y `stat_points` alimenta los EVs. El esquema JSON de las herramientas de equipo (`team_schema`) detalla cada campo.
+- `update_team` (webview) valida contra la **regulación en vigor** (no la del borrador ni la fijada en el Dashboard), copia `stat_points` a los EVs y devuelve `regulation`; si la misma lista de violaciones se repite, agrega `note` para que el modelo no reenvíe lo mismo.
+- Regla de EVs: un miembro cuenta como repartido si tiene EVs **o** SP (`EvsNotAssigned` solo si ambos son cero).
 - Sin key: `Validation` con un mensaje que lleva a Ajustes → Proveedores.
 - Un error de una herramienta se devuelve al modelo como resultado; no tumba la conversación.
 
