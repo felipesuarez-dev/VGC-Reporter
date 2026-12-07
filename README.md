@@ -39,7 +39,13 @@ VGC Reporter lo junta en una sola app de escritorio y Android, con todo el HTTP 
 - **Constructor Champions**: 66 Stat Points, auditoría de roles, cobertura, velocidad y legalidad.
 - **Torneos, directos, guías y glosario** en cinco idiomas, más sincronización LAN entre escritorio y móvil.
 
-## Novedades de la 0.9.0
+## Novedades de la 0.9
+
+- **0.9.4 — Coach que construye de verdad**: en **Ejecutar** arma el mismo equipo que propuso en **Planificar**, lo valida contra la regulación vigente (aunque el Dashboard tenga fijado un set anterior) y lo deja en *Equipo en construcción* con el nombre que le puso la IA, como equipo nuevo (ya no pisa el equipo que tenías cargado). La validación ahora revisa los SP (máx. 32 por stat y 66 en total), el Coach no se queda en bucle repitiendo la misma llamada y nunca termina en blanco.
+- **0.9.2**: errores del proveedor explicados (sin saldo, contexto, límite de uso), modelo y esfuerzo elegidos marcados con la estrella y Docs al día.
+- **0.9.1**: Meta vuelve a cargar rápido (también en Android) y el Coach recuerda el último modelo.
+
+### 0.9.0
 
 - **Laboratorio** más exacto: la Mega se reconoce por la piedra real (Eviolite y Meganium ya no cuentan), **KO seguro / posible**, el orden de turno respeta la **prioridad** (Fake Out sale primero) e Intimidate respeta Cuerpo Puro, Competitivo, Tenacidad y compañía.
 - **Rival "Amenazas del meta"** y **estimación de los 4 que trae el rival**, como en la vista previa del combate.
@@ -100,12 +106,12 @@ VGC Reporter lo junta en una sola app de escritorio y Android, con todo el HTTP 
 
 ## Descarga
 
-Instaladores de **`v0.9.3.20261206-beta`**:
+Instaladores de **`v0.9.4.20261206-beta`**:
 
 | Plataforma | Instalador | Notas |
 |---|---|---|
-| Windows 10/11 | `VGC.Reporter_0.9.3_x64_en-US.msi` | MSI sin firma Authenticode; SmartScreen → Más información → Ejecutar de todas formas |
-| Android 7+ (arm64) | `VGC.Reporter_v0.9.3.20261206-beta_android.apk` | Sideload o updater interno; activa “Instalar apps desconocidas” |
+| Windows 10/11 | `VGC.Reporter_0.9.4_x64_en-US.msi` | MSI sin firma Authenticode; SmartScreen → Más información → Ejecutar de todas formas |
+| Android 7+ (arm64) | `VGC.Reporter_v0.9.4.20261206-beta_android.apk` | Sideload o updater interno; activa “Instalar apps desconocidas” |
 
 **[Descargar desde el último release de GitHub](https://github.com/felipesuarez-dev/VGC-Reporter/releases/latest)**
 
@@ -144,7 +150,7 @@ bun run tauri:dev
 | **Mis equipos** | Persistencia SQLite, renombrar, **duplicar con icono**, eliminar con confirmación, importar y exportar varios equipos. |
 | **Calculadora** | Dos pestañas: **Daño** con `@smogon/calc` Gen 9 y **¿Cuánto para aguantarlo?** (SP mínimos de PS y defensa, aplicables al defensor), y **Velocidad** con la fórmula de SP de Champions, modificadores y SP necesarios para superar al rival. |
 | **Laboratorio** | Tu equipo (borrador o guardado) contra un rival top, **oficial**, pegado, manual o **Amenazas del meta**. Matriz 6×6 con daño propio/recibido, **KO seguro/posible** y orden de turno con **prioridad**; Intimidate según habilidades; plan de 4 + 2 leads con una sola Mega (detectada por la piedra real); **estimación de los 4 del rival**; envío al Coach con todo el contexto. |
-| **Coach IA** | Catálogo de proveedores OpenAI-compatible con key por proveedor y badge **Gratis** en los modelos sin costo, streaming de contenido y razonamiento, historial local, herramientas de meta, tendencias, especies, sets, equipos, legalidad, daño, matchup, **amenazas** y **counters** (corren aunque cambies de vista) y equipo en construcción con movimientos, habilidad, naturaleza y stats finales. Lista borrador y equipos guardados; las API keys se configuran solo en **Ajustes → Proveedores**. |
+| **Coach IA** | Catálogo de proveedores OpenAI-compatible con key por proveedor y badge **Gratis** en los modelos sin costo; modelo y esfuerzo elegidos marcados con la estrella y recordados. Streaming de contenido y razonamiento con los pasos de cada herramienta, historial local, **editar** y **detener** mensajes. Herramientas de meta, tendencias, especies, sets, equipos, legalidad, daño, matchup, **amenazas** y **counters** (corren aunque cambies de vista). **Planificar** propone y valida; **Ejecutar** construye ese equipo en *Equipo en construcción* con su nombre, movimientos, habilidad, naturaleza y SP, listo para guardar. Errores del proveedor explicados; las API keys se configuran solo en **Ajustes → Proveedores**. |
 | **Docs** | Acceso discreto junto a la versión. Renderiza los Markdown reales de `docs/` con búsqueda, TOC, tablas, código y **diagramas Mermaid**; incluye guía de usuario, documentación técnica, notas de release y **changelog completo desde 0.0.1**. |
 | **Pokédex** | Rediseñada: orden **Reg. actual** (solo la regulación en vigor), uso, generación o alfabeto; botón **Añadir a mi caja**; filtros con chips activos, cards con uso/tipos/BST, ficha con sets, stats, tipos, matchups y Pikalytics. |
 | **Ajustes** | Grupos General, Widgets y navegación, Reproducción y directos, Datos y fuentes, **Proveedores**, Sincronización y Avanzado. **Todas las secciones y cards son colapsables**, con Expandir/Contraer todo. Controles coherentes (switch/segmentado/checkbox/select), divisores sutiles entre opciones, etiquetas humanas en sync, slider de fuente con contraste por tema, navegación mobile, sync QR-first y key del Coach en Proveedores con uso en barras. |
@@ -255,7 +261,7 @@ Calidad antes de release:
 
 ```bash
 bun scripts/check-locales.ts
-bun scripts/bump-version.ts --check --tag v0.9.3.20261206-beta
+bun scripts/bump-version.ts --check --tag v0.9.4.20261206-beta
 cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 bun run --cwd frontend build && bun run --cwd frontend test
 ```
@@ -293,7 +299,7 @@ Gracias también a las fuentes de datos de la tabla de arriba, que hacen posible
 
 MIT. VGC Reporter es un proyecto no oficial y sin fines de lucro. No está afiliado a Nintendo, The Pokémon Company, Game Freak ni Creatures Inc. Pokémon y sus nombres son marcas de sus respectivos dueños. Consulta `DISCLAIMER.txt`.
 
-[version-badge]: https://img.shields.io/badge/version-0.9.3.20261206--beta-8b5cf6
+[version-badge]: https://img.shields.io/badge/version-0.9.4.20261206--beta-8b5cf6
 [version-link]: https://github.com/felipesuarez-dev/VGC-Reporter/releases
 [beta-badge]: https://img.shields.io/badge/status-beta-f59e0b
 [tauri-badge]: https://img.shields.io/badge/Tauri-2-24C8DB

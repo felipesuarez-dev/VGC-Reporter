@@ -50,7 +50,13 @@ VGC Reporter is the tool I wanted while team-building for Pokémon Champions: on
 - **Consistent controls** - switches for on/off, segmented controls for exclusive choices, checkboxes only for multi-select lists, and 36 px selects across Settings and the rest of the app.
 - **Offline-friendly by design** - SQLite-backed HTTP cache, all network I/O on the Rust side, zero CORS pain.
 
-## What's new in 0.9.0
+## What's new in 0.9
+
+- **0.9.4 — a Coach that really builds**: in **Execute** it builds the same team it proposed in **Plan**, validates it against the regulation in force (even if the Dashboard is pinned to an older set) and leaves it in *Team in progress* under the name the AI gave it, as a new team (it no longer overwrites the team you had loaded). Validation now checks stat points (32 per stat, 66 in total), the Coach no longer loops on the same call and never ends with a blank reply.
+- **0.9.2**: provider errors explained (no credit, context, rate limits), the chosen model and effort marked with the star, and Docs brought up to date.
+- **0.9.1**: Meta loads fast again (Android too) and the Coach remembers the last model.
+
+### 0.9.0
 
 - **More accurate Lab**: Megas are detected from the real stone (Eviolite and Meganium no longer count), **sure vs possible KO**, turn order honours **priority** (Fake Out goes first) and Intimidate respects Clear Body, Defiant, Competitive and friends.
 - **"Meta threats" rival** and an **estimate of the four the rival brings**, as in team preview.
@@ -252,12 +258,12 @@ VGC Reporter is the tool I wanted while team-building for Pokémon Champions: on
 
 ## Download
 
-Pre-built installers for the **`v0.9.3.20261206-beta`** release:
+Pre-built installers for the **`v0.9.4.20261206-beta`** release:
 
 | Platform | Installer | Notes |
 |---|---|---|
-| Windows 10/11 | `VGC.Reporter_0.9.3_x64_en-US.msi` | MSI installer — unsigned; SmartScreen → More info → Run anyway |
-| Android 7+ (arm64) | `VGC.Reporter_v0.9.3.20261206-beta_android.apk` | Sideload or in-app updater; enable "Unknown sources" first |
+| Windows 10/11 | `VGC.Reporter_0.9.4_x64_en-US.msi` | MSI installer — unsigned; SmartScreen → More info → Run anyway |
+| Android 7+ (arm64) | `VGC.Reporter_v0.9.4.20261206-beta_android.apk` | Sideload or in-app updater; enable "Unknown sources" first |
 
 **[→ Download from the latest GitHub Release](https://github.com/felipesuarez-dev/vgc-reporter/releases/latest)**
 
@@ -280,8 +286,8 @@ First launch downloads and caches Pokédex, moves, items, abilities and usage st
 |---|---|
 | **Dashboard** | Three views - **Novedades** (default), **Torneos**, **Regulación** - with a dynamic format selector, live season label and season-aware date range. **Desktop tabs live in the navbar**: `+` next to the search icon; each tab keeps its route, scroll and its own playback session, so live streams never leak between tabs. Inside a tab, the playback setting chooses stop or mini-player. All three views share the same drag & drop, Separados/Juntos and collapsible panels. |
 | **Meta** | Dedicated **Usage**, **Cores**, **Compare sources** and **Processing** tabs. infovgc is the primary source; MetaVGC and Pokéos are shown side by side without averaging. Sortable table headers, sample, real dates and provenance on every panel. Top Pokémon as bars, grid, treemap or tiers; top items/moves/abilities with their users. |
-| **Lab** | Your team (draft or saved) against a top, **official**, pasted or manual rival. 6×6 matrix with our/incoming damage and turn order, 4 + 2 plan, one Mega, and a Coach handoff with team, rival, field, plan and matrix. |
-| **AI Coach** | Broad OpenAI-compatible provider catalog with a key per provider, content/reasoning streaming, local history, meta/species/sets/teams/legality/Lab tools and the current team. It lists the draft and saved teams; API keys are configured only in **Settings → Providers**, and deleting one asks for confirmation. |
+| **Lab** | Your team (draft or saved) against a top, **official**, pasted, manual or **meta threats** rival. 6×6 matrix with our/incoming damage, **sure/possible KO** and priority-aware turn order; Intimidate per ability; 4 + 2 plan with one Mega (detected from the real stone); **estimate of the rival's bring-4**; Coach handoff with the full context. |
+| **AI Coach** | Broad OpenAI-compatible provider catalog with a key per provider and a **Free** badge on zero-cost models; the chosen model and effort are starred and remembered. Content/reasoning streaming with each tool step, local history, **edit** and **stop** messages. Meta, trends, species, sets, teams, legality, damage, matchup, **threats** and **counters** tools (they keep running while you browse). **Plan** proposes and validates; **Execute** builds that team in *Team in progress* with its name, moves, ability, nature and stat points, ready to save. Provider errors are explained; API keys are configured only in **Settings → Providers**. |
 | **Docs** | Discreet entry next to the version. Renders the real `docs/` Markdown with search, TOC, tables, code and **Mermaid diagrams**; includes the user guide, technical docs, release notes and the **complete changelog back to 0.0.1**. |
 | **Novedades (Feed)** | Season summary → **Live** → **Official news**. The **recent streams** block inside Live is collapsible and paginates 6 at a time. Drag panels by the handle to reorder or group them into a shared row; drop on top/bottom edges to split rows. Every panel collapses, and the **Separados / Juntos** controls switch between one-per-row and all-in-one-row. Layout is persisted locally. |
 | **Tournaments** | Dedicated tab with **Upcoming**, **Recent tournaments** and **Calendar**. Upcoming has an independent 10-per-group pager for Official, Local and Limitless, country/city filters and collapsible groups. No See more/less. Recent tournaments use the full row as the trigger, shared “View results” labels, independent search/country filters and a 10 + 10 pager. |
@@ -484,7 +490,7 @@ Ideas taken from community projects and **reimplemented from scratch** on our mu
 MIT © 2026 PumaSoft — see [LICENSE](LICENSE).
 
 <!-- Reference-style definitions -->
-[version-badge]: https://img.shields.io/badge/version-0.9.3.20261206--beta-2b86ff?style=flat-square&labelColor=0a0e14
+[version-badge]: https://img.shields.io/badge/version-0.9.4.20261206--beta-2b86ff?style=flat-square&labelColor=0a0e14
 [version-link]: #download
 [beta-badge]: https://img.shields.io/badge/release-beta-ff6b6b?style=flat-square&labelColor=0a0e14
 [tauri-badge]: https://img.shields.io/badge/Tauri-2.4-24c8db?style=flat-square&labelColor=0a0e14&logo=tauri

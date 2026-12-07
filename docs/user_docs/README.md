@@ -89,5 +89,6 @@ Algunas funciones nacieron de ideas de proyectos de la comunidad. Se **reimpleme
 - **0.9.0**: Laboratorio contra el meta (Amenazas, preview del rival, KO seguro/posible, prioridad), Coach con herramientas reales y edición de mensajes, Mi caja, *¿Cuánto para aguantarlo?*, tendencias semanales, orden Reg. actual, filtro de novedades para Megas, torneos oficiales en su regulación real (Las Vegas 2027 = M-C) y arreglos de mobile y Docs.
 - **0.9.1**: Meta vuelve a cargar rápido (también en Android) y el Coach recuerda el último modelo.
 - **0.9.2**: el Coach responde aunque agote sus herramientas, explica los errores del proveedor (sin saldo, contexto, límite de uso) y marca el modelo y el esfuerzo elegidos con la estrella; los modelos de NVIDIA NIM llevan el badge Gratis.
+- **0.9.4**: el Coach construye en Ejecutar el mismo equipo que propuso en Planificar, validado contra la regulación vigente, y lo deja en Equipo en construcción con su nombre; la validación revisa los SP y el Coach ya no se queda en bucle ni termina en blanco.
 
 El detalle completo está en **Docs → Changelog**.

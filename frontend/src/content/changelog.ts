@@ -16,16 +16,25 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: "0.9.3",
+    version: "0.9.4",
     date: "2026-12-06",
-    tag: "v0.9.3.20261206-beta",
+    tag: "v0.9.4.20261206-beta",
     current: true,
-    summary: "El Coach construye en Ejecutar el equipo que propuso en Planificar, sin quedarse en bucle ni terminar en blanco.",
+    summary:
+      "El Coach construye en Ejecutar el equipo que propuso en Planificar y lo deja en Equipo en construcción con su nombre, sin bucles ni respuestas en blanco.",
     sections: [
+      {
+        kind: "changed",
+        items: [
+          "Coach: el equipo que construye aparece al instante en Equipo en construcción con el nombre que le puso la IA, como equipo nuevo. Ya no reutiliza el nombre ni el id del equipo que tenías cargado, así que guardarlo no pisa otro equipo.",
+          "Coach: al guardar, el equipo queda enlazado y los cambios siguientes actualizan ese mismo equipo en vez de crear copias.",
+          "Validación de equipos: revisa los SP de Champions (máximo 32 por stat y 66 en total).",
+        ],
+      },
       {
         kind: "fixed",
         items: [
-          "Coach: validaba el equipo contra la regulación del borrador o la fijada en el Dashboard (por ejemplo M-C) en vez de la vigente; marcaba ilegales a Pokémon del plan (Heatran, Regieleki) y los cambiaba por otros.",
+          "Coach: validaba contra la regulación del borrador o la fijada en el Dashboard (por ejemplo M-C) en vez de la vigente; marcaba ilegales a Pokémon del plan (Heatran, Regieleki) y los cambiaba por otros.",
           "Coach: los SP no contaban como repartidos, así que cada intento terminaba en «EVs sin asignar» y el Coach repetía la misma llamada hasta agotar sus herramientas.",
           "Coach: «validar equipo» rechazaba casi cualquier formato que mandara el modelo; ahora acepta las formas habituales y el esquema le indica cada campo.",
           "Coach: al agotar las herramientas podía terminar con una respuesta vacía; ahora siempre responde qué quedó hecho y qué falta.",
