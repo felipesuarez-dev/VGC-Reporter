@@ -44,7 +44,7 @@ VGC Reporter is the tool I wanted while team-building for Pokémon Champions: on
 - **Official tournament results** - past majors open an in-app sheet with summary, venue, prize, Masters champion and paginated official standings, backed by PokéData when the official feed is late. A collapsible **Top Cut bracket with real bracket rails**, complete per-round match history (wins in green, losses in red), event divisions and **PokéBase Top 8 teams** fill the decklists the official feed does not publish.
 - **Calendar that respects context** - today is always marked, selected days are grouped into Official championships/Community tournaments/Personal, each group paginates 6 events, and the city filter only applies to local official events.
 - **Quick tables widget** - Types can select attacker/defender by row/column/cell; Natures use a nature × stat grid. Choose **anchored to the titlebar** or **floating widget** in the unified rail, with a configurable shortcut and a large-screen landscape mode. No more tabs in Novedades, pinned cards or embedded copy in the Pokédex.
-- **Sync and Android updater** - versioned QR pairing ticket over local Wi-Fi, 5-minute one-use sessions, visible states and conflict handling. The **sender chooses which teams/settings/UI to send** and the **receiver chooses what to import** from that subset. Sync settings use human labels (“Labmaus · Regulation M-C”), never raw storage keys. Android downloads in-app with progress/cancel, verifies size/SHA-256/signature and opens the system installer through FileProvider.
+- **Sync and Android updater** - versioned QR pairing ticket over local Wi-Fi, 5-minute one-use sessions, visible states and conflict handling. The QR carries every LAN address (no VPN or link-local) and the receiver tries them in order; the code finds the sender by broadcast plus a subnet sweep; errors are explained in the app's language. The **sender chooses which teams/settings/UI to send** and the **receiver chooses what to import** from that subset. Sync settings use human labels (“Labmaus · Regulation M-C”), never raw storage keys. Android downloads in-app with progress/cancel, verifies size/SHA-256/signature and opens the system installer through FileProvider.
 - **Mobile navigation** - a floating hybrid dock with history, search, a `+` next to the search icon, open views + section shortcuts; fixed bottom-centered or free-draggable, enable/disable in Settings. It is Android-only and never mounts on desktop. The mobile topbar hides duplicate back/forward/search controls while it is active.
 - **Learn 2.0** - 14 guides with 9 sections, sources and review date, 10 daily generated questions, expanded trivia, 80+ glossary terms with examples in five languages, 11 core archetypes and six sample-aware meta insights.
 - **Consistent controls** - switches for on/off, segmented controls for exclusive choices, checkboxes only for multi-select lists, and 36 px selects across Settings and the rest of the app.
@@ -52,6 +52,7 @@ VGC Reporter is the tool I wanted while team-building for Pokémon Champions: on
 
 ## What's new in 0.9
 
+- **0.9.7 — sync fixed**: QR and code pairing connect again (broken since 0.8.0), the QR announces every local network address without VPNs or empty adapters, code discovery gets through even when broadcast is blocked, and every error is explained in your language with what to do.
 - **0.9.6 — a game plan in your language**: the Coach sends the plan in sections and the app writes it as **Markdown with tables** (team, leads, matchups) in the app's language with the official names; a plan in another language is refused and redone. The Coach knows **every team builder check**, the builder gains **Analyze with the Coach** and the chat uses **speech bubbles with tails**.
 - **0.9.5 — a Coach that explains and plans**: it backs every pick with data, answers in the app's language with the official move, ability and nature names, and in **Execute** leaves the team and its **game plan** in the builder. Answers use the full width of the conversation. The builder gains a **Markdown game plan** (Preview / Edit, replacing Notes) and **Coverage** highlights the row of the type and the column of the Pokémon you tap.
 - **0.9.4 — a Coach that really builds**: in **Execute** it builds the same team it proposed in **Plan**, validates it against the regulation in force (even if the Dashboard is pinned to an older set) and leaves it in *Team in progress* under the name the AI gave it, as a new team (it no longer overwrites the team you had loaded). Validation now checks stat points (32 per stat, 66 in total), the Coach no longer loops on the same call and never ends with a blank reply.
@@ -260,12 +261,12 @@ VGC Reporter is the tool I wanted while team-building for Pokémon Champions: on
 
 ## Download
 
-Pre-built installers for the **`v0.9.6.20261207-beta`** release:
+Pre-built installers for the **`v0.9.7.20261207-beta`** release:
 
 | Platform | Installer | Notes |
 |---|---|---|
-| Windows 10/11 | `VGC.Reporter_0.9.6_x64_en-US.msi` | MSI installer — unsigned; SmartScreen → More info → Run anyway |
-| Android 7+ (arm64) | `VGC.Reporter_v0.9.6.20261207-beta_android.apk` | Sideload or in-app updater; enable "Unknown sources" first |
+| Windows 10/11 | `VGC.Reporter_0.9.7_x64_en-US.msi` | MSI installer — unsigned; SmartScreen → More info → Run anyway |
+| Android 7+ (arm64) | `VGC.Reporter_v0.9.7.20261207-beta_android.apk` | Sideload or in-app updater; enable "Unknown sources" first |
 
 **[→ Download from the latest GitHub Release](https://github.com/felipesuarez-dev/vgc-reporter/releases/latest)**
 
@@ -492,7 +493,7 @@ Ideas taken from community projects and **reimplemented from scratch** on our mu
 MIT © 2026 PumaSoft — see [LICENSE](LICENSE).
 
 <!-- Reference-style definitions -->
-[version-badge]: https://img.shields.io/badge/version-0.9.6.20261207--beta-2b86ff?style=flat-square&labelColor=0a0e14
+[version-badge]: https://img.shields.io/badge/version-0.9.7.20261207--beta-2b86ff?style=flat-square&labelColor=0a0e14
 [version-link]: #download
 [beta-badge]: https://img.shields.io/badge/release-beta-ff6b6b?style=flat-square&labelColor=0a0e14
 [tauri-badge]: https://img.shields.io/badge/Tauri-2.4-24c8db?style=flat-square&labelColor=0a0e14&logo=tauri

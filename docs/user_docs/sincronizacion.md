@@ -40,3 +40,14 @@ Nunca se sobrescribe nada sin que elijas una de esas opciones.
 - La selección de ajustes usa checkboxes del sistema y los interruptores de UI usan el mismo switch que Ajustes; los conflictos se eligen con un control segmentado.
 - Si la red bloquea la conexión (Wi-Fi de invitados o aislamiento de clientes), usa una red sin aislamiento o el ticket/URL avanzada.
 - El token de la sesión es obligatorio; un código correcto con token incorrecto no entrega datos.
+
+## Si algo falla
+
+Cada error dice qué pasó y qué hacer, en el idioma de la app. Los más comunes:
+
+- **Ningún dispositivo respondió al código**: los dos deben estar en la misma Wi-Fi y el otro debe seguir mostrando el código. Si sigue fallando, usa el QR.
+- **No se pudo conectar con el otro dispositivo**: misma Wi-Fi (no datos móviles ni red de invitados con aislamiento de clientes). En el PC, el firewall de Windows debe permitir VGC Reporter; si Windows preguntó al abrir la app y elegiste cancelar, permítelo en *Firewall de Windows → Permitir una aplicación*.
+- **La sesión expiró / ya se usó**: genera un QR o código nuevo (duran 5 minutos y sirven una vez).
+- **Versiones incompatibles**: actualiza los dos dispositivos a la última versión.
+
+El QR lleva todas las direcciones de tu red local (no las de VPN como Tailscale), y el dispositivo que recibe las prueba una por una. Cada intento queda en el registro técnico de la app, para poder diagnosticar si vuelve a fallar.

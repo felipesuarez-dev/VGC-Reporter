@@ -92,5 +92,6 @@ Algunas funciones nacieron de ideas de proyectos de la comunidad. Se **reimpleme
 - **0.9.4**: el Coach construye en Ejecutar el mismo equipo que propuso en Planificar, validado contra la regulación vigente, y lo deja en Equipo en construcción con su nombre; la validación revisa los SP y el Coach ya no se queda en bucle ni termina en blanco.
 - **0.9.5**: el Coach justifica cada elección con datos, responde en el idioma de la app con los nombres oficiales de movimientos, habilidades y naturalezas, y en Ejecutar deja el equipo y su plan de partida en el constructor; respuestas a todo el ancho; Plan de partida en Markdown (reemplaza Notas) y resaltado de fila/columna en Cobertura.
 - **0.9.6**: el plan de partida del Coach llega en el idioma de la app, en Markdown con la tabla del equipo, leads y matchups; el Coach conoce cada validación del constructor; botón «Analizar con el Coach» en el constructor; globos del chat con punta.
+- **0.9.7**: la sincronización por QR y por código vuelve a funcionar (estaba rota desde la 0.8.0), encuentra el otro dispositivo aunque haya VPN o varios adaptadores y explica cada error en tu idioma.
 
 El detalle completo está en **Docs → Changelog**.

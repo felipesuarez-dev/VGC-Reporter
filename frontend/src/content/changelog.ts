@@ -16,10 +16,36 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.9.7",
+    date: "2026-12-07",
+    tag: "v0.9.7.20261207-beta",
+    current: true,
+    summary:
+      "La sincronización vuelve a funcionar por QR y por código, encuentra el otro dispositivo aunque haya VPN o varios adaptadores, y explica cada error en tu idioma.",
+    sections: [
+      {
+        kind: "fixed",
+        items: [
+          "Sincronización por QR: el teléfono rechazaba todo QR escaneado antes de conectarse (la app esperaba un formato de QR antiguo desde la 0.8.0).",
+          "Sincronización por código: el dispositivo que envía respondía sin la llave de la sesión y el que recibe descartaba la respuesta, así que el código nunca conectaba desde la 0.8.0.",
+          "Los errores de sincronización se mostraban en inglés aunque la app estuviera en otro idioma.",
+        ],
+      },
+      {
+        kind: "changed",
+        items: [
+          "Sincronización: el QR lleva todas las direcciones de tu red local y el receptor las prueba en orden; se descartan VPN (Tailscale) y adaptadores sin red, que antes podían quedar anunciados.",
+          "Sincronización por código: la búsqueda llega al otro dispositivo aunque la Wi-Fi o Windows bloqueen el broadcast (prueba cada dirección de tu red).",
+          "Cada error de sincronización dice qué pasó y qué hacer (misma Wi-Fi, QR vencido, firewall del PC, versiones distintas…), en los 5 idiomas.",
+          "Registro técnico detallado de cada sincronización (direcciones anunciadas, quién respondió, por qué falló) para diagnosticar problemas.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.9.6",
     date: "2026-12-07",
     tag: "v0.9.6.20261207-beta",
-    current: true,
     summary:
       "El plan de partida del Coach llega en el idioma de la app, en Markdown con tablas; el Coach conoce las validaciones del constructor, analiza equipos del constructor y el chat tiene globos con punta.",
     sections: [
