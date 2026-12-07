@@ -91,6 +91,7 @@ pub fn coach_get_conversation(
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn coach_send(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -99,10 +100,11 @@ pub async fn coach_send(
     model: String,
     effort: Option<String>,
     mode: Option<String>,
+    language: Option<String>,
 ) -> Result<(), AppError> {
     state
         .coach
-        .send(app, id, content, model, effort, mode)
+        .send(app, id, content, model, effort, mode, language)
         .await
 }
 

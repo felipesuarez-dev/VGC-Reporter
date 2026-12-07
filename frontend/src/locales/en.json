@@ -486,7 +486,12 @@
     "sp_remaining": "{{count}} left",
     "sp_over": "{{count}} over",
     "active_now": "Active now: {{regulation}}",
-    "nature_neutral": "Neutral nature: no stat changes"
+    "nature_neutral": "Neutral nature: no stat changes",
+    "game_plan_title": "Game plan",
+    "game_plan_hint": "How to pilot the team: leads, roles, matchups and reminders. Markdown supported; the Coach fills it when it builds.",
+    "game_plan_preview": "Preview",
+    "game_plan_edit": "Edit",
+    "game_plan_empty": "No plan yet. Ask the Coach or write it in Edit."
   },
   "my_teams": {
     "title": "My Teams",
@@ -736,7 +741,7 @@
     "shared_weaknesses": "Shared weaknesses",
     "no_shared_weaknesses": "No type is shared by three or more members.",
     "coverage_title": "Defensive coverage",
-    "coverage_hint": "Red is weak, green resists.",
+    "coverage_hint": "Red is weak, green resists. Tap a type or a Pokémon to highlight its row or column.",
     "coverage_note": "The top row summarizes the problem; the matrix only shows the per-member detail.",
     "types_covered": "Types covered",
     "weak": "weak",
@@ -876,7 +881,8 @@
       "update_team": "Applying team changes",
       "counters": "Finding counters in the meta",
       "threats": "Testing the team against the meta",
-      "get_meta_trends": "Checking weekly trends"
+      "get_meta_trends": "Checking weekly trends",
+      "team_sheet": "Preparing the team sheet in your language"
     },
     "hours_suffix": "hrs",
     "free": "Free",

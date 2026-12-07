@@ -9,6 +9,7 @@ import type { CoachStep, CoachToolCall, Format } from "../lib/types";
 import { useCoachToolStore } from "../stores/coachToolStore";
 import { useDashboardStore } from "../stores/dashboardStore";
 import { useTeamBuilder } from "../stores/teamBuilderStore";
+import i18n from "../i18n";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -32,6 +33,9 @@ export function useCoachToolBridge() {
     const deps: CoachToolDeps = {
       pokedex: () =>
         qc.fetchQuery({ queryKey: queryKeys.pokedex.all, queryFn: ipc.listPokemon, staleTime: DAY }),
+      language: () => i18n.language,
+      label: (kind, value) =>
+        i18n.t(kind === "nature" ? `natures.${value}` : `types.${value}`, { defaultValue: value }),
       translations: () =>
         qc
           .fetchQuery({

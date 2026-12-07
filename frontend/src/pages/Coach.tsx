@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { MarkdownText } from "../components/ui/MarkdownText";
 import type { TFunction } from "i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { listen } from "@tauri-apps/api/event";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import {
   AlertTriangle,
   Bot,
@@ -88,7 +87,7 @@ function effortLabel(t: (key: string) => string, value: string): string {
 }
 
 export function Coach() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const draft = useTeamBuilder((s) => s.team);
@@ -410,6 +409,7 @@ export function Coach() {
         sendModel,
         effort,
         coachMode,
+        i18n.language,
       );
       void qc.invalidateQueries({
         queryKey: queryKeys.coach.conversation(conversationId),
@@ -1145,14 +1145,6 @@ export function Coach() {
   );
 }
 
-function MarkdownText({ text }: { text: string }) {
-  return (
-    <div className="coach-markdown">
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
-    </div>
-  );
-}
-
 function ThinkingPanel({
   reasoning,
   content,
@@ -1370,7 +1362,14 @@ function MessageBubble({
       ) : (
         <User size={16} className="mt-1 shrink-0" style={{ color: "var(--text-muted)" }} />
       )}
-      <div className={cn("min-w-0 max-w-[calc(100%-2rem)] space-y-1", !assistant && "items-end text-right")}>
+      {/* The Coach's answers carry tables and long plans: give them the full
+          width of the conversation; the user's messages stay compact. */}
+      <div
+        className={cn(
+          "min-w-0 space-y-1",
+          assistant ? "flex-1" : "max-w-[calc(100%-2rem)] items-end text-right",
+        )}
+      >
         {assistant && (message.reasoning || turnTools.length > 0) && (
           <details
             className="rounded-lg border px-2.5 py-1.5 text-[10px]"
@@ -1422,8 +1421,8 @@ function MessageBubble({
         {message.content && (
           <div
             className={cn(
-              "inline-block max-w-[78ch] rounded-2xl border px-4 py-3 text-sm",
-              assistant ? "text-left" : "text-left",
+              "rounded-2xl border px-4 py-3 text-left text-sm",
+              assistant ? "block w-full overflow-x-auto" : "inline-block max-w-[78ch]",
             )}
             style={{
               backgroundColor: assistant ? "var(--bg-elev)" : "var(--accent-soft)",

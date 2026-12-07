@@ -35,6 +35,54 @@ export interface CoachToolDeps {
   activeFormat: () => Promise<string>;
   draft: { get: () => Team; set: (team: Team) => void };
   validateTeam: (team: Team) => Promise<unknown>;
+  /** App language (es, en, fr, it, pt): the sheet is written in it. */
+  language?: () => string;
+  /** Localized nature/type label from the app's own i18n tables. */
+  label?: (kind: "nature" | "type", value: string) => string;
+}
+
+type Lang = "en" | "es" | "fr" | "it" | "pt";
+const LANGS: readonly Lang[] = ["en", "es", "fr", "it", "pt"];
+
+function langOf(deps: CoachToolDeps): Lang {
+  const head = (deps.language?.() ?? "en").slice(0, 2).toLowerCase();
+  return (LANGS as readonly string[]).includes(head) ? (head as Lang) : "en";
+}
+
+/**
+ * The team written in the app's language with the official names from our
+ * translation table. Models translating on their own got names wrong
+ * (Grassy Glide as "Golpe Hierba" instead of "Fitoimpulso"), so the answer
+ * must copy these.
+ */
+async function teamSheet(members: TeamMember[], deps: CoachToolDeps) {
+  const lang = langOf(deps);
+  const [table, pokedex] = await Promise.all([deps.translations(), deps.pokedex()]);
+  const key = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const local = (kind: "moves" | "abilities" | "items", name: string | null | undefined) => {
+    if (!name) return null;
+    const entry = table?.[kind][key(name)];
+    return entry?.[lang] || entry?.en || name;
+  };
+  const label = (kind: "nature" | "type", value: string) => deps.label?.(kind, value) ?? value;
+  return {
+    language: lang,
+    members: members
+      .filter((member) => member.species.trim())
+      .map((member) => {
+        const mon = resolveSpecies(member.species, pokedex);
+        return {
+          species: member.species,
+          types: (mon?.types ?? []).map((type) => label("type", type)),
+          item: local("items", member.item),
+          ability: local("abilities", member.ability),
+          nature: member.nature ? label("nature", member.nature) : null,
+          moves: member.moves.filter(Boolean).map((move) => local("moves", move)),
+          stat_points: member.stat_points,
+          english: { item: member.item, ability: member.ability, nature: member.nature, moves: member.moves.filter(Boolean) },
+        };
+      }),
+  };
 }
 
 type Args = Record<string, unknown>;
@@ -162,6 +210,13 @@ async function updateTeam(args: Args, deps: CoachToolDeps) {
     ...current,
     id: sameTeam ? current.id : null,
     name: given || (sameTeam && current.name ? current.name : coachTeamName(format)),
+    // The game plan in Markdown, shown in the builder's "Plan de partida".
+    notes:
+      typeof raw.notes === "string" && raw.notes.trim()
+        ? raw.notes.trim()
+        : sameTeam
+          ? current.notes
+          : null,
     format,
     build_mode: "champions",
     members,
@@ -180,6 +235,7 @@ async function updateTeam(args: Args, deps: CoachToolDeps) {
     name: next.name,
     members: members.filter((member) => member.species).length,
     violations,
+    sheet: await teamSheet(members, deps),
     ...(repeated && {
       note: "Same violations as the previous call. Do not resend the same team: change what the violations point at, or stop and explain to the user what is blocking.",
     }),
@@ -306,6 +362,7 @@ async function counters(args: Args, deps: CoachToolDeps) {
 
 const TOOLS: Record<string, (args: Args, deps: CoachToolDeps) => Promise<unknown>> = {
   update_team: updateTeam,
+  team_sheet: async (args, deps) => teamSheet(parseMembers(args.team), deps),
   speed_tiers: speedTiers,
   audit_team: async (args) => auditTeam(parseMembers(args.team)),
   damage_calc: damageCalc,

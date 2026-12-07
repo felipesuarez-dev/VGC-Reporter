@@ -132,6 +132,7 @@ export const ipc = {
     model: string,
     effort?: string | null,
     mode?: "plan" | "build",
+    language?: string,
   ) =>
     call<void>("coach_send", {
       id,
@@ -139,6 +140,7 @@ export const ipc = {
       model,
       effort: effort ?? null,
       mode: mode ?? "plan",
+      language: language ?? null,
     }),
   coachAbort: (id: string) => call<void>("coach_abort", { id }),
   coachTruncate: (id: string, messageId: number) =>

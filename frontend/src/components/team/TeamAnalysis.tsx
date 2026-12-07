@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, CheckCircle2, Gauge, Shield, Sparkles, Target } from "lucide-react";
@@ -135,6 +135,13 @@ export function TeamCoveragePanel({ team, pokedex }: Props) {
     [members, pokedex],
   );
   const coveredTypes = TYPE_ORDER.filter((type) => !coverage.unprotected.includes(type));
+  // Tap a type (row) or a Pokémon (column) to cross them at a glance.
+  const [focusType, setFocusType] = useState<string | null>(null);
+  const [focusSpecies, setFocusSpecies] = useState<string | null>(null);
+  const focusing = focusType !== null || focusSpecies !== null;
+  const inFocus = (type: string, species: string) =>
+    !focusing || type === focusType || species === focusSpecies;
+  const ring = "inset 0 0 0 2px var(--accent)";
   return (
     <div className="space-y-3">
       <section className="grid grid-cols-2 gap-2 lg:grid-cols-4">
@@ -203,14 +210,26 @@ export function TeamCoveragePanel({ team, pokedex }: Props) {
                 >
                   {t("team_analysis.type")}
                 </th>
-                {members.map((member) => (
-                  <th key={member.species} className="px-1 py-1.5 text-center font-medium">
-                    <span className="flex flex-col items-center gap-0.5">
-                      <PokemonSprite url={showdownSpriteFor(member.species)} name={member.species} size={22} />
-                      <span className="max-w-[5rem] truncate">{member.species}</span>
-                    </span>
-                  </th>
-                ))}
+                {members.map((member) => {
+                  const active = focusSpecies === member.species;
+                  return (
+                    <th
+                      key={member.species}
+                      className="px-1 py-1.5 text-center font-medium transition-colors"
+                      style={active ? { backgroundColor: "var(--accent-soft)", color: "var(--accent)" } : undefined}
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={active}
+                        className="flex w-full flex-col items-center gap-0.5 rounded"
+                        onClick={() => setFocusSpecies(active ? null : member.species)}
+                      >
+                        <PokemonSprite url={showdownSpriteFor(member.species)} name={member.species} size={22} />
+                        <span className="max-w-[5rem] truncate">{member.species}</span>
+                      </button>
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody>
@@ -218,9 +237,19 @@ export function TeamCoveragePanel({ team, pokedex }: Props) {
                 <tr key={type} className="border-t" style={{ borderColor: "var(--border)" }}>
                   <td
                     className="sticky left-0 z-10 px-2 py-1 font-medium"
-                    style={{ backgroundColor: "var(--bg-elev)", color: "var(--text)" }}
+                    style={{
+                      backgroundColor: focusType === type ? "var(--accent-soft)" : "var(--bg-elev)",
+                      color: focusType === type ? "var(--accent)" : "var(--text)",
+                    }}
                   >
-                    {typeLabel(t, type)}
+                    <button
+                      type="button"
+                      aria-pressed={focusType === type}
+                      className="w-full text-left"
+                      onClick={() => setFocusType(focusType === type ? null : type)}
+                    >
+                      {typeLabel(t, type)}
+                    </button>
                   </td>
                   {members.map((member) => {
                     const mon = pokedex.find(
@@ -240,8 +269,15 @@ export function TeamCoveragePanel({ team, pokedex }: Props) {
                     return (
                       <td
                         key={member.species}
-                        className="px-1 py-1 text-center font-semibold tabular-nums"
-                        style={style}
+                        className="px-1 py-1 text-center font-semibold tabular-nums transition-opacity duration-150"
+                        style={{
+                          ...style,
+                          opacity: inFocus(type, member.species) ? 1 : 0.35,
+                          // Only the crossing cell gets the ring; the rest of the
+                          // row/column stays lit while everything else dims.
+                          boxShadow:
+                            type === focusType && member.species === focusSpecies ? ring : undefined,
+                        }}
                       >
                         {mult === 0
                           ? "0×"

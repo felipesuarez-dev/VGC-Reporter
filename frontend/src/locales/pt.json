@@ -491,7 +491,12 @@
     "sp_remaining": "{{count}} restantes",
     "sp_over": "{{count}} a mais",
     "active_now": "Ativa agora: {{regulation}}",
-    "nature_neutral": "Natureza neutra: nenhum atributo muda"
+    "nature_neutral": "Natureza neutra: nenhum atributo muda",
+    "game_plan_title": "Plano de jogo",
+    "game_plan_hint": "Como pilotar o time: leads, funções, matchups e lembretes. Aceita Markdown; o Coach preenche ao montar.",
+    "game_plan_preview": "Visualizar",
+    "game_plan_edit": "Editar",
+    "game_plan_empty": "Ainda sem plano. Peça ao Coach ou escreva em Editar."
   },
   "my_teams": {
     "title": "Minhas Equipes",
@@ -741,7 +746,7 @@
     "shared_weaknesses": "Fraquezas compartilhadas",
     "no_shared_weaknesses": "Nenhum tipo é compartilhado por três ou mais membros.",
     "coverage_title": "Cobertura defensiva",
-    "coverage_hint": "Vermelho = fraco, verde = resiste.",
+    "coverage_hint": "Vermelho é fraco, verde resiste. Toque em um tipo ou Pokémon para destacar a linha ou a coluna.",
     "coverage_note": "A linha de cima resume o problema; a matriz mostra apenas o detalhe por membro.",
     "types_covered": "Tipos cobertos",
     "weak": "fraco",
@@ -881,7 +886,8 @@
       "update_team": "Aplicando mudanças ao time",
       "counters": "Buscando counters no meta",
       "threats": "Testando a equipe contra o meta",
-      "get_meta_trends": "Verificando tendências semanais"
+      "get_meta_trends": "Verificando tendências semanais",
+      "team_sheet": "Preparando a ficha no seu idioma"
     },
     "hours_suffix": "h",
     "free": "Grátis",

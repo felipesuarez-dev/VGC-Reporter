@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { GamePlanNotes } from "../components/team/GamePlanNotes";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -37,8 +38,7 @@ type BuilderTab =
   | "plan"
   | "coverage"
   | "speed"
-  | "legality"
-  | "notes";
+  | "legality";
 
 const BUILDER_TABS: { id: BuilderTab; labelKey: string }[] = [
   { id: "team", labelKey: "team_builder.tab_team" },
@@ -47,7 +47,6 @@ const BUILDER_TABS: { id: BuilderTab; labelKey: string }[] = [
   { id: "coverage", labelKey: "team_builder.tab_coverage" },
   { id: "speed", labelKey: "team_builder.tab_speed" },
   { id: "legality", labelKey: "team_builder.tab_legality" },
-  { id: "notes", labelKey: "team_builder.tab_notes" },
 ];
 
 export function TeamBuilder() {
@@ -346,7 +345,7 @@ export function TeamBuilder() {
         ))}
       </div>
 
-      <div className="card grid grid-cols-1 gap-3 md:grid-cols-3">
+      <div className="card grid grid-cols-1 gap-3 md:grid-cols-2">
         <div>
           <label className="label">{t("team_builder.team_name")}</label>
           <input
@@ -383,14 +382,6 @@ export function TeamBuilder() {
             {t("team_builder.regulation_hint")}
           </p>
         </div>
-        <div>
-          <label className="label">{t("team_builder.notes")}</label>
-          <input
-            className="input mt-1"
-            value={team.notes ?? ""}
-            onChange={(e) => setNotes(e.target.value)}
-          />
-        </div>
       </div>
 
       {status && <div className="card text-xs text-brand-300">{status}</div>}
@@ -413,7 +404,12 @@ export function TeamBuilder() {
       )}
 
       {tab === "audit" && <TeamAuditPanel team={team} pokedex={pokedexAll} />}
-      {tab === "plan" && <TeamPlanPanel team={team} pokedex={pokedexAll} />}
+      {tab === "plan" && (
+        <div className="space-y-3">
+          <GamePlanNotes value={team.notes ?? ""} onChange={setNotes} />
+          <TeamPlanPanel team={team} pokedex={pokedexAll} />
+        </div>
+      )}
       {tab === "coverage" && <TeamCoveragePanel team={team} pokedex={pokedexAll} />}
       {tab === "speed" && <TeamSpeedPanel team={team} pokedex={pokedexAll} />}
       {tab === "legality" && (
@@ -421,17 +417,6 @@ export function TeamBuilder() {
           violations={legality.data ?? []}
           loading={legality.isLoading || legality.isFetching}
         />
-      )}
-      {tab === "notes" && (
-        <section className="card space-y-2">
-          <label className="label">{t("team_builder.notes")}</label>
-          <textarea
-            className="input min-h-[10rem] w-full text-xs"
-            value={team.notes ?? ""}
-            onChange={(event) => setNotes(event.target.value)}
-            placeholder={t("team_builder.notes_placeholder")}
-          />
-        </section>
       )}
 
 

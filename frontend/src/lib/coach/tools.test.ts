@@ -126,6 +126,30 @@ describe("runCoachTool", () => {
     expect(d.draft.get().name).toMatch(/^Coach M-D /);
   });
 
+  it("team_sheet writes the team with official names in the app language", async () => {
+    const d = deps();
+    d.language = () => "es";
+    d.label = (kind, value) => (kind === "nature" && value === "Adamant" ? "Firme" : value);
+    d.translations = async () => ({
+      moves: { grassyglide: { en: "Grassy Glide", es: "Fitoimpulso", fr: "", it: "", pt: "" } },
+      abilities: { grassysurge: { en: "Grassy Surge", es: "Herbogénesis", fr: "", it: "", pt: "" } },
+      items: {},
+    });
+    const sheet = (await call(
+      "team_sheet",
+      { team: { members: [{ species: "Rillaboom", ability: "Grassy Surge", nature: "Adamant", moves: ["Grassy Glide"] }] } },
+      d,
+    )) as { language: string; members: { ability: string; nature: string; moves: string[] }[] };
+    expect(sheet.language).toBe("es");
+    expect(sheet.members[0]).toMatchObject({ ability: "Herbogénesis", nature: "Firme", moves: ["Fitoimpulso"] });
+  });
+
+  it("update_team stores the game plan the Coach writes", async () => {
+    const d = deps();
+    await call("update_team", { team: { notes: "## Leads\n- Rillaboom + Whimsicott", members: [{ species: "Rillaboom" }] } }, d);
+    expect(d.draft.get().notes).toContain("## Leads");
+  });
+
   it("update_team mirrors stat points into EVs so they count as assigned", async () => {
     const d = deps();
     await call(

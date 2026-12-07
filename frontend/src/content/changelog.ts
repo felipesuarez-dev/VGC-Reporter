@@ -16,10 +16,42 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.9.5",
+    date: "2026-12-06",
+    tag: "v0.9.5.20261206-beta",
+    current: true,
+    summary:
+      "El Coach justifica con datos, responde en el idioma de la app con los nombres oficiales y deja el equipo y su plan en el constructor; Plan de partida en Markdown y Cobertura con resaltado.",
+    sections: [
+      {
+        kind: "added",
+        items: [
+          "Constructor: el Plan de partida tiene un plan escrito en Markdown con modo Vista y Editar. Reemplaza la pestaña Notas; las notas de tus equipos aparecen ahí.",
+          "Coach: en Ejecutar escribe el plan de partida (leads, roles, matchups) y lo deja en el constructor junto con el equipo.",
+          "Cobertura: toca un tipo o un Pokémon para resaltar su fila o columna y cruzarlos de un vistazo.",
+        ],
+      },
+      {
+        kind: "changed",
+        items: [
+          "Coach: responde en el idioma de la app y usa los nombres oficiales de movimientos, habilidades, objetos, naturalezas y tipos, tomados de las tablas de la app.",
+          "Coach: justifica cada Pokémon, objeto y reparto de SP con datos (uso, Top 8, daño, velocidad, amenazas que cubre).",
+          "Coach: las respuestas ocupan todo el ancho de la conversación, así las tablas y los planes se leen completos.",
+          "Mis equipos: el resumen de las notas se muestra sin marcas de Markdown.",
+        ],
+      },
+      {
+        kind: "fixed",
+        items: [
+          "Coach: los nombres en español que traducía el modelo podían ser incorrectos (por ejemplo, Grassy Glide como «Golpe Hierba» en vez de «Fitoimpulso»).",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.9.4",
     date: "2026-12-06",
     tag: "v0.9.4.20261206-beta",
-    current: true,
     summary:
       "El Coach construye en Ejecutar el equipo que propuso en Planificar y lo deja en Equipo en construcción con su nombre, sin bucles ni respuestas en blanco.",
     sections: [

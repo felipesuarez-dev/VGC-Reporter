@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { markdownPreview } from "../lib/markdownPreview";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -189,7 +190,7 @@ export function MyTeams() {
                       className="mt-2 line-clamp-2 text-[11px]"
                       style={{ color: "var(--text-muted)" }}
                     >
-                      {team.notes}
+                      {markdownPreview(team.notes)}
                     </p>
                   ) : (
                     <p

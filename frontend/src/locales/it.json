@@ -491,7 +491,12 @@
     "sp_remaining": "{{count}} rimasti",
     "sp_over": "{{count}} in eccesso",
     "active_now": "Attiva ora: {{regulation}}",
-    "nature_neutral": "Natura neutra: nessuna statistica cambia"
+    "nature_neutral": "Natura neutra: nessuna statistica cambia",
+    "game_plan_title": "Piano di gioco",
+    "game_plan_hint": "Come pilotare la squadra: lead, ruoli, matchup e promemoria. Supporta Markdown; il Coach lo compila quando costruisce.",
+    "game_plan_preview": "Anteprima",
+    "game_plan_edit": "Modifica",
+    "game_plan_empty": "Nessun piano ancora. Chiedilo al Coach o scrivilo in Modifica."
   },
   "my_teams": {
     "title": "I Miei Team",
@@ -741,7 +746,7 @@
     "shared_weaknesses": "Debolezze condivise",
     "no_shared_weaknesses": "Nessun tipo è condiviso da tre o più membri.",
     "coverage_title": "Copertura difensiva",
-    "coverage_hint": "Rosso = debole, verde = resiste.",
+    "coverage_hint": "Rosso è debole, verde resiste. Tocca un tipo o un Pokémon per evidenziare la riga o la colonna.",
     "coverage_note": "La riga in alto riassume il problema; la matrice mostra solo il dettaglio per membro.",
     "types_covered": "Tipi coperti",
     "weak": "debole",
@@ -881,7 +886,8 @@
       "update_team": "Applicazione modifiche al team",
       "counters": "Ricerca dei counter nel meta",
       "threats": "Squadra contro il meta",
-      "get_meta_trends": "Tendenze settimanali"
+      "get_meta_trends": "Tendenze settimanali",
+      "team_sheet": "Preparazione della scheda nella tua lingua"
     },
     "hours_suffix": "ore",
     "free": "Gratis",

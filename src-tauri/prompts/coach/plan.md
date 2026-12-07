@@ -14,6 +14,8 @@ modificar el equipo.
   objeto repetido (por ejemplo dos Banda Focus) ni algo fuera de la regulación.
 - Los SP de Champions: 0–32 por stat y 66 en total. Revisa que cada reparto
   sume como máximo 66.
+- Antes de escribir la respuesta final con un equipo, pide `team_sheet` y copia
+  sus nombres (movimientos, habilidades, objetos, naturalezas).
 - Da 2–3 opciones cuando haya una decisión de equipo y explica el costo de cada
   una.
 - Cuando el plan esté listo para aplicarse, **no preguntes** "¿paso a

@@ -21,13 +21,36 @@ const SYSTEM_PROMPT: &str = include_str!("../../prompts/coach/system.md");
 const PLAN_PROMPT: &str = include_str!("../../prompts/coach/plan.md");
 const BUILD_PROMPT: &str = include_str!("../../prompts/coach/build.md");
 
-fn coach_system_prompt(mode: &str) -> String {
+fn coach_system_prompt(mode: &str, language: &str) -> String {
     let mode_prompt = if mode == "build" {
         BUILD_PROMPT
     } else {
         PLAN_PROMPT
     };
-    format!("{SYSTEM_PROMPT}\n\n{mode_prompt}")
+    format!(
+        "{SYSTEM_PROMPT}\n\n{mode_prompt}\n\n{}",
+        language_prompt(language)
+    )
+}
+
+/// The app's language decides the answer's language and the names in it.
+/// Before 0.9.5 the user had to ask for Spanish names, and the model's own
+/// translations were wrong (Grassy Glide as "Golpe Hierba").
+fn language_prompt(language: &str) -> String {
+    let name = match language.get(..2).unwrap_or("es") {
+        "en" => "inglés (English)",
+        "fr" => "francés (français)",
+        "it" => "italiano",
+        "pt" => "portugués (português)",
+        _ => "español",
+    };
+    format!(
+        "## Idioma\n\nLa app está en **{name}**. Responde siempre en {name}, salvo que el \
+         usuario pida otro idioma explícitamente. Los nombres de movimientos, habilidades, \
+         objetos, naturalezas y tipos van en {name} con el nombre oficial de los juegos: \
+         cópialos de `sheet` (en `update_team`) o de `team_sheet`; nunca los traduzcas tú. \
+         Las herramientas reciben siempre los nombres en inglés."
+    )
 }
 /// Tool rounds before the Coach is asked to answer with what it has. A build
 /// in Execute mode (rules, meta, sets, update_team, validate, fix) used up the
@@ -401,6 +424,7 @@ impl CoachService {
     }
 
     #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments)]
     pub async fn send(
         &self,
         app: AppHandle,
@@ -409,7 +433,9 @@ impl CoachService {
         model: String,
         effort: Option<String>,
         mode: Option<String>,
+        language: Option<String>,
     ) -> Result<(), AppError> {
+        let language = language.unwrap_or_else(|| "es".into());
         let mode = match mode.as_deref() {
             Some("build") => "build".to_string(),
             _ => "plan".to_string(),
@@ -433,7 +459,7 @@ impl CoachService {
 
         let mut messages = vec![ChatMessage {
             role: "system".into(),
-            content: coach_system_prompt(&mode),
+            content: coach_system_prompt(&mode, &language),
             reasoning: None,
             tool_calls: None,
             tool_call_id: None,
@@ -946,6 +972,11 @@ fn tools_json(mode: &str) -> Value {
             }),
         ),
         tool(
+            "team_sheet",
+            "The team written in the app's language with official names (moves, abilities, items, natures, types). Copy these names in your answer instead of translating them yourself.",
+            json!({ "team": team_schema() }),
+        ),
+        tool(
             "damage_calc",
             "Damage roll range (% of the defender's HP), KO class (guaranteed/possible/none) and move priority at level 50 with Champions stat points.",
             json!({
@@ -1021,6 +1052,7 @@ fn team_schema() -> Value {
         "type": "object",
         "properties": {
             "name": { "type": "string", "description": "Short team name shown in the app; always set it when building a team." },
+            "notes": { "type": "string", "description": "Game plan in Markdown, in the app language: leads, roles, key matchups and how to play it. Shown in the team builder under Plan de partida." },
             "members": {
                 "type": "array",
                 "maxItems": 6,
