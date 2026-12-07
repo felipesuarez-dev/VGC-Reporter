@@ -34,7 +34,13 @@ Detecta roles cubiertos y ausentes, debilidades compartidas y huecos ofensivos p
 
 ### Plan de partida
 
-Elige cuatro Pokémon para llevar y dos leads.
+Arriba está el **plan escrito** del equipo: leads, rol de cada Pokémon, matchups clave y recordatorios. Acepta Markdown (títulos, listas, negritas, tablas).
+
+- **Vista** lo muestra formateado; **Editar** muestra el texto para cambiarlo. Si el equipo no tiene plan, abre directo en Editar.
+- Cuando el Coach construye un equipo en modo Ejecutar, deja aquí su plan de partida.
+- Es el mismo texto que antes estaba en **Notas** (esa pestaña ya no existe): las notas de tus equipos guardados aparecen aquí.
+
+Debajo, el plan automático elige cuatro Pokémon para llevar y dos leads.
 
 - Prioriza daño, daño recibido y ventaja de velocidad.
 - Solo una Mega puede megaevolucionar. Una Mega se reconoce por la piedra real de la especie (datos de Showdown): Eviolite o Meganium no cuentan.
@@ -47,6 +53,7 @@ Elige cuatro Pokémon para llevar y dos leads.
 - Matriz defensiva por miembro y por tipo, con los tipos en el idioma de la app.
 - La fila superior resume el problema; la matriz muestra el detalle.
 - Rojo es débil, verde resiste, 0× es inmunidad y — es neutro.
+- Toca un **tipo** para resaltar su fila o un **Pokémon** para resaltar su columna; el resto se atenúa. Con los dos elegidos, la celda donde se cruzan queda marcada. Vuelve a tocar para quitar el resaltado.
 
 ### Velocidad
 
@@ -59,10 +66,6 @@ Compara tus seis contra el top 20 del meta.
 ### Legalidad
 
 Valida especie, objeto, movimiento, habilidad, duplicados y SP contra la regulación seleccionada. Si hay violaciones, no se puede guardar hasta corregirlas.
-
-### Notas
-
-Plan de juego, leads, recordatorios de práctica y enfrentamientos. Se guarda con el equipo.
 
 ## Importar Showdown
 

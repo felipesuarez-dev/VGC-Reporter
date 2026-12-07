@@ -160,3 +160,10 @@
 - `calc/SurvivalHint.tsx`: *¿Cuánto para aguantarlo?* en la Calculadora.
 - `ui/SearchSelect.tsx`: `getOptionGroup` (secciones con encabezado) y `pinSelected` (elegida arriba con estrella de acento y separador).
 - `docs/MermaidDiagram.tsx`: ancho natural en mobile (`svgNaturalWidth`).
+
+## Componentes 0.9.5
+
+- `ui/MarkdownText.tsx`: Markdown con tablas GFM y el estilo `.coach-markdown`; lo usan el Coach y el plan de partida.
+- `team/GamePlanNotes.tsx`: plan de partida del constructor (`team.notes`) con Vista/Editar. Reemplaza la pestaña Notas.
+- `team/TeamAnalysis.tsx` → `TeamCoveragePanel`: tocar un tipo o un Pokémon resalta su fila o columna y atenúa el resto.
+- `lib/markdownPreview.ts`: resumen de una línea sin sintaxis Markdown (tarjetas de Mis equipos).

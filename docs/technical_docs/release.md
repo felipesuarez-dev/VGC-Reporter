@@ -1,6 +1,6 @@
 # Release
 
-> **Release actual:** `0.9.4.20261206-beta`.
+> **Release actual:** `0.9.5.20261206-beta`.
 
 ## Versionado
 
@@ -144,6 +144,47 @@ Las llaves viven fuera del repo, en `%LOCALAPPDATA%\vgc-reporter`:
 Android está en la raíz del repo y está cubierto por `*.keystore` en
 `.gitignore`; nunca se versiona.
 
+## Qué se actualiza en cada versión
+
+Lista completa, en este orden. Felipe la pidió tras 0.9.0–0.9.4: la portada de
+Docs quedó en 0.8.0, el changelog de Docs faltó en 0.9.0 y los docs se quedaron
+atrás varias versiones. **No se publica una versión con un punto sin revisar.**
+
+**Versión (automático):** `bun scripts/bump-version.ts X.Y.Z.YYYYMMDD-beta`
+actualiza `tauri.conf.json`, `Cargo.toml`, `package.json` (raíz y frontend),
+`version.ts`, los badges y la tabla de descarga de los dos README y la portada
+`docs/README.md`.
+
+**A mano:**
+
+1. `CLAUDE.md` (raíz, gitignored): `**Versión:**` del encabezado.
+2. `docs/technical_docs/release.md`: «Release actual».
+3. `frontend/src/content/changelog.ts`: entrada nueva arriba con
+   `current: true` y quitar `current` de la anterior. Es lo que muestra
+   Docs → Changelog; no sale de las notas.
+4. `docs/release-notes-vX.Y.Z.YYYYMMDD-beta.md` (técnico, corto) y
+   `docs/github-release-body-vX.Y.Z.YYYYMMDD-beta.md` (lo que se publica en
+   GitHub y en `latest.json`: Novedades / Cambios / Correcciones / Descarga /
+   SHA-256, con los hashes rellenados después del build).
+5. `README.md` y `README.en.md`:
+   - sección «Novedades de la X.Y» / «What's new in X.Y»: una línea por
+     versión, la más nueva arriba;
+   - filas de la tabla de funciones de cada módulo que cambió;
+   - Stack y Créditos si cambió alguna dependencia o se tomó una idea nueva.
+6. `docs/user_docs/README.md`: «Novedades de la X.Y» y la línea del índice de
+   cada módulo que cambió.
+7. `docs/user_docs/<módulo>.md` de **cada** pantalla que cambió
+   (`coach.md`, `constructor-equipos.md`, `laboratorio.md`, `meta.md`, …).
+8. `docs/technical_docs/…` de cada capa tocada: `backend/coach.md`,
+   `backend/architecture.md`, `frontend/components.md`, `frontend/pages.md`,
+   `frontend/design-system.md`, `pipelines/*.md`.
+9. `AGENTS.md` (raíz, gitignored): encabezado con la versión publicada, línea
+   en «Historial» con commit y SHA-256.
+10. Plane: tareas del módulo de la versión.
+
+Para encontrar qué docs tocar: `git diff --stat <tag anterior>..HEAD` y, por
+cada pantalla o servicio que aparezca, su doc de usuario y su doc técnico.
+
 ## Checklist antes de taggear
 
 1. `bun scripts/bump-version.ts --check --tag vX.Y.Z.FECHA-beta`
@@ -159,7 +200,7 @@ Android está en la raíz del repo y está cubierto por `*.keystore` en
    CSP de Tauri (ver `frontend/docs.md`).
 7. `bun x tauri android build --apk`, firmar y verificar el APK
 8. Capturas del README actualizadas
-8b. Entrada nueva en `frontend/src/content/changelog.ts` (el changelog de Docs no sale de las notas de release; en 0.9.0 faltó)
+8b. Todo lo de «Qué se actualiza en cada versión» (arriba), punto por punto
 9. Confirmación de Felipe; recién entonces commit `[release] ...`, tag y push
 
 

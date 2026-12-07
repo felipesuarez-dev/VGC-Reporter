@@ -22,3 +22,7 @@ Para hacer una copia de seguridad: usa el botón de exportar en el Constructor p
 ## Equipos del Coach
 
 El Coach (modo Ejecutar) construye en el **equipo en construcción**. Para conservarlo, usa **Guardar equipo** en el Coach o guárdalo desde el Constructor. Si no se puede guardar, el mensaje dice por qué (por ejemplo, un objeto repetido: la cláusula de objetos no lo permite); pídele al Coach que lo corrija.
+
+## Plan de partida en las tarjetas
+
+Cada tarjeta muestra un resumen del **plan de partida** del equipo (lo que antes eran las notas), sin los símbolos de Markdown. El plan completo, con formato, está en el constructor → **Plan de partida**.

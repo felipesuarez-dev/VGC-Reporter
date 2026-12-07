@@ -7,7 +7,7 @@ Bienvenido a **VGC-Reporter**, una aplicación nativa (desktop y Android) para s
 - **Novedades**: la entrada del **Panel Principal** y la pantalla de inicio. Tiene tres vistas: **Novedades** (inicial), **Torneos** y **Regulación**. Cada una responde una pregunta distinta sobre la misma temporada.
 - **Meta**: uso, win rate, cores, comparación de fuentes y procesamiento. Es la página de estadísticas, separada de Novedades.
 - **Pokédex**: buscar y filtrar cualquier Pokémon (incluido el orden **Reg. actual**), con stats, movimientos por tier de uso, sets competitivos, datos de Pikalytics y el botón **Añadir a mi caja**.
-- **Constructor de equipos**: armar equipos con stats finales, vista previa de Mega, auditoría, plan, cobertura, velocidad, legalidad y notas. Importar y copiar Showdown están en la cabecera.
+- **Constructor de equipos**: armar equipos con stats finales, vista previa de Mega, auditoría, plan de partida (Markdown), cobertura, velocidad y legalidad. Importar y copiar Showdown están en la cabecera.
 - **Mis equipos**: guardar equipos localmente, editarlos, duplicarlos, exportarlos y eliminarlos con confirmación.
 - **Top Equipos**: ver equipos campeones reales de torneos Champions recientes, filtrables por Pokémon, torneo, país o **Mi caja** (solo los que puedes armar).
 - **Calculadora**: daño con `@smogon/calc` (con **¿Cuánto para aguantarlo?**) y velocidad con la fórmula de SP de Champions.
@@ -90,5 +90,6 @@ Algunas funciones nacieron de ideas de proyectos de la comunidad. Se **reimpleme
 - **0.9.1**: Meta vuelve a cargar rápido (también en Android) y el Coach recuerda el último modelo.
 - **0.9.2**: el Coach responde aunque agote sus herramientas, explica los errores del proveedor (sin saldo, contexto, límite de uso) y marca el modelo y el esfuerzo elegidos con la estrella; los modelos de NVIDIA NIM llevan el badge Gratis.
 - **0.9.4**: el Coach construye en Ejecutar el mismo equipo que propuso en Planificar, validado contra la regulación vigente, y lo deja en Equipo en construcción con su nombre; la validación revisa los SP y el Coach ya no se queda en bucle ni termina en blanco.
+- **0.9.5**: el Coach justifica cada elección con datos, responde en el idioma de la app con los nombres oficiales de movimientos, habilidades y naturalezas, y en Ejecutar deja el equipo y su plan de partida en el constructor; respuestas a todo el ancho; Plan de partida en Markdown (reemplaza Notas) y resaltado de fila/columna en Cobertura.
 
 El detalle completo está en **Docs → Changelog**.

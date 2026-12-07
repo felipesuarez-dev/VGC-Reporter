@@ -97,3 +97,10 @@ Idioma, tema, tamaño de fuente, zona horaria global, país local, widgets, tabl
 
 - `Pokedex.tsx` ya no monta `QuickTables`; las tablas viven en el dock flotante o se abren desde el titlebar/atajo.
 - `UpcomingTournamentsSection.tsx` separa `official` (`play-pokemon`) y `limitless`; los filtros de país/ciudad solo aplican a oficiales. Pagina 10 eventos por grupo con paginador independiente y colapsa Mayores/Locales/Limitless.
+
+## Constructor (0.9.5)
+
+- Pestañas: Equipo, Auditoría, **Plan de partida**, Cobertura, Velocidad y Legalidad. La pestaña y el campo de cabecera **Notas** se eliminaron: `team.notes` se edita en `GamePlanNotes` (Markdown, Vista/Editar) sobre `TeamPlanPanel`.
+- Cobertura: `TeamCoveragePanel` guarda `focusType`/`focusSpecies` en estado local; atenúa lo que no está en la fila/columna y marca la celda de cruce.
+- Mis equipos: `markdownPreview(team.notes)` en la tarjeta.
+- Coach: el globo de respuesta ocupa todo el ancho (`flex-1`, `w-full`, scroll horizontal para tablas); los del usuario siguen compactos.

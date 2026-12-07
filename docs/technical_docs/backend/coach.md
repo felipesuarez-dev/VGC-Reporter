@@ -152,6 +152,8 @@ El historial se lista al abrir la página. El título se puede renombrar y la co
 - `update_team` (webview) valida contra la **regulación en vigor** (no la del borrador ni la fijada en el Dashboard), copia `stat_points` a los EVs y devuelve `regulation`; si la misma lista de violaciones se repite, agrega `note` para que el modelo no reenvíe lo mismo.
 - `update_team` trata como **equipo nuevo** el que tiene otras especies que el borrador: limpia `id`/fechas y usa el `name` del modelo (o `Coach <código> <fecha>`). Con las mismas especies conserva id y nombre. La página selecciona el borrador cuando cambia durante una respuesta y, al guardar, enlaza el borrador al id guardado.
 - `Violation::StatPointsInvalid` (modo Champions): más de 32 SP en un stat o más de 66 en total.
+- **Idioma (0.9.5)**: `coach_send` recibe `language` (el de i18n) y `coach_system_prompt(mode, language)` agrega la sección «Idioma». La herramienta de webview `team_sheet` (y el campo `sheet` del resultado de `update_team`) devuelve el equipo con los nombres oficiales de `get_translation_table` y las naturalezas/tipos de i18n; el prompt obliga a copiarlos.
+- **Plan de partida**: `update_team` acepta `notes` (Markdown) y lo guarda en `team.notes`, que el constructor muestra en *Plan de partida*.
 - Regla de EVs: un miembro cuenta como repartido si tiene EVs **o** SP (`EvsNotAssigned` solo si ambos son cero).
 - Sin key: `Validation` con un mensaje que lleva a Ajustes → Proveedores.
 - Un error de una herramienta se devuelve al modelo como resultado; no tumba la conversación.
