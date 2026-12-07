@@ -1206,7 +1206,30 @@
     "auto_country_filter": "Filtrar por mi país automáticamente",
     "auto_country_filter_hint": "Top equipos, torneos próximos y recientes y clasificaciones abren filtrados por tu país local. Desactivado, muestran todos los países.",
     "sync_setting_owned": "Mi caja",
-    "sync_setting_owned_hint": "Los Pokémon que marcaste como tuyos."
+    "sync_setting_owned_hint": "Los Pokémon que marcaste como tuyos.",
+    "sync_errors": {
+      "code_invalid": "El código debe tener 8 letras o números (sin 0, O, 1 ni I). Revísalo en el otro dispositivo.",
+      "ticket_invalid": "Ese QR no es de VGC Reporter o está incompleto. Vuelve a generar el QR en el otro dispositivo.",
+      "version_mismatch": "Los dos dispositivos tienen versiones de la app que no son compatibles. Actualiza ambos a la última versión.",
+      "no_answer": "Ningún dispositivo respondió a ese código. Comprueba que los dos estén en la misma Wi-Fi, que el otro siga mostrando el código y vuelve a intentarlo; si no, usa el QR.",
+      "discovery_failed": "No se pudo buscar el otro dispositivo en la red. Revisa que el Wi-Fi esté activo y prueba con el QR.",
+      "unreachable": "No se pudo conectar con el otro dispositivo. Deben estar en la misma Wi-Fi (no en datos móviles ni en una red de invitados) y el firewall del PC debe permitir VGC Reporter.",
+      "token_rejected": "El otro dispositivo rechazó la conexión. Genera un QR o código nuevo y vuelve a intentarlo.",
+      "not_available": "Esa sesión ya no está disponible. Genera un QR o código nuevo en el otro dispositivo.",
+      "already_used": "Ese QR o código ya se usó. Genera uno nuevo para volver a enviar.",
+      "expired": "La sesión expiró (dura 5 minutos). Genera un QR o código nuevo.",
+      "peer_error": "El otro dispositivo respondió con un error. Vuelve a generar el QR o código.",
+      "too_large": "Hay demasiados datos para enviar de una vez. Envía menos equipos por sesión.",
+      "corrupt": "Los datos llegaron dañados o no se pudieron descifrar. Genera un QR nuevo y vuelve a intentarlo.",
+      "crypto": "No se pudieron cifrar los datos para enviarlos. Vuelve a intentarlo.",
+      "interrupted": "La transferencia se cortó a mitad de camino. Acerca los dispositivos al router y vuelve a intentarlo.",
+      "no_lan": "Este dispositivo no está conectado a una red Wi-Fi o local. Conéctalo a la misma Wi-Fi que el otro.",
+      "server_failed": "No se pudo preparar el envío en este dispositivo. Cierra y vuelve a abrir la app e inténtalo de nuevo.",
+      "session_not_found": "Esa sesión de envío ya terminó. Inicia un envío nuevo.",
+      "nothing_selected": "Elige al menos un equipo, un ajuste o tus preferencias antes de enviar.",
+      "team_invalid": "Uno de los equipos recibidos tiene datos inválidos y no se importó nada. Revisa ese equipo en el otro dispositivo.",
+      "generic": "La sincronización falló. Vuelve a intentarlo; si se repite, usa el QR en vez del código."
+    }
   },
   "about": {
     "title": "Acerca de",

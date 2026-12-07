@@ -1211,7 +1211,30 @@
     "auto_country_filter": "Filtrer automatiquement par mon pays",
     "auto_country_filter_hint": "Top équipes, tournois à venir et récents et classements s'ouvrent filtrés sur votre pays. Désactivé, ils affichent tous les pays.",
     "sync_setting_owned": "Ma boîte",
-    "sync_setting_owned_hint": "Les Pokémon que tu as marqués comme possédés."
+    "sync_setting_owned_hint": "Les Pokémon que tu as marqués comme possédés.",
+    "sync_errors": {
+      "code_invalid": "Le code doit contenir 8 lettres ou chiffres (sans 0, O, 1 ni I). Vérifie-le sur l'autre appareil.",
+      "ticket_invalid": "Ce QR n'est pas de VGC Reporter ou il est incomplet. Génère à nouveau le QR sur l'autre appareil.",
+      "version_mismatch": "Les deux appareils ont des versions de l'app incompatibles. Mets-les tous les deux à jour.",
+      "no_answer": "Aucun appareil n'a répondu à ce code. Vérifie qu'ils sont sur le même Wi-Fi et que l'autre affiche toujours le code, puis réessaie ; sinon, utilise le QR.",
+      "discovery_failed": "Impossible de chercher l'autre appareil sur le réseau. Vérifie que le Wi-Fi est activé et essaie le QR.",
+      "unreachable": "Impossible de se connecter à l'autre appareil. Ils doivent être sur le même Wi-Fi (pas en données mobiles ni sur un réseau invité) et le pare-feu du PC doit autoriser VGC Reporter.",
+      "token_rejected": "L'autre appareil a refusé la connexion. Génère un nouveau QR ou code et réessaie.",
+      "not_available": "Cette session n'est plus disponible. Génère un nouveau QR ou code sur l'autre appareil.",
+      "already_used": "Ce QR ou code a déjà été utilisé. Génère-en un nouveau pour renvoyer.",
+      "expired": "La session a expiré (elle dure 5 minutes). Génère un nouveau QR ou code.",
+      "peer_error": "L'autre appareil a répondu par une erreur. Génère à nouveau le QR ou le code.",
+      "too_large": "Il y a trop de données à envoyer en une fois. Envoie moins d'équipes par session.",
+      "corrupt": "Les données sont arrivées endommagées ou n'ont pas pu être déchiffrées. Génère un nouveau QR et réessaie.",
+      "crypto": "Les données n'ont pas pu être chiffrées pour l'envoi. Réessaie.",
+      "interrupted": "Le transfert s'est coupé en cours de route. Rapproche les appareils du routeur et réessaie.",
+      "no_lan": "Cet appareil n'est pas connecté à un réseau Wi-Fi ou local. Connecte-le au même Wi-Fi que l'autre.",
+      "server_failed": "Impossible de préparer l'envoi sur cet appareil. Ferme et rouvre l'app, puis réessaie.",
+      "session_not_found": "Cette session d'envoi est terminée. Lance un nouvel envoi.",
+      "nothing_selected": "Choisis au moins une équipe, un réglage ou tes préférences avant d'envoyer.",
+      "team_invalid": "Une des équipes reçues contient des données invalides : rien n'a été importé. Vérifie cette équipe sur l'autre appareil.",
+      "generic": "La synchronisation a échoué. Réessaie ; si cela se répète, utilise le QR au lieu du code."
+    }
   },
   "about": {
     "title": "À propos",

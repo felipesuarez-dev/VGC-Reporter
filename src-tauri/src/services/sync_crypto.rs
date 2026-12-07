@@ -37,8 +37,7 @@ fn derive_key(token: &str, salt: &[u8; SALT_LEN]) -> [u8; 32] {
 }
 
 fn cipher(token: &str, salt: &[u8; SALT_LEN]) -> Result<Aes256Gcm, AppError> {
-    Aes256Gcm::new_from_slice(&derive_key(token, salt))
-        .map_err(|_| AppError::Internal("invalid sync encryption key".into()))
+    Aes256Gcm::new_from_slice(&derive_key(token, salt)).map_err(|_| AppError::Sync("crypto".into()))
 }
 
 fn associated_data() -> Vec<u8> {
@@ -54,9 +53,7 @@ fn associated_data() -> Vec<u8> {
 /// Salt and nonce are random per call, so two sessions never share key stream.
 pub fn encrypt_bundle(token: &str, plaintext: &[u8]) -> Result<Vec<u8>, AppError> {
     if plaintext.len() > SYNC_MAX_PAYLOAD_BYTES {
-        return Err(AppError::Validation(
-            "the sync bundle is larger than the transfer limit".into(),
-        ));
+        return Err(AppError::Sync("too_large".into()));
     }
 
     let mut salt = [0u8; SALT_LEN];
@@ -74,7 +71,7 @@ pub fn encrypt_bundle(token: &str, plaintext: &[u8]) -> Result<Vec<u8>, AppError
                 aad: &aad,
             },
         )
-        .map_err(|_| AppError::Internal("sync encryption failed".into()))?;
+        .map_err(|_| AppError::Sync("crypto".into()))?;
 
     let mut wire = Vec::with_capacity(wire_len(plaintext.len()));
     wire.extend_from_slice(MAGIC);
@@ -87,14 +84,10 @@ pub fn encrypt_bundle(token: &str, plaintext: &[u8]) -> Result<Vec<u8>, AppError
 /// Decrypts a v3 wire body. Any header, token or ciphertext change fails.
 pub fn decrypt_bundle(token: &str, wire: &[u8]) -> Result<Vec<u8>, AppError> {
     if wire.len() < wire_len(0) || wire.len() > max_wire_bytes() {
-        return Err(AppError::Validation(
-            "the encrypted sync bundle has an invalid size".into(),
-        ));
+        return Err(AppError::Sync("corrupt".into()));
     }
     if &wire[..4] != MAGIC {
-        return Err(AppError::Validation(
-            "the sync bundle is not encrypted with v3".into(),
-        ));
+        return Err(AppError::Sync("version_mismatch".into()));
     }
 
     let mut salt = [0u8; SALT_LEN];
@@ -111,11 +104,7 @@ pub fn decrypt_bundle(token: &str, wire: &[u8]) -> Result<Vec<u8>, AppError> {
                 aad: &aad,
             },
         )
-        .map_err(|_| {
-            AppError::Validation(
-                "the sync bundle could not be decrypted: wrong token or tampered data".into(),
-            )
-        })
+        .map_err(|_| AppError::Sync("corrupt".into()))
 }
 
 #[cfg(test)]

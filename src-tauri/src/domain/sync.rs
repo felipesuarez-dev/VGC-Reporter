@@ -114,6 +114,10 @@ pub struct SyncTicket {
     pub token: String,
     pub host: String,
     pub port: u16,
+    /// Other LAN addresses of the sender, tried in order when `host` does not
+    /// answer (`&alt=` in the QR; older apps ignore it).
+    #[serde(default)]
+    pub alt_hosts: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]

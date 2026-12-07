@@ -22,6 +22,12 @@ pub enum AppError {
 
     #[error("internal error: {0}")]
     Internal(String),
+
+    /// LAN sync failure. The payload is a stable code (`no_answer`,
+    /// `unreachable`, ...) that the UI translates; the English detail only
+    /// goes to the log. 0.9.6 showed raw English errors in every language.
+    #[error("sync error: {0}")]
+    Sync(String),
 }
 
 impl From<reqwest::Error> for AppError {
@@ -50,6 +56,7 @@ impl Serialize for AppError {
             AppError::NotFound(m) => ("not_found", m.clone()),
             AppError::Validation(m) => ("validation", m.clone()),
             AppError::Internal(m) => ("internal", m.clone()),
+            AppError::Sync(code) => ("sync", code.clone()),
         };
         SerializableError {
             kind: kind.into(),

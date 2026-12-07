@@ -8,10 +8,12 @@ import {
   secondsRemaining,
   syncTicketToHttpUrl,
   SYNC_STATE_ORDER,
+  syncErrorKey,
 } from "./sync";
 
 const TOKEN = "a".repeat(32);
-const TICKET = `vgcreporter://sync?v=1&code=AB23CD45&token=${TOKEN}&host=192.168.1.20&port=47821`;
+// Exactly what Rust's format_ticket writes (v3 since 0.8.0).
+const TICKET = `vgcreporter://sync?v=3&code=AB23CD45&token=${TOKEN}&host=192.168.1.20&port=47821&alt=10.0.0.4`;
 
 describe("sync ticket parser", () => {
   it("normalizes unambiguous codes", () => {
@@ -24,19 +26,20 @@ describe("sync ticket parser", () => {
   it("parses a versioned QR ticket", () => {
     const ticket = parseSyncTicket(TICKET);
     expect(ticket).toEqual({
-      version: 1,
+      version: 3,
       code: "AB23CD45",
       token: TOKEN,
       host: "192.168.1.20",
       port: 47821,
+      alt_hosts: ["10.0.0.4"],
     });
-    expect(syncTicketToHttpUrl(TICKET)).toBe(
-      `http://192.168.1.20:47821/sync/v1/bundle?token=${TOKEN}`,
-    );
+    expect(syncTicketToHttpUrl(TICKET)).toBe("http://192.168.1.20:47821/sync/v1/bundle");
   });
 
   it("rejects wrong versions, codes, tokens, hosts and ports", () => {
-    expect(() => parseSyncTicket(TICKET.replace("v=1", "v=2"))).toThrow();
+    // The version is Rust's call: a newer ticket must reach the backend.
+    expect(parseSyncTicket(TICKET.replace("v=3", "v=4")).version).toBe(4);
+    expect(() => parseSyncTicket(TICKET.replace("v=3", "v=x"))).toThrow();
     expect(() =>
       parseSyncTicket(TICKET.replace("code=AB23CD45", "code=AB12CD34")),
     ).toThrow();
@@ -65,5 +68,15 @@ describe("sync ticket parser", () => {
     expect(formatSyncCountdown(0)).toBe("0:00");
     expect(SYNC_STATE_ORDER[0]).toBe("waiting");
     expect(SYNC_STATE_ORDER).toContain("imported");
+  });
+});
+
+describe("syncErrorKey", () => {
+  it("turns backend codes into translation keys and never leaks raw text", () => {
+    expect(syncErrorKey({ kind: "sync", message: "no_answer" })).toBe("no_answer");
+    expect(syncErrorKey({ kind: "sync", message: "something new" })).toBe("generic");
+    expect(syncErrorKey({ kind: "http", message: "error sending request" })).toBe("unreachable");
+    expect(syncErrorKey(new Error("ticket_invalid"))).toBe("ticket_invalid");
+    expect(syncErrorKey("boom")).toBe("generic");
   });
 });

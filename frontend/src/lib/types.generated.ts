@@ -541,7 +541,12 @@ export type SyncState = "waiting" | "connected" | "transferring" | "received" | 
 
 export type SyncTeamOption = { id: number, name: string, };
 
-export type SyncTicket = { version: number, code: string, token: string, host: string, port: number, };
+export type SyncTicket = { version: number, code: string, token: string, host: string, port: number, 
+/**
+ * Other LAN addresses of the sender, tried in order when `host` does not
+ * answer (`&alt=` in the QR; older apps ignore it).
+ */
+alt_hosts: Array<string>, };
 
 export type Team = { id: number | null, name: string, format: Format, build_mode: BuildMode, notes: string | null, members: Array<TeamMember>, created_at: string | null, updated_at: string | null, };
 

@@ -100,7 +100,6 @@ export function prepareImport(
 
 export const SYNC_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const SYNC_CODE_LENGTH = 8;
-export const SYNC_TICKET_VERSION = 1;
 
 export interface ParsedSyncTicket {
   kind: "ticket";
@@ -146,43 +145,49 @@ function validHost(host: string): boolean {
 }
 
 export function syncTicketHttpUrl(ticket: SyncTicket): string {
-  return `http://${ticket.host}:${ticket.port}/sync/v1/bundle?token=${ticket.token}`;
+  // The token travels in the Authorization header (sync v3), never in the URL.
+  return `http://${ticket.host}:${ticket.port}/sync/v1/bundle`;
+}
+
+function queryParams(query: string): Map<string, string> {
+  const params = new Map<string, string>();
+  for (const part of query.split("#")[0].split("&")) {
+    const [key, ...rest] = part.split("=");
+    if (!key) continue;
+    try {
+      params.set(key, decodeURIComponent(rest.join("=")));
+    } catch {
+      params.set(key, rest.join("="));
+    }
+  }
+  return params;
 }
 
 /**
- * The QR is a pairing ticket, not the bundle. This parser mirrors the Rust
- * validator so a bad QR fails before any network request is attempted.
+ * Reads a QR ticket for display (code, hosts). The Rust side is the only one
+ * that accepts or rejects it: 0.8.0 moved tickets to v3 while this parser
+ * still demanded v1, so every scanned QR failed here before the network.
+ * Parsed by hand because older Android WebViews leave `URL.hostname` empty
+ * for custom schemes.
  */
 export function parseSyncTicket(raw: string): SyncTicket {
   const value = raw.trim();
-  let url: URL;
-  try {
-    url = new URL(value);
-  } catch {
-    throw new Error("invalid sync ticket");
-  }
-  if (url.protocol !== "vgcreporter:" || url.hostname !== "sync") {
-    throw new Error("not a VGC Reporter sync ticket");
-  }
-  const version = Number(url.searchParams.get("v"));
-  if (version !== SYNC_TICKET_VERSION) {
-    throw new Error(
-      version === 0
-        ? "sync ticket has no version"
-        : `unsupported sync ticket version ${version}`,
-    );
-  }
-  const code = normalizeSyncCode(url.searchParams.get("code") ?? "");
-  if (!code) throw new Error("sync ticket has an invalid code");
-  const token = url.searchParams.get("token")?.trim().toLowerCase() ?? "";
-  if (!validToken(token)) throw new Error("sync ticket has an invalid token");
-  const host = url.searchParams.get("host")?.trim() ?? "";
-  if (!validHost(host)) throw new Error("sync ticket has an invalid host");
-  const port = Number(url.searchParams.get("port"));
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error("sync ticket has an invalid port");
-  }
-  return { version, code, token, host, port };
+  const query = /^vgcreporter:\/\/sync\/?\?(.*)$/i.exec(value)?.[1];
+  if (query === undefined) throw new Error("ticket_invalid");
+  const params = queryParams(query);
+  const version = Number(params.get("v"));
+  if (!Number.isInteger(version) || version < 1) throw new Error("ticket_invalid");
+  const code = normalizeSyncCode(params.get("code") ?? "");
+  const token = params.get("token")?.trim().toLowerCase() ?? "";
+  const host = params.get("host")?.trim() ?? "";
+  const port = Number(params.get("port"));
+  if (!code || !validToken(token) || !validHost(host)) throw new Error("ticket_invalid");
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("ticket_invalid");
+  const alt_hosts = (params.get("alt") ?? "")
+    .split(",")
+    .map((alt) => alt.trim())
+    .filter((alt) => validHost(alt) && alt !== host);
+  return { version, code, token, host, port, alt_hosts };
 }
 
 export function parseSyncInput(raw: string): ParsedSyncInput {
@@ -230,3 +235,44 @@ export const SYNC_STATE_ORDER: SyncState[] = [
   "received",
   "imported",
 ];
+
+/** Codes `AppError::Sync` carries; each has `settings.sync_errors.<code>`. */
+export const SYNC_ERROR_CODES = [
+  "code_invalid",
+  "ticket_invalid",
+  "version_mismatch",
+  "no_answer",
+  "discovery_failed",
+  "unreachable",
+  "token_rejected",
+  "not_available",
+  "already_used",
+  "expired",
+  "peer_error",
+  "too_large",
+  "corrupt",
+  "crypto",
+  "interrupted",
+  "no_lan",
+  "server_failed",
+  "session_not_found",
+  "nothing_selected",
+  "team_invalid",
+] as const;
+
+export type SyncErrorKey = (typeof SYNC_ERROR_CODES)[number] | "generic";
+
+/**
+ * The translation key for a sync failure. Before 0.9.7 the UI printed the
+ * backend's English message whatever the app language was.
+ */
+export function syncErrorKey(error: unknown): SyncErrorKey {
+  const shape = (error ?? {}) as { kind?: unknown; message?: unknown };
+  const message = typeof shape.message === "string" ? shape.message : "";
+  if (shape.kind === "sync" && (SYNC_ERROR_CODES as readonly string[]).includes(message)) {
+    return message as SyncErrorKey;
+  }
+  if (shape.kind === "http") return "unreachable";
+  if (message === "ticket_invalid") return "ticket_invalid";
+  return "generic";
+}

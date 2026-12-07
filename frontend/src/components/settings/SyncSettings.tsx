@@ -37,6 +37,7 @@ import {
   normalizeSyncCode,
   normalizeTeamName,
   parseSyncTicket,
+  syncErrorKey,
   prepareImport,
   syncTeamKey,
   secondsRemaining,
@@ -137,7 +138,7 @@ function StateBadge({
               ? "var(--success)"
               : "var(--accent)",
       }}
-      title={error ?? undefined}
+      title={error ? t(`settings.sync_errors.${error}`, { defaultValue: t("settings.sync_errors.generic") }) : undefined}
     >
       {busy ? (
         <Loader2 size={10} className="animate-spin" />
@@ -336,6 +337,13 @@ export function SyncSettings() {
     setMessage(null);
   };
 
+  // Users read the translated text; the technical detail stays in the
+  // console and in the app log (Rust logs every sync failure with its cause).
+  const syncErrorText = (e: unknown) => {
+    console.warn("[sync]", e);
+    return t(`settings.sync_errors.${syncErrorKey(e)}`);
+  };
+
   const startSend = async () => {
     if (
       selectedTeamIds.length === 0 &&
@@ -358,7 +366,7 @@ export function SyncSettings() {
       setStatus(statusFromSession(next));
       setPermissionBlocked(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(syncErrorText(e));
     } finally {
       setBusy(false);
     }
@@ -371,7 +379,7 @@ export function SyncSettings() {
       setSession(null);
       setMessage(t("settings.sync_cancelled"));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(syncErrorText(e));
     }
   };
 
@@ -390,7 +398,7 @@ export function SyncSettings() {
       setCode(normalized);
       setMessage(t("settings.sync_received_ready"));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(syncErrorText(e));
     } finally {
       setBusy(false);
     }
@@ -402,17 +410,21 @@ export function SyncSettings() {
     setBusy(true);
     resetMessages();
     try {
-      // Validate locally first: a malformed QR must fail before the network.
-      const parsedCode = value.startsWith("vgcreporter://")
-        ? parseSyncTicket(value).code
-        : null;
+      // Only for showing the code: Rust validates the ticket. Before 0.9.7 this
+      // demanded ticket v1 while Rust issued v3, so every scanned QR failed.
+      let parsedCode: string | null = null;
+      try {
+        parsedCode = value.startsWith("vgcreporter://") ? parseSyncTicket(value).code : null;
+      } catch {
+        parsedCode = null;
+      }
       const received = await ipc.syncFetch(value);
       setBundle(received);
       setSourceCode(parsedCode);
       setTicket(value);
       setMessage(t("settings.sync_received_ready"));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(syncErrorText(e));
     } finally {
       setBusy(false);
     }
@@ -511,7 +523,7 @@ export function SyncSettings() {
       }
       window.setTimeout(() => window.location.reload(), 800);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(syncErrorText(e));
     } finally {
       setBusy(false);
     }
@@ -833,7 +845,9 @@ export function SyncSettings() {
               <Progress state={sessionState} />
               {sessionState === "error" && status?.error && (
                 <p className="w-full break-all text-[10px]" style={{ color: "var(--danger)" }}>
-                  {status.error}
+                  {t(`settings.sync_errors.${status.error}`, {
+                    defaultValue: t("settings.sync_errors.generic"),
+                  })}
                 </p>
               )}
               {qr && !expired ? (

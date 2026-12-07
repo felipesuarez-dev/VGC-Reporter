@@ -1206,7 +1206,30 @@
     "auto_country_filter": "Filter by my country automatically",
     "auto_country_filter_hint": "Top teams, upcoming and recent tournaments and standings open filtered by your local country. When off, they show every country.",
     "sync_setting_owned": "My box",
-    "sync_setting_owned_hint": "The Pokémon you marked as owned."
+    "sync_setting_owned_hint": "The Pokémon you marked as owned.",
+    "sync_errors": {
+      "code_invalid": "The code must have 8 letters or digits (no 0, O, 1 or I). Check it on the other device.",
+      "ticket_invalid": "That QR is not from VGC Reporter or is incomplete. Generate the QR again on the other device.",
+      "version_mismatch": "The two devices run app versions that are not compatible. Update both to the latest version.",
+      "no_answer": "No device answered that code. Check both are on the same Wi-Fi and the other one still shows the code, then try again; otherwise use the QR.",
+      "discovery_failed": "Could not search the network for the other device. Check Wi-Fi is on and try the QR.",
+      "unreachable": "Could not connect to the other device. Both must be on the same Wi-Fi (not mobile data or a guest network) and the PC firewall must allow VGC Reporter.",
+      "token_rejected": "The other device refused the connection. Generate a new QR or code and try again.",
+      "not_available": "That session is no longer available. Generate a new QR or code on the other device.",
+      "already_used": "That QR or code was already used. Generate a new one to send again.",
+      "expired": "The session expired (it lasts 5 minutes). Generate a new QR or code.",
+      "peer_error": "The other device answered with an error. Generate the QR or code again.",
+      "too_large": "There is too much data to send at once. Send fewer teams per session.",
+      "corrupt": "The data arrived damaged or could not be decrypted. Generate a new QR and try again.",
+      "crypto": "The data could not be encrypted for sending. Try again.",
+      "interrupted": "The transfer was cut halfway. Move the devices closer to the router and try again.",
+      "no_lan": "This device is not on a Wi-Fi or local network. Connect it to the same Wi-Fi as the other one.",
+      "server_failed": "Could not prepare the transfer on this device. Close and reopen the app and try again.",
+      "session_not_found": "That send session has ended. Start a new one.",
+      "nothing_selected": "Pick at least one team, setting or your preferences before sending.",
+      "team_invalid": "One of the received teams has invalid data, so nothing was imported. Check that team on the other device.",
+      "generic": "Sync failed. Try again; if it keeps happening, use the QR instead of the code."
+    }
   },
   "about": {
     "title": "About",

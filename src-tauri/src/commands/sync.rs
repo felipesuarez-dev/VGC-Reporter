@@ -61,9 +61,7 @@ fn apply_send_selection(
         bundle.ui_json = "{}".to_string();
     }
     if bundle.teams.is_empty() && bundle.settings.is_empty() && !selection.include_ui {
-        return Err(AppError::Validation(
-            "select at least one team, setting or UI preference before sending".into(),
-        ));
+        return Err(AppError::Sync("nothing_selected".into()));
     }
     Ok(bundle)
 }
@@ -129,6 +127,12 @@ pub fn sync_start_send(
     selection: SyncSendSelection,
 ) -> Result<SyncSession, AppError> {
     let bundle = apply_send_selection(bundle(&state, ui_json)?, &selection)?;
+    tracing::info!(
+        teams = bundle.teams.len(),
+        settings = bundle.settings.len(),
+        ui = selection.include_ui,
+        "sync send started"
+    );
     let sink: SyncEventSink = Arc::new(move |status| {
         let _ = app.emit(SYNC_STATE_EVENT, status);
     });
@@ -158,7 +162,19 @@ pub fn sync_cancel(
 #[tauri::command]
 #[tracing::instrument(skip_all, err(Debug))]
 pub async fn sync_fetch(ticket: String) -> Result<SyncBundle, AppError> {
-    sync_service::fetch_bundle(&ticket).await
+    let bundle = sync_service::fetch_bundle(&ticket).await?;
+    log_received(&bundle, "qr");
+    Ok(bundle)
+}
+
+fn log_received(bundle: &SyncBundle, via: &str) {
+    tracing::info!(
+        via,
+        teams = bundle.teams.len(),
+        settings = bundle.settings.len(),
+        peer_version = %bundle.app_version,
+        "sync bundle received"
+    );
 }
 
 /// Receive a bundle using only the 8-character code. The sender answers the
@@ -166,7 +182,9 @@ pub async fn sync_fetch(ticket: String) -> Result<SyncBundle, AppError> {
 #[tauri::command]
 #[tracing::instrument(skip_all, err(Debug))]
 pub async fn sync_fetch_by_code(code: String) -> Result<SyncBundle, AppError> {
-    sync_service::fetch_by_code(&code).await
+    let bundle = sync_service::fetch_by_code(&code).await?;
+    log_received(&bundle, "code");
+    Ok(bundle)
 }
 
 /// Import teams/settings after the user reviewed conflicts in the UI. Teams
@@ -180,13 +198,16 @@ pub fn sync_import(
     code: Option<String>,
 ) -> Result<SyncImportResult, AppError> {
     if bundle.schema != SYNC_SCHEMA {
-        return Err(AppError::Validation("unsupported sync schema".into()));
+        tracing::warn!(schema = bundle.schema, "sync import with another schema");
+        return Err(AppError::Sync("version_mismatch".into()));
     }
     // Validate everything before writing so a malformed peer cannot leave a
     // half-imported team list behind.
     for team in &bundle.teams {
-        team.validate()
-            .map_err(|error| AppError::Validation(error.to_string()))?;
+        team.validate().map_err(|error| {
+            tracing::warn!(%error, team = %team.name, "sync import rejected a team");
+            AppError::Sync("team_invalid".into())
+        })?;
     }
     let mut teams_imported = 0u32;
     for team in &mut bundle.teams {
