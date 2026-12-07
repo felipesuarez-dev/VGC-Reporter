@@ -105,6 +105,27 @@ describe("runCoachTool", () => {
     expect(d.draft.get().format).toBe("regulation-m-d");
   });
 
+  it("update_team makes a new team with the model's name instead of reusing the loaded one", async () => {
+    const d = deps();
+    d.draft.set({
+      ...emptyTeam("regulation-m-c" as Team["format"]),
+      id: 2,
+      name: "Copia de Equipo IA - ChatGPT",
+      members: [{ ...emptyTeam().members[0], species: "Salamence" }, ...emptyTeam().members.slice(1)],
+    });
+    await call("update_team", { team: { name: "Grassy Tailwind", members: [{ species: "Rillaboom" }] } }, d);
+    expect(d.draft.get().id).toBeNull();
+    expect(d.draft.get().name).toBe("Grassy Tailwind");
+    await call("update_team", { team: { members: [{ species: "Rillaboom", item: "Miracle Seed" }] } }, d);
+    expect(d.draft.get().name).toBe("Grassy Tailwind");
+  });
+
+  it("update_team names an unnamed new team", async () => {
+    const d = deps();
+    await call("update_team", { team: { members: [{ species: "Rillaboom" }] } }, d);
+    expect(d.draft.get().name).toMatch(/^Coach M-D /);
+  });
+
   it("update_team mirrors stat points into EVs so they count as assigned", async () => {
     const d = deps();
     await call(

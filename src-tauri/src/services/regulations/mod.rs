@@ -75,6 +75,12 @@ pub enum Violation {
         slot: u8,
         species: String,
     },
+    /// Champions stat points over 32 in a stat or 66 in total.
+    StatPointsInvalid {
+        slot: u8,
+        species: String,
+        total: u16,
+    },
     ItemNotAllowed {
         slot: u8,
         species: String,

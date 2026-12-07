@@ -1352,6 +1352,7 @@
     "missing_nature": "Slot {{slot}} ({{species}}): missing nature.",
     "missing_moves": "Slot {{slot}} ({{species}}): only {{have}} of {{need}} moves selected.",
     "evs_not_assigned": "Slot {{slot}} ({{species}}): EVs not assigned.",
+    "stat_points_invalid": "Slot {{slot}} ({{species}}): invalid SP ({{total}}); max 32 per stat and 66 in total.",
     "item_not_allowed": "Slot {{slot}} ({{species}}): item \"{{item}}\" is not legal in this regulation.",
     "move_not_allowed": "Slot {{slot}} ({{species}}): move \"{{mv}}\" is not legal in this regulation."
   },

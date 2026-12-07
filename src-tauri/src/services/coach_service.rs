@@ -1020,7 +1020,7 @@ fn team_schema() -> Value {
     json!({
         "type": "object",
         "properties": {
-            "name": { "type": "string" },
+            "name": { "type": "string", "description": "Short team name shown in the app; always set it when building a team." },
             "members": {
                 "type": "array",
                 "maxItems": 6,

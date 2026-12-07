@@ -141,6 +141,12 @@ export function formatViolation(
         slot: v.slot,
         species: v.species,
       });
+    case "stat_points_invalid":
+      return t("validation.stat_points_invalid", {
+        slot: v.slot,
+        species: v.species,
+        total: v.total,
+      });
     case "item_not_allowed":
       return t("validation.item_not_allowed", {
         slot: v.slot,

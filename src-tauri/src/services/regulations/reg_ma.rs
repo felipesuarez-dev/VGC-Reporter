@@ -273,6 +273,13 @@ impl RegulationRules for RegMaRules {
                     species: raw.to_string(),
                 });
             }
+            if team.build_mode == crate::domain::BuildMode::Champions && !m.stat_points.is_valid() {
+                out.push(Violation::StatPointsInvalid {
+                    slot,
+                    species: raw.to_string(),
+                    total: m.stat_points.total(),
+                });
+            }
         }
 
         if restricted_count > self.max_restricted {
@@ -463,6 +470,34 @@ mod tests {
         assert!(v
             .iter()
             .any(|x| matches!(x, Violation::MissingItem { slot: 3, .. })));
+    }
+
+    #[test]
+    fn validate_flags_stat_points_over_the_cap() {
+        let rules = RegMaRules::new(MaSeason::M1);
+        let mut team = complete_team(&[
+            "Garchomp",
+            "Tinkaton",
+            "Incineroar",
+            "Rotom",
+            "Whimsicott",
+            "Kingambit",
+        ]);
+        team.build_mode = crate::domain::BuildMode::Champions;
+        team.members[2].stat_points = crate::domain::StatPointSpread {
+            hp: 28,
+            spd: 38,
+            ..Default::default()
+        };
+        let v = rules.validate_team(&team);
+        assert!(v.iter().any(|x| matches!(
+            x,
+            Violation::StatPointsInvalid {
+                slot: 3,
+                total: 66,
+                ..
+            }
+        )));
     }
 
     #[test]

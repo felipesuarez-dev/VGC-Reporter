@@ -195,6 +195,14 @@ impl OpenRoster {
                     species: raw.to_string(),
                 });
             }
+            // 0.9.3: the Coach shipped Incineroar with 38 SP in SpD unflagged.
+            if team.build_mode == crate::domain::BuildMode::Champions && !m.stat_points.is_valid() {
+                out.push(Violation::StatPointsInvalid {
+                    slot,
+                    species: raw.to_string(),
+                    total: m.stat_points.total(),
+                });
+            }
         }
 
         out

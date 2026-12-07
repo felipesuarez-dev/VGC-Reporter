@@ -330,6 +330,11 @@ export function Coach() {
     teamOptions.find((option) => option.id === selectedTeamId) ?? teamOptions[0];
   const selectedTeam = selectedTeamOption.team;
 
+  // The Coach's update_team writes the draft: show it, not a saved team.
+  useEffect(() => {
+    if (busyRef.current) setSelectedTeamId("draft");
+  }, [draft]);
+
   useEffect(() => {
     if (selectedTeamId !== "draft" || draftCount > 0 || savedTeams.length !== 1) {
       return;
@@ -1033,6 +1038,12 @@ export function Coach() {
                     })
                     .then((savedId) => {
                       setError(null);
+                      // Link the draft to what was saved so the next save updates it.
+                      useTeamBuilder.getState().setTeam({
+                        ...draft,
+                        id: savedId,
+                        name: draft.name || t("coach.draft_name"),
+                      });
                       void qc.invalidateQueries({ queryKey: queryKeys.teams.list });
                       setSelectedTeamId(String(savedId));
                     })

@@ -118,6 +118,7 @@ Daño, matchup, amenazas y counters usan el mismo motor que el Laboratorio y los
 - **El modelo ya no está disponible**: elige otro en el selector.
 - **Límite de peticiones**: espera un momento y reintenta.
 - **Respuesta cortada**: el modelo llegó a su límite de tokens; escribe «continúa».
+- **Dónde queda el equipo**: lo que construye en Ejecutar aparece en **Equipo en construcción** con el nombre que le puso la IA. Es un equipo nuevo: no reemplaza al que tenías cargado. Usa **Guardar equipo** para conservarlo; después, los cambios del Coach actualizan ese mismo equipo.
 - **Equipo distinto al plan**: en Ejecutar el Coach construye el plan tal cual y, si algo es ilegal (por ejemplo un objeto repetido), cambia lo mínimo y lo explica. Valida siempre contra la regulación en vigor, aunque el Dashboard tenga fijado un set anterior.
 - **Muchas herramientas**: cada respuesta tiene un presupuesto de herramientas; si se agota, el Coach responde con lo que obtuvo e indica qué faltó.
 - **401/403**: revisa la key y el estado de la cuenta del proveedor; vuelve a guardarla.

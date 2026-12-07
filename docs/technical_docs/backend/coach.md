@@ -150,6 +150,8 @@ El historial se lista al abrir la página. El título se puede renombrar y la co
 - La ronda final agrega una instrucción (no se guarda) para que el modelo responda con lo que tiene; si aun así devuelve texto vacío, se muestra un aviso en vez de un mensaje en blanco.
 - `validate_team` (Rust) acepta el equipo como `{members:[…]}`, como lista o como un solo miembro (`team_from_tool_args`); los campos desconocidos se ignoran y `stat_points` alimenta los EVs. El esquema JSON de las herramientas de equipo (`team_schema`) detalla cada campo.
 - `update_team` (webview) valida contra la **regulación en vigor** (no la del borrador ni la fijada en el Dashboard), copia `stat_points` a los EVs y devuelve `regulation`; si la misma lista de violaciones se repite, agrega `note` para que el modelo no reenvíe lo mismo.
+- `update_team` trata como **equipo nuevo** el que tiene otras especies que el borrador: limpia `id`/fechas y usa el `name` del modelo (o `Coach <código> <fecha>`). Con las mismas especies conserva id y nombre. La página selecciona el borrador cuando cambia durante una respuesta y, al guardar, enlaza el borrador al id guardado.
+- `Violation::StatPointsInvalid` (modo Champions): más de 32 SP en un stat o más de 66 en total.
 - Regla de EVs: un miembro cuenta como repartido si tiene EVs **o** SP (`EvsNotAssigned` solo si ambos son cero).
 - Sin key: `Validation` con un mensaje que lleva a Ajustes → Proveedores.
 - Un error de una herramienta se devuelve al modelo como resultado; no tumba la conversación.

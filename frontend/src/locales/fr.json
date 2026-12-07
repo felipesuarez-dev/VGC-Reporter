@@ -1357,6 +1357,7 @@
     "missing_nature": "Slot {{slot}} ({{species}}) : nature manquante.",
     "missing_moves": "Slot {{slot}} ({{species}}) : seulement {{have}} sur {{need}} capacités sélectionnées.",
     "evs_not_assigned": "Slot {{slot}} ({{species}}) : EV non assignés.",
+    "stat_points_invalid": "Slot {{slot}} ({{species}}) : SP invalides ({{total}}) ; 32 max. par stat et 66 au total.",
     "item_not_allowed": "Slot {{slot}} ({{species}}) : objet \"{{item}}\" n'est pas légal dans cette régulation.",
     "move_not_allowed": "Slot {{slot}} ({{species}}) : capacité \"{{mv}}\" n'est pas légale dans cette régulation."
   },

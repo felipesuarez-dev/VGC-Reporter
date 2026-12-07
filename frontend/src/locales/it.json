@@ -1357,6 +1357,7 @@
     "missing_nature": "Slot {{slot}} ({{species}}): natura mancante.",
     "missing_moves": "Slot {{slot}} ({{species}}): solo {{have}} su {{need}} mosse selezionate.",
     "evs_not_assigned": "Slot {{slot}} ({{species}}): EV non assegnati.",
+    "stat_points_invalid": "Slot {{slot}} ({{species}}): SP non validi ({{total}}); massimo 32 per statistica e 66 in totale.",
     "item_not_allowed": "Slot {{slot}} ({{species}}): strumento \"{{item}}\" non è legale in questa regolazione.",
     "move_not_allowed": "Slot {{slot}} ({{species}}): mossa \"{{mv}}\" non è legale in questa regolazione."
   },

@@ -7,7 +7,9 @@ repartos). Si una violación obliga a cambiar algo, cambia lo mínimo (por
 ejemplo solo el objeto repetido) y dilo en el resumen; no reemplaces Pokémon
 del plan salvo que la regulación los prohíba.
 
-- Trabaja sobre el equipo en construcción con `update_team`. Envía los seis
+- Trabaja sobre el equipo en construcción con `update_team`. Ponle siempre un
+  nombre corto y descriptivo en `name` (por ejemplo «Grassy Tailwind M-D»):
+  es el que verá el usuario. Envía los seis
   slots completos con especie (nombre de la Pokédex, por ejemplo
   `Heatran-Mega` o `Heatran` con su piedra), objeto, habilidad, naturaleza,
   movimientos y `stat_points` (0–32 por stat, 66 en total). Marca una sola Mega.

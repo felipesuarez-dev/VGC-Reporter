@@ -119,6 +119,19 @@ function topOf(args: Args): number {
   return Math.min(24, Math.max(3, n));
 }
 
+function sameSpecies(a: TeamMember[], b: TeamMember[]): boolean {
+  const key = (members: TeamMember[]) =>
+    members.map((member) => member.species.toLowerCase()).filter(Boolean).sort().join("|");
+  return key(a) !== "" && key(a) === key(b);
+}
+
+/** Fallback name when the model sends none: "Coach M-D 06/12". */
+function coachTeamName(format: string): string {
+  const code = format.replace(/^regulation-/, "").toUpperCase();
+  const date = new Date().toLocaleDateString(undefined, { day: "2-digit", month: "2-digit" });
+  return `Coach ${code} ${date}`;
+}
+
 async function updateTeam(args: Args, deps: CoachToolDeps) {
   const raw = (args.team && typeof args.team === "object" ? args.team : args) as Args;
   const current = deps.draft.get();
@@ -141,12 +154,19 @@ async function updateTeam(args: Args, deps: CoachToolDeps) {
       ? raw.format
       : await deps.activeFormat()
   ) as Team["format"];
+  // A team with other species is a new team: keeping the loaded team's id and
+  // name showed it as "Copia de …" and saving overwrote that saved team.
+  const sameTeam = sameSpecies(current.members, members);
+  const given = typeof raw.name === "string" ? raw.name.trim() : "";
   const next: Team = {
     ...current,
-    name: typeof raw.name === "string" && raw.name.trim() ? raw.name.trim() : current.name,
+    id: sameTeam ? current.id : null,
+    name: given || (sameTeam && current.name ? current.name : coachTeamName(format)),
     format,
     build_mode: "champions",
     members,
+    created_at: sameTeam ? current.created_at : null,
+    updated_at: sameTeam ? current.updated_at : null,
   };
   deps.draft.set(next);
   const violations = await deps.validateTeam(next).catch(() => []);
