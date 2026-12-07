@@ -104,3 +104,9 @@ Idioma, tema, tamaño de fuente, zona horaria global, país local, widgets, tabl
 - Cobertura: `TeamCoveragePanel` guarda `focusType`/`focusSpecies` en estado local; atenúa lo que no está en la fila/columna y marca la celda de cruce.
 - Mis equipos: `markdownPreview(team.notes)` en la tarjeta.
 - Coach: el globo de respuesta ocupa todo el ancho (`flex-1`, `w-full`, scroll horizontal para tablas); los del usuario siguen compactos.
+
+## Constructor y Coach (0.9.6)
+
+- Constructor: botón **Analizar con el Coach** en la cabecera; usa `coachHandoffStore` (como el Laboratorio) con `team_builder.coach_prompt` y navega a `/coach`, que ya selecciona el equipo en construcción.
+- Pestaña Plan de partida: `team_builder.game_plan_title` = «Estrategia» y `team_analysis.plan_title` = «Selección sugerida (4 + 2)», para no repetir el título de la pestaña.
+- Coach: globo del Coach con punta arriba a la izquierda (hacia el avatar) y esquina recta; el del usuario, abajo a la derecha.

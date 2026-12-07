@@ -1,6 +1,6 @@
 # Release
 
-> **Release actual:** `0.9.5.20261206-beta`.
+> **Release actual:** `0.9.6.20261207-beta`.
 
 ## Versionado
 

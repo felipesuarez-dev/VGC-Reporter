@@ -167,3 +167,8 @@
 - `team/GamePlanNotes.tsx`: plan de partida del constructor (`team.notes`) con Vista/Editar. Reemplaza la pestaña Notas.
 - `team/TeamAnalysis.tsx` → `TeamCoveragePanel`: tocar un tipo o un Pokémon resalta su fila o columna y atenúa el resto.
 - `lib/markdownPreview.ts`: resumen de una línea sin sintaxis Markdown (tarjetas de Mis equipos).
+
+## Componentes 0.9.6
+
+- `lib/coach/gamePlan.ts`: `parseGamePlan`, `renderGamePlan` (Markdown con tablas GFM), `nameLocalizer`, `wrongLanguage`. Lo usa `update_team` en `lib/coach/tools.ts`; los encabezados llegan por `CoachToolDeps.text` (i18n `coach.game_plan.*`).
+- Globos del Coach (`MessageBubble` en `pages/Coach.tsx`): envoltorio `.chat-bubble` + `.chat-bubble-coach` / `.chat-bubble-user` (`styles.css`). La punta vive en el envoltorio porque el globo del Coach tiene `overflow-x-auto` y la recortaría.

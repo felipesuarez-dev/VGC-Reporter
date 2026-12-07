@@ -16,10 +16,40 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.9.6",
+    date: "2026-12-07",
+    tag: "v0.9.6.20261207-beta",
+    current: true,
+    summary:
+      "El plan de partida del Coach llega en el idioma de la app, en Markdown con tablas; el Coach conoce las validaciones del constructor, analiza equipos del constructor y el chat tiene globos con punta.",
+    sections: [
+      {
+        kind: "added",
+        items: [
+          "Constructor: botón «Analizar con el Coach». Lleva el equipo en construcción al Coach con una petición de análisis lista para revisar y enviar.",
+          "Coach: los globos de la conversación tienen punta; la del Coach apunta a su avatar (arriba a la izquierda) y la tuya abajo a la derecha.",
+        ],
+      },
+      {
+        kind: "changed",
+        items: [
+          "Coach: el plan de partida se arma por secciones (resumen, rol de cada Pokémon, leads, matchups y recordatorios) y la app lo escribe en Markdown con títulos en tu idioma y la tabla del equipo con los nombres oficiales.",
+          "Coach: conoce cada validación del constructor (las de la pestaña Legalidad) y cómo corregirla; ya no afirma reglas que la app no revisa.",
+          "Constructor: dentro de la pestaña Plan de partida, el texto se llama «Estrategia» y la elección automática «Selección sugerida (4 + 2)», para no repetir el mismo título.",
+        ],
+      },
+      {
+        kind: "fixed",
+        items: [
+          "Coach: el plan de partida se guardaba en inglés y sin formato aunque la app estuviera en español. Ahora un plan en otro idioma se rechaza y el Coach lo rehace; los nombres en inglés de movimientos, habilidades y objetos se cambian por los oficiales.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.9.5",
     date: "2026-12-06",
     tag: "v0.9.5.20261206-beta",
-    current: true,
     summary:
       "El Coach justifica con datos, responde en el idioma de la app con los nombres oficiales y deja el equipo y su plan en el constructor; Plan de partida en Markdown y Cobertura con resaltado.",
     sections: [

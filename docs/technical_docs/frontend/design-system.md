@@ -186,3 +186,9 @@ Preview: `C:\Users\felip\.opencode\plan\vgc-settings-dividers-preview.html`.
 - **Badges de estado**: píldora pequeña en mayúsculas (`Gratis` en verde de éxito, `Conectado`).
 - **Flotantes en reposo**: `useIdleFade` (60 % tras ~2,5 s sin tocar); nunca `:hover`/`:focus-within` en táctil.
 - **Safe-area**: lo arrastrable se acota con `clampToSafeViewport`.
+
+## Globos de conversación (0.9.6)
+
+- Coach: globo a todo el ancho, esquina superior izquierda recta y punta arriba a la izquierda hacia el avatar (`.chat-bubble-coach`: borde con `::before`, relleno con `::after`, `clip-path`).
+- Usuario: globo compacto, esquina inferior derecha recta y punta abajo a la derecha (`.chat-bubble-user`), del color `--accent-soft`.
+- La punta va en el envoltorio, no en el globo: el globo del Coach desplaza tablas en horizontal y la recortaría.

@@ -1,6 +1,6 @@
 # Documentación VGC-Reporter
 
-Versión **0.9.5.20261206-beta**.
+Versión **0.9.6.20261207-beta**.
 
 Aplicación nativa (Tauri 2 + Rust + React) para estadísticas de Pokémon VGC Champions (regulación activa) y construcción de equipos. Disponible en **desktop** (Windows) y **Android** (APK, API 24+).
 

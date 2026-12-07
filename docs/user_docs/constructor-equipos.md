@@ -6,6 +6,7 @@ Pantalla para armar equipos VGC Champions con validación contra la regulación 
 
 - **Nombre del equipo**.
 - **Guardar**.
+- **Analizar con el Coach**: abre el Coach con una petición de análisis del equipo en construcción (legalidad, roles, amenazas del meta, velocidad y daño). Revisa el mensaje y envíalo; el Coach no cambia el equipo hasta que se lo pidas.
 - **Importar Showdown** y **Copiar Showdown**. El formato Showdown se importa y se exporta desde aquí; no hay una pestaña Paste separada.
 - **Nuevo equipo** para empezar de cero. Un equipo nuevo abre siempre en **Champions**.
 - **Regulación**: el combo se alimenta del catálogo en vivo y muestra el código y la temporada activa. Un equipo nuevo y vacío sigue automáticamente la regulación activa; al elegir una regulación a mano o cargar/importar un equipo, la selección se respeta.
@@ -34,13 +35,15 @@ Detecta roles cubiertos y ausentes, debilidades compartidas y huecos ofensivos p
 
 ### Plan de partida
 
-Arriba está el **plan escrito** del equipo: leads, rol de cada Pokémon, matchups clave y recordatorios. Acepta Markdown (títulos, listas, negritas, tablas).
+La pestaña tiene dos bloques.
+
+**Estrategia**: el plan escrito del equipo. Acepta Markdown (títulos, listas, negritas, tablas).
 
 - **Vista** lo muestra formateado; **Editar** muestra el texto para cambiarlo. Si el equipo no tiene plan, abre directo en Editar.
-- Cuando el Coach construye un equipo en modo Ejecutar, deja aquí su plan de partida.
+- Cuando el Coach construye un equipo en modo Ejecutar, deja aquí su plan: resumen, tabla del equipo (objeto, habilidad, naturaleza, movimientos y SP), rol de cada Pokémon, tabla de leads (cuándo y por qué), tabla de matchups clave y recordatorios. Va en el idioma de la app y con los nombres oficiales.
 - Es el mismo texto que antes estaba en **Notas** (esa pestaña ya no existe): las notas de tus equipos guardados aparecen aquí.
 
-Debajo, el plan automático elige cuatro Pokémon para llevar y dos leads.
+**Selección sugerida (4 + 2)**: la elección automática de cuatro Pokémon para llevar y dos leads.
 
 - Prioriza daño, daño recibido y ventaja de velocidad.
 - Solo una Mega puede megaevolucionar. Una Mega se reconoce por la piedra real de la especie (datos de Showdown): Eviolite o Meganium no cuentan.
@@ -65,7 +68,7 @@ Compara tus seis contra el top 20 del meta.
 
 ### Legalidad
 
-Valida especie, objeto, movimiento, habilidad, duplicados y SP contra la regulación seleccionada. Si hay violaciones, no se puede guardar hasta corregirlas.
+Valida especie, objeto, movimiento, habilidad, duplicados y SP contra la regulación seleccionada. Si hay violaciones, no se puede guardar hasta corregirlas. El Coach usa exactamente estas mismas reglas cuando valida o construye un equipo.
 
 ## Importar Showdown
 

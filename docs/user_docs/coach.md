@@ -120,7 +120,10 @@ Daño, matchup, amenazas y counters usan el mismo motor que el Laboratorio y los
 - **Respuesta cortada**: el modelo llegó a su límite de tokens; escribe «continúa».
 - **Idioma**: el Coach responde en el idioma de la app y usa los nombres oficiales de movimientos, habilidades, objetos, naturalezas y tipos (salen de las tablas de la app, no los traduce el modelo). No hace falta pedírselo.
 - **Justificación**: cada Pokémon, objeto y reparto de SP viene con su porqué y los datos que lo respaldan (uso, Top 8, cálculos de daño o velocidad).
-- **Plan de partida**: en Ejecutar, el Coach escribe el plan (leads, roles, matchups) y queda en el constructor, pestaña **Plan de partida**.
+- **Plan de partida**: en Ejecutar, el Coach escribe el plan (resumen, roles, leads, matchups y recordatorios) y la app lo guarda en el constructor, pestaña **Plan de partida → Estrategia**, en Markdown con la tabla del equipo y tablas de leads y matchups. Siempre va en el idioma de la app: si el modelo lo escribe en otro idioma, la app lo rechaza y el Coach lo rehace. Los nombres en inglés de movimientos, habilidades y objetos se cambian por los oficiales.
+- **Validaciones**: el Coach conoce cada regla de la pestaña **Legalidad** del constructor (especie y objeto legales, cláusulas de especie y objeto, 4 movimientos, objeto, habilidad y naturaleza, SP hasta 32 por stat y 66 en total) y cómo corregirla. Solo marca como ilegal lo que la app marca.
+- **Analizar un equipo del constructor**: en el constructor, **Analizar con el Coach** abre esta pantalla con la petición escrita; revísala y envíala.
+- **Globos**: los mensajes son globos con punta; la del Coach apunta a su avatar.
 - **Dónde queda el equipo**: lo que construye en Ejecutar aparece en **Equipo en construcción** con el nombre que le puso la IA. Es un equipo nuevo: no reemplaza al que tenías cargado. Usa **Guardar equipo** para conservarlo; después, los cambios del Coach actualizan ese mismo equipo.
 - **Equipo distinto al plan**: en Ejecutar el Coach construye el plan tal cual y, si algo es ilegal (por ejemplo un objeto repetido), cambia lo mínimo y lo explica. Valida siempre contra la regulación en vigor, aunque el Dashboard tenga fijado un set anterior.
 - **Muchas herramientas**: cada respuesta tiene un presupuesto de herramientas; si se agota, el Coach responde con lo que obtuvo e indica qué faltó.
