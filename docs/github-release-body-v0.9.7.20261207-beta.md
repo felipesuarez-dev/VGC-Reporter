@@ -20,9 +20,9 @@
 
 ### SHA-256
 
-- MSI en-US: `(se completa tras el build)`
-- MSI es-ES: `(se completa tras el build)`
-- APK arm64: `(se completa tras el build)`
+- MSI en-US: `3ba0987cc5aa9762d5f87db32e459077504f8fa9d6356a85b0e1d978bbb15c78`
+- MSI es-ES: `00344976cd17c6a2140996760636382bbeff8685f989f89c23e483d3cf53af9c`
+- APK arm64: `946fe88356c4d03735a380a474943fb7369507f0196db7e1e61275f5ed57cbe9`
 
 > Actualiza **los dos dispositivos** a la 0.9.7: una app anterior no encuentra el código.
 >
