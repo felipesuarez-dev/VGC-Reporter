@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import {
   ClipboardCopy,
   ClipboardPaste,
+  MessageSquareText,
   Save,
   X,
 } from "lucide-react";
@@ -21,6 +22,7 @@ import {
 } from "../lib/regulations";
 import { useRegulationCatalog } from "../hooks/useRegulationCatalog";
 import { useTeamBuilder } from "../stores/teamBuilderStore";
+import { useCoachHandoffStore } from "../stores/coachHandoffStore";
 import { TeamMemberForm } from "../components/team/TeamMemberForm";
 import { ImportCompletionModal } from "../components/team/ImportCompletionModal";
 import { ValidationModal } from "../components/team/ValidationModal";
@@ -80,6 +82,16 @@ export function TeamBuilder() {
         : fallbackFormatLabel(t, team.format);
     return [...options, { value: team.format, label }];
   }, [regulationOptions, team.format, activeRegulation, t]);
+
+  const setHandoff = useCoachHandoffStore((s) => s.setHandoff);
+  // The Coach reads the team in construction (its default selection), so the
+  // handoff only writes the request; the user reviews it before sending.
+  const analyzeWithCoach = () => {
+    const format = formatOptions.find((option) => option.value === team.format)?.label ?? team.format;
+    const prompt = t("team_builder.coach_prompt", { name: team.name.trim() || t("coach.team_draft"), format });
+    setHandoff({ prompt, team, rival: null, createdAt: Date.now() });
+    navigate("/coach");
+  };
 
   const switchMode = (mode: BuildMode) => {
     if (mode === team.build_mode) return;
@@ -274,6 +286,14 @@ export function TeamBuilder() {
           <button className="btn-ghost" onClick={handleCopyShowdown}>
             <ClipboardCopy size={14} className="mr-1" />
             {t("team_builder.copy_showdown")}
+          </button>
+          <button
+            className="btn-ghost"
+            onClick={analyzeWithCoach}
+            disabled={!team.members.some((member) => member.species.trim())}
+          >
+            <MessageSquareText size={14} className="mr-1" />
+            {t("team_builder.analyze_coach")}
           </button>
           <button className="btn-primary" onClick={save} disabled={!team.name.trim()}>
             <Save size={14} className="mr-1" />

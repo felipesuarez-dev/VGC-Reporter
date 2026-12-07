@@ -964,6 +964,40 @@ html.is-scrolling *,
 }
 
 /* Coach Markdown: the model writes Markdown, so render it as prose with app tokens. */
+/* Speech-bubble tails: the Coach's points up-left at its avatar, the user's
+   down-right. The bubble's corner on that side is square. */
+.chat-bubble { position: relative; }
+.chat-bubble::before,
+.chat-bubble::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.chat-bubble-coach::before {
+  left: -9px;
+  top: 0;
+  width: 10px;
+  height: 12px;
+  background: var(--border);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.chat-bubble-coach::after {
+  left: -7px;
+  top: 1px;
+  width: 8px;
+  height: 9.5px;
+  background: var(--bg-elev);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.chat-bubble-user::after {
+  right: -8px;
+  bottom: 0;
+  width: 8px;
+  height: 12px;
+  background: var(--accent-soft);
+  clip-path: polygon(0 0, 0 100%, 100% 100%);
+}
+
 .coach-markdown {
   color: var(--text);
   font-size: 0.875rem;

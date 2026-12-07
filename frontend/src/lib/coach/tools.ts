@@ -13,6 +13,15 @@ import { buildMegaStoneIndex } from "../competitive/mega";
 import { selectPlan } from "../competitive/plan";
 import { finalStat } from "../competitive/stats";
 import { resolveSpecies } from "../speciesLookup";
+import {
+  localizePlan,
+  nameLocalizer,
+  parseGamePlan,
+  planProse,
+  renderGamePlan,
+  wrongLanguage,
+  type GamePlanKey,
+} from "./gamePlan";
 import { buildThreatTeam, counterReports, estimatedMember, threatReports } from "../competitive/threats";
 import {
   canonicalSpeciesId,
@@ -39,7 +48,17 @@ export interface CoachToolDeps {
   language?: () => string;
   /** Localized nature/type label from the app's own i18n tables. */
   label?: (kind: "nature" | "type", value: string) => string;
+  /** Game plan headings in the app language. */
+  text?: (key: GamePlanKey) => string;
 }
+
+const LANGUAGE_NAMES: Record<string, string> = {
+  es: "Spanish",
+  pt: "Portuguese",
+  it: "Italian",
+  fr: "French",
+  en: "English",
+};
 
 type Lang = "en" | "es" | "fr" | "it" | "pt";
 const LANGS: readonly Lang[] = ["en", "es", "fr", "it", "pt"];
@@ -180,6 +199,44 @@ function coachTeamName(format: string): string {
   return `Coach ${code} ${date}`;
 }
 
+/**
+ * The builder's "Plan de partida": the app writes the Markdown (headings, team
+ * table, sections) from the model's `game_plan`, swaps English names for the
+ * official ones and refuses prose in another language. 0.9.5 stored the
+ * model's English paragraph as it came.
+ */
+async function gamePlanNotes(
+  raw: Args,
+  name: string,
+  sheet: Awaited<ReturnType<typeof teamSheet>>,
+  deps: CoachToolDeps,
+  previous: string | null,
+): Promise<{ notes: string | null; issue?: string }> {
+  const plan = parseGamePlan(raw.game_plan);
+  const free = typeof raw.notes === "string" ? raw.notes.trim() : "";
+  const render = (body: Parameters<typeof renderGamePlan>[0]["plan"], notes = "") =>
+    renderGamePlan({ name, members: sheet.members, plan: body, notes, text: deps.text });
+  const language = LANGUAGE_NAMES[sheet.language] ?? sheet.language;
+  if (!plan && !free) {
+    if (previous) return { notes: previous };
+    return {
+      notes: render(null),
+      issue: `game_plan is missing. Call update_team again with the same members and a game_plan (summary, roles, leads, matchups, tips) written in ${language}.`,
+    };
+  }
+  const natures = sheet.members.flatMap((member) =>
+    member.english.nature && member.nature ? [[member.english.nature, member.nature] as [string, string]] : [],
+  );
+  const localize = nameLocalizer(await deps.translations(), sheet.language, natures);
+  if (wrongLanguage(localize(planProse(plan, free)), sheet.language)) {
+    return {
+      notes: render(null),
+      issue: `The game plan is not written in ${language}, the app language, so it was not saved. Rewrite every text of game_plan in ${language} and call update_team again with the same members.`,
+    };
+  }
+  return { notes: render(plan && localizePlan(plan, localize), localize(free)) };
+}
+
 async function updateTeam(args: Args, deps: CoachToolDeps) {
   const raw = (args.team && typeof args.team === "object" ? args.team : args) as Args;
   const current = deps.draft.get();
@@ -206,17 +263,14 @@ async function updateTeam(args: Args, deps: CoachToolDeps) {
   // name showed it as "Copia de …" and saving overwrote that saved team.
   const sameTeam = sameSpecies(current.members, members);
   const given = typeof raw.name === "string" ? raw.name.trim() : "";
+  const name = given || (sameTeam && current.name ? current.name : coachTeamName(format));
+  const sheet = await teamSheet(members, deps);
+  const { notes, issue } = await gamePlanNotes(raw, name, sheet, deps, sameTeam ? current.notes : null);
   const next: Team = {
     ...current,
     id: sameTeam ? current.id : null,
-    name: given || (sameTeam && current.name ? current.name : coachTeamName(format)),
-    // The game plan in Markdown, shown in the builder's "Plan de partida".
-    notes:
-      typeof raw.notes === "string" && raw.notes.trim()
-        ? raw.notes.trim()
-        : sameTeam
-          ? current.notes
-          : null,
+    name,
+    notes,
     format,
     build_mode: "champions",
     members,
@@ -235,7 +289,8 @@ async function updateTeam(args: Args, deps: CoachToolDeps) {
     name: next.name,
     members: members.filter((member) => member.species).length,
     violations,
-    sheet: await teamSheet(members, deps),
+    sheet,
+    ...(issue && { game_plan_issue: issue }),
     ...(repeated && {
       note: "Same violations as the previous call. Do not resend the same team: change what the violations point at, or stop and explain to the user what is blocking.",
     }),

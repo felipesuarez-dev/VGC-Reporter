@@ -150,6 +150,50 @@ describe("runCoachTool", () => {
     expect(d.draft.get().notes).toContain("## Leads");
   });
 
+  it("update_team writes the game plan as Markdown with official names in the app language", async () => {
+    const d = deps();
+    d.language = () => "es";
+    d.text = (key) => ({ heading: "Plan de partida", leads: "Leads", col_lead: "Lead", col_when: "Cuándo", col_why: "Por qué" })[key as string] ?? key;
+    d.translations = async () => ({
+      moves: { tailwind: { en: "Tailwind", es: "Viento Afín", fr: "", it: "", pt: "" } },
+      abilities: {},
+      items: {},
+    });
+    const result = (await call(
+      "update_team",
+      {
+        team: {
+          name: "Grassy",
+          members: [{ species: "Whimsicott", moves: ["Tailwind"] }],
+          game_plan: { leads: [{ lead: ["Rillaboom", "Whimsicott"], when: "Por defecto", why: "Tailwind en el turno 1 para que los demás ataquen primero" }] },
+        },
+      },
+      d,
+    )) as { game_plan_issue?: string };
+    expect(result.game_plan_issue).toBeUndefined();
+    const notes = d.draft.get().notes ?? "";
+    expect(notes).toContain("## Plan de partida: Grassy");
+    expect(notes).toContain("| **Whimsicott** |");
+    expect(notes).toContain("Viento Afín en el turno 1");
+  });
+
+  it("update_team refuses a game plan written in English when the app is in Spanish", async () => {
+    const d = deps();
+    d.language = () => "es";
+    const result = (await call(
+      "update_team",
+      {
+        team: {
+          members: [{ species: "Rillaboom" }],
+          notes: "Lead Rillaboom with Whimsicott and set Tailwind on turn one, then attack with the rest of the team before the opponent.",
+        },
+      },
+      d,
+    )) as { game_plan_issue?: string };
+    expect(result.game_plan_issue).toMatch(/Spanish/);
+    expect(d.draft.get().notes).not.toContain("Tailwind on turn one");
+  });
+
   it("update_team mirrors stat points into EVs so they count as assigned", async () => {
     const d = deps();
     await call(

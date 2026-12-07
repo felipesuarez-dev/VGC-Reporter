@@ -492,11 +492,13 @@
     "sp_over": "{{count}} en trop",
     "active_now": "Active maintenant : {{regulation}}",
     "nature_neutral": "Nature neutre : aucun stat modifié",
-    "game_plan_title": "Plan de jeu",
+    "game_plan_title": "Stratégie",
     "game_plan_hint": "Comment piloter l'équipe : leads, rôles, matchups et rappels. Markdown accepté ; le Coach le remplit en construisant.",
     "game_plan_preview": "Aperçu",
     "game_plan_edit": "Modifier",
-    "game_plan_empty": "Pas encore de plan. Demandez-le au Coach ou écrivez-le dans Modifier."
+    "game_plan_empty": "Pas encore de plan. Demandez-le au Coach ou écrivez-le dans Modifier.",
+    "analyze_coach": "Analyser avec le Coach",
+    "coach_prompt": "Analyse mon équipe du constructeur « {{name}} » ({{format}}) : légalité selon les vérifications du constructeur, rôles et lacunes, menaces du méta de la régulation en vigueur, vitesse et dégâts des pièces clés. Appuie-toi sur des données et propose des améliorations concrètes (objet, capacité, répartition des SP ou Pokémon) avec leur coût. Ne modifie pas l'équipe tant que je ne te le demande pas."
   },
   "my_teams": {
     "title": "Mes équipes",
@@ -759,7 +761,7 @@
     "speed_hint": "Le plus rapide du top 20 : {{fastest}}.",
     "speed_now": "Actuel",
     "speed_max": "Max",
-    "plan_title": "Plan de jeu",
+    "plan_title": "Sélection suggérée (4 + 2)",
     "plan_hint": "Quatre à emmener et deux leads suggérés selon l'usage et les rôles.",
     "lead": "Lead",
     "reserves": "Réserves : {{species}}",
@@ -901,7 +903,27 @@
     "leave_title": "Le Coach travaille encore",
     "leave_body": "Partir maintenant arrête la réponse en cours. Ce qui a déjà été appliqué à l'équipe en construction est conservé.",
     "leave_confirm": "Arrêter et partir",
-    "save_failed": "Impossible d'enregistrer l'équipe : {{reason}}. Demande au Coach en mode Exécuter de corriger."
+    "save_failed": "Impossible d'enregistrer l'équipe : {{reason}}. Demande au Coach en mode Exécuter de corriger.",
+    "game_plan": {
+      "heading": "Plan de jeu",
+      "summary": "Résumé",
+      "team": "Équipe",
+      "roles": "Rôle de chaque Pokémon",
+      "leads": "Leads",
+      "matchups": "Matchups clés",
+      "tips": "Rappels",
+      "col_pokemon": "Pokémon",
+      "col_item": "Objet",
+      "col_ability": "Talent",
+      "col_nature": "Nature",
+      "col_moves": "Capacités",
+      "col_sp": "SP (PV/Atq/Déf/AtqS/DéfS/Vit)",
+      "col_lead": "Lead",
+      "col_when": "Quand",
+      "col_why": "Pourquoi",
+      "col_threat": "Menace",
+      "col_answer": "Comment la jouer"
+    }
   },
   "docs": {
     "title": "Docs",

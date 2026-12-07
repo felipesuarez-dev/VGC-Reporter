@@ -487,11 +487,13 @@
     "sp_over": "{{count}} over",
     "active_now": "Active now: {{regulation}}",
     "nature_neutral": "Neutral nature: no stat changes",
-    "game_plan_title": "Game plan",
+    "game_plan_title": "Strategy",
     "game_plan_hint": "How to pilot the team: leads, roles, matchups and reminders. Markdown supported; the Coach fills it when it builds.",
     "game_plan_preview": "Preview",
     "game_plan_edit": "Edit",
-    "game_plan_empty": "No plan yet. Ask the Coach or write it in Edit."
+    "game_plan_empty": "No plan yet. Ask the Coach or write it in Edit.",
+    "analyze_coach": "Analyze with the Coach",
+    "coach_prompt": "Analyze my builder team \"{{name}}\" ({{format}}): legality under the builder's checks, roles and gaps, threats from the meta of the regulation in force, and the speed and damage of the key pieces. Back it with data and suggest concrete improvements (item, move, SP spread or Pokémon) with their cost. Do not change the team until I ask."
   },
   "my_teams": {
     "title": "My Teams",
@@ -754,7 +756,7 @@
     "speed_hint": "Fastest of the top 20: {{fastest}}.",
     "speed_now": "Now",
     "speed_max": "Max",
-    "plan_title": "Game plan",
+    "plan_title": "Suggested bring (4 + 2)",
     "plan_hint": "Suggested four to bring and two leads from usage and roles.",
     "lead": "Lead",
     "reserves": "Reserves: {{species}}",
@@ -896,7 +898,27 @@
     "leave_title": "The Coach is still working",
     "leave_body": "Leaving now stops the current answer. Whatever it already applied to the team in progress stays.",
     "leave_confirm": "Stop and leave",
-    "save_failed": "The team could not be saved: {{reason}}. Ask the Coach in Execute mode to fix it."
+    "save_failed": "The team could not be saved: {{reason}}. Ask the Coach in Execute mode to fix it.",
+    "game_plan": {
+      "heading": "Game plan",
+      "summary": "Summary",
+      "team": "Team",
+      "roles": "Role of each Pokémon",
+      "leads": "Leads",
+      "matchups": "Key matchups",
+      "tips": "Reminders",
+      "col_pokemon": "Pokémon",
+      "col_item": "Item",
+      "col_ability": "Ability",
+      "col_nature": "Nature",
+      "col_moves": "Moves",
+      "col_sp": "SP (HP/Atk/Def/SpA/SpD/Spe)",
+      "col_lead": "Lead",
+      "col_when": "When",
+      "col_why": "Why",
+      "col_threat": "Threat",
+      "col_answer": "How to play it"
+    }
   },
   "docs": {
     "title": "Docs",

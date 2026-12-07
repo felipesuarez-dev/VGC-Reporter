@@ -492,11 +492,13 @@
     "sp_over": "{{count}} in eccesso",
     "active_now": "Attiva ora: {{regulation}}",
     "nature_neutral": "Natura neutra: nessuna statistica cambia",
-    "game_plan_title": "Piano di gioco",
+    "game_plan_title": "Strategia",
     "game_plan_hint": "Come pilotare la squadra: lead, ruoli, matchup e promemoria. Supporta Markdown; il Coach lo compila quando costruisce.",
     "game_plan_preview": "Anteprima",
     "game_plan_edit": "Modifica",
-    "game_plan_empty": "Nessun piano ancora. Chiedilo al Coach o scrivilo in Modifica."
+    "game_plan_empty": "Nessun piano ancora. Chiedilo al Coach o scrivilo in Modifica.",
+    "analyze_coach": "Analizza con il Coach",
+    "coach_prompt": "Analizza la mia squadra del costruttore «{{name}}» ({{format}}): legalità secondo i controlli del costruttore, ruoli e lacune, minacce del meta della regolamentazione in vigore, velocità e danni dei pezzi chiave. Giustifica con i dati e proponi miglioramenti concreti (strumento, mossa, distribuzione degli SP o Pokémon) con il loro costo. Non modificare la squadra finché non te lo chiedo."
   },
   "my_teams": {
     "title": "I Miei Team",
@@ -759,7 +761,7 @@
     "speed_hint": "Il più veloce del top 20: {{fastest}}.",
     "speed_now": "Ora",
     "speed_max": "Max",
-    "plan_title": "Piano di gioco",
+    "plan_title": "Selezione suggerita (4 + 2)",
     "plan_hint": "Quattro da portare e due lead suggeriti da uso e ruoli.",
     "lead": "Lead",
     "reserves": "Riserve: {{species}}",
@@ -901,7 +903,27 @@
     "leave_title": "Il Coach sta ancora lavorando",
     "leave_body": "Uscendo ora la risposta in corso si interrompe. Quanto già applicato alla squadra in costruzione resta.",
     "leave_confirm": "Interrompi ed esci",
-    "save_failed": "Impossibile salvare la squadra: {{reason}}. Chiedi al Coach in modalità Esegui di correggerla."
+    "save_failed": "Impossibile salvare la squadra: {{reason}}. Chiedi al Coach in modalità Esegui di correggerla.",
+    "game_plan": {
+      "heading": "Piano di gioco",
+      "summary": "Riepilogo",
+      "team": "Squadra",
+      "roles": "Ruolo di ogni Pokémon",
+      "leads": "Lead",
+      "matchups": "Matchup chiave",
+      "tips": "Promemoria",
+      "col_pokemon": "Pokémon",
+      "col_item": "Strumento",
+      "col_ability": "Abilità",
+      "col_nature": "Natura",
+      "col_moves": "Mosse",
+      "col_sp": "SP (PS/Att/Dif/AttSp/DifSp/Vel)",
+      "col_lead": "Lead",
+      "col_when": "Quando",
+      "col_why": "Perché",
+      "col_threat": "Minaccia",
+      "col_answer": "Come giocarla"
+    }
   },
   "docs": {
     "title": "Docs",

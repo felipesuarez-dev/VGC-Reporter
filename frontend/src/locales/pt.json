@@ -492,11 +492,13 @@
     "sp_over": "{{count}} a mais",
     "active_now": "Ativa agora: {{regulation}}",
     "nature_neutral": "Natureza neutra: nenhum atributo muda",
-    "game_plan_title": "Plano de jogo",
+    "game_plan_title": "Estratégia",
     "game_plan_hint": "Como pilotar o time: leads, funções, matchups e lembretes. Aceita Markdown; o Coach preenche ao montar.",
     "game_plan_preview": "Visualizar",
     "game_plan_edit": "Editar",
-    "game_plan_empty": "Ainda sem plano. Peça ao Coach ou escreva em Editar."
+    "game_plan_empty": "Ainda sem plano. Peça ao Coach ou escreva em Editar.",
+    "analyze_coach": "Analisar com o Coach",
+    "coach_prompt": "Analise minha equipe do construtor \"{{name}}\" ({{format}}): legalidade segundo as validações do construtor, funções e lacunas, ameaças do meta da regulação vigente, velocidade e dano das peças-chave. Justifique com dados e proponha melhorias concretas (item, golpe, distribuição de SP ou Pokémon) com o custo de cada uma. Não altere a equipe até eu pedir."
   },
   "my_teams": {
     "title": "Minhas Equipes",
@@ -759,7 +761,7 @@
     "speed_hint": "O mais rápido do top 20: {{fastest}}.",
     "speed_now": "Agora",
     "speed_max": "Máx.",
-    "plan_title": "Plano de jogo",
+    "plan_title": "Seleção sugerida (4 + 2)",
     "plan_hint": "Quatro para levar e dois leads sugeridos por uso e funções.",
     "lead": "Lead",
     "reserves": "Reservas: {{species}}",
@@ -901,7 +903,27 @@
     "leave_title": "O Coach ainda está trabalhando",
     "leave_body": "Sair agora interrompe a resposta em andamento. O que já foi aplicado à equipe em construção permanece.",
     "leave_confirm": "Parar e sair",
-    "save_failed": "Não foi possível salvar a equipe: {{reason}}. Peça ao Coach no modo Executar para corrigir."
+    "save_failed": "Não foi possível salvar a equipe: {{reason}}. Peça ao Coach no modo Executar para corrigir.",
+    "game_plan": {
+      "heading": "Plano de jogo",
+      "summary": "Resumo",
+      "team": "Equipe",
+      "roles": "Função de cada Pokémon",
+      "leads": "Leads",
+      "matchups": "Matchups principais",
+      "tips": "Lembretes",
+      "col_pokemon": "Pokémon",
+      "col_item": "Item",
+      "col_ability": "Habilidade",
+      "col_nature": "Natureza",
+      "col_moves": "Golpes",
+      "col_sp": "SP (PS/Atq/Def/AtqE/DefE/Vel)",
+      "col_lead": "Lead",
+      "col_when": "Quando",
+      "col_why": "Por quê",
+      "col_threat": "Ameaça",
+      "col_answer": "Como jogar"
+    }
   },
   "docs": {
     "title": "Docs",

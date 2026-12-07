@@ -487,11 +487,13 @@
     "sp_over": "{{count}} de más",
     "active_now": "Activa ahora: {{regulation}}",
     "nature_neutral": "Naturaleza neutra: no cambia stats",
-    "game_plan_title": "Plan de partida",
+    "game_plan_title": "Estrategia",
     "game_plan_hint": "Cómo pilotar el equipo: leads, roles, matchups y recordatorios. Acepta Markdown; el Coach lo completa al construir.",
     "game_plan_preview": "Vista",
     "game_plan_edit": "Editar",
-    "game_plan_empty": "Sin plan todavía. Pídeselo al Coach o escríbelo en Editar."
+    "game_plan_empty": "Sin plan todavía. Pídeselo al Coach o escríbelo en Editar.",
+    "analyze_coach": "Analizar con el Coach",
+    "coach_prompt": "Analiza mi equipo del constructor «{{name}}» ({{format}}): legalidad según las validaciones del constructor, roles y huecos, amenazas del meta de la regulación vigente, velocidad y daño de las piezas clave. Justifica con datos y propón mejoras concretas (objeto, movimiento, reparto de SP o Pokémon) con su costo. No cambies el equipo hasta que te lo pida."
   },
   "my_teams": {
     "title": "Mis equipos",
@@ -754,7 +756,7 @@
     "speed_hint": "El más rápido del top 20: {{fastest}}.",
     "speed_now": "Ahora",
     "speed_max": "Máx.",
-    "plan_title": "Plan de partida",
+    "plan_title": "Selección sugerida (4 + 2)",
     "plan_hint": "Cuatro a llevar y dos leads sugeridos por uso y roles.",
     "lead": "Lead",
     "reserves": "Reservas: {{species}}",
@@ -896,7 +898,27 @@
     "leave_title": "El Coach sigue trabajando",
     "leave_body": "Si sales ahora se detiene la respuesta en curso. Lo que ya aplicó al equipo en construcción se mantiene.",
     "leave_confirm": "Detener y salir",
-    "save_failed": "No se pudo guardar el equipo: {{reason}}. Pídele al Coach en modo Ejecutar que lo corrija."
+    "save_failed": "No se pudo guardar el equipo: {{reason}}. Pídele al Coach en modo Ejecutar que lo corrija.",
+    "game_plan": {
+      "heading": "Plan de partida",
+      "summary": "Resumen",
+      "team": "Equipo",
+      "roles": "Rol de cada Pokémon",
+      "leads": "Leads",
+      "matchups": "Matchups clave",
+      "tips": "Recordatorios",
+      "col_pokemon": "Pokémon",
+      "col_item": "Objeto",
+      "col_ability": "Habilidad",
+      "col_nature": "Naturaleza",
+      "col_moves": "Movimientos",
+      "col_sp": "SP (PS/Ata/Def/AtE/DfE/Vel)",
+      "col_lead": "Lead",
+      "col_when": "Cuándo",
+      "col_why": "Por qué",
+      "col_threat": "Amenaza",
+      "col_answer": "Cómo jugarlo"
+    }
   },
   "docs": {
     "title": "Docs",

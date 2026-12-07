@@ -36,6 +36,7 @@ export function useCoachToolBridge() {
       language: () => i18n.language,
       label: (kind, value) =>
         i18n.t(kind === "nature" ? `natures.${value}` : `types.${value}`, { defaultValue: value }),
+      text: (key) => i18n.t(`coach.game_plan.${key}`),
       translations: () =>
         qc
           .fetchQuery({

@@ -965,7 +965,7 @@ fn tools_json(mode: &str) -> Value {
         ),
         tool(
             "validate_team",
-            "Legality errors for a team (empty list = legal). Same member shape as update_team.",
+            "Legality errors for a team (empty list = legal): the same checks as the team builder's Legality tab. Same member shape as update_team.",
             json!({
                 "format": { "type": "string", "description": "Regulation id; defaults to the one in force." },
                 "team": team_schema()
@@ -1028,7 +1028,7 @@ fn tools_json(mode: &str) -> Value {
     if mode == "build" {
         out.push(tool(
             "update_team",
-            "Replace the current team in construction. Build mode only. Send the six members with species, item, ability, nature, moves and stat_points (0-32 each, 66 total).",
+            "Replace the current team in construction. Build mode only. Send the name, the six members with species, item, ability, nature, moves and stat_points (0-32 each, 66 total), and game_plan written in the app language. If the result has game_plan_issue, fix the plan and call again.",
             json!({ "team": team_schema() }),
         ));
     }
@@ -1052,7 +1052,17 @@ fn team_schema() -> Value {
         "type": "object",
         "properties": {
             "name": { "type": "string", "description": "Short team name shown in the app; always set it when building a team." },
-            "notes": { "type": "string", "description": "Game plan in Markdown, in the app language: leads, roles, key matchups and how to play it. Shown in the team builder under Plan de partida." },
+            "game_plan": {
+                "type": "object",
+                "description": "Game plan shown in the team builder (Plan de partida). Every text in the app language; the app writes the Markdown, its headings and the team table.",
+                "properties": {
+                    "summary": { "type": "string", "description": "Two or three sentences: the win condition and how the team plays." },
+                    "roles": { "type": "array", "items": { "type": "object", "properties": { "species": { "type": "string" }, "role": { "type": "string" } }, "required": ["species", "role"] } },
+                    "leads": { "type": "array", "items": { "type": "object", "properties": { "lead": { "type": "array", "items": { "type": "string" }, "maxItems": 2 }, "when": { "type": "string" }, "why": { "type": "string" } }, "required": ["lead", "when", "why"] } },
+                    "matchups": { "type": "array", "items": { "type": "object", "properties": { "threat": { "type": "string" }, "answer": { "type": "string" } }, "required": ["threat", "answer"] } },
+                    "tips": { "type": "array", "items": { "type": "string" } }
+                }
+            },
             "members": {
                 "type": "array",
                 "maxItems": 6,
@@ -1415,5 +1425,108 @@ mod tool_args_tests {
         raw["nature"] = json!("Firme");
         let team = team_from_tool_args(&raw, Format::md()).unwrap();
         assert!(team.members[0].nature.is_none());
+    }
+}
+
+#[cfg(test)]
+mod validation_prompt_tests {
+    use super::SYSTEM_PROMPT;
+    use crate::services::regulations::Violation;
+
+    /// Exhaustive on purpose: a new violation does not compile here until it
+    /// has a name, and the test fails until the prompt explains it. In 0.9.5
+    /// the Coach did not know which checks the builder runs.
+    fn kind(violation: &Violation) -> &'static str {
+        match violation {
+            Violation::TeamIncomplete { .. } => "team_incomplete",
+            Violation::SpeciesNotAllowed { .. } => "species_not_allowed",
+            Violation::ItemBanned { .. } => "item_banned",
+            Violation::MoveBanned { .. } => "move_banned",
+            Violation::TooManyRestricted { .. } => "too_many_restricted",
+            Violation::RestrictedNotInSeason { .. } => "restricted_not_in_season",
+            Violation::DuplicateSpecies { .. } => "duplicate_species",
+            Violation::DuplicateItem { .. } => "duplicate_item",
+            Violation::MissingItem { .. } => "missing_item",
+            Violation::MissingAbility { .. } => "missing_ability",
+            Violation::MissingNature { .. } => "missing_nature",
+            Violation::MissingMoves { .. } => "missing_moves",
+            Violation::EvsNotAssigned { .. } => "evs_not_assigned",
+            Violation::StatPointsInvalid { .. } => "stat_points_invalid",
+            Violation::ItemNotAllowed { .. } => "item_not_allowed",
+            Violation::MoveNotAllowed { .. } => "move_not_allowed",
+        }
+    }
+
+    #[test]
+    fn the_prompt_explains_every_builder_violation() {
+        let s = || String::new();
+        let all = [
+            Violation::TeamIncomplete { filled: 0 },
+            Violation::SpeciesNotAllowed { species: s() },
+            Violation::ItemBanned {
+                species: s(),
+                item: s(),
+            },
+            Violation::MoveBanned {
+                species: s(),
+                mv: s(),
+            },
+            Violation::TooManyRestricted {
+                allowed: 0,
+                found: 0,
+            },
+            Violation::RestrictedNotInSeason {
+                species: s(),
+                season: s(),
+            },
+            Violation::DuplicateSpecies { species: s() },
+            Violation::DuplicateItem { item: s() },
+            Violation::MissingItem {
+                slot: 0,
+                species: s(),
+            },
+            Violation::MissingAbility {
+                slot: 0,
+                species: s(),
+            },
+            Violation::MissingNature {
+                slot: 0,
+                species: s(),
+            },
+            Violation::MissingMoves {
+                slot: 0,
+                species: s(),
+                have: 0,
+                need: 0,
+            },
+            Violation::EvsNotAssigned {
+                slot: 0,
+                species: s(),
+            },
+            Violation::StatPointsInvalid {
+                slot: 0,
+                species: s(),
+                total: 0,
+            },
+            Violation::ItemNotAllowed {
+                slot: 0,
+                species: s(),
+                item: s(),
+            },
+            Violation::MoveNotAllowed {
+                slot: 0,
+                species: s(),
+                mv: s(),
+            },
+        ];
+        for violation in &all {
+            let name = kind(violation);
+            let serialized = serde_json::to_value(violation).unwrap();
+            assert_eq!(serialized["kind"], name, "kind name drifted from serde");
+            assert!(
+                SYSTEM_PROMPT.contains(&format!("`{name}`")),
+                "system.md does not explain `{name}`"
+            );
+        }
     }
 }

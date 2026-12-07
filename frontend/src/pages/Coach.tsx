@@ -1419,22 +1419,31 @@ function MessageBubble({
           </div>
         )}
         {message.content && (
+          // The tail lives on this wrapper: the bubble scrolls wide tables
+          // horizontally and would clip it.
           <div
+            data-testid={assistant ? "coach-bubble" : "user-bubble"}
             className={cn(
-              "rounded-2xl border px-4 py-3 text-left text-sm",
-              assistant ? "block w-full overflow-x-auto" : "inline-block max-w-[78ch]",
+              assistant ? "chat-bubble chat-bubble-coach block" : "chat-bubble chat-bubble-user inline-block max-w-[78ch]",
             )}
-            style={{
-              backgroundColor: assistant ? "var(--bg-elev)" : "var(--accent-soft)",
-              borderColor: assistant ? "var(--border)" : "transparent",
-              color: "var(--text)",
-            }}
           >
-            {assistant ? (
-              <MarkdownText text={message.content} />
-            ) : (
-              <div className="whitespace-pre-wrap">{message.content}</div>
-            )}
+            <div
+              className={cn(
+                "rounded-2xl border px-4 py-3 text-left text-sm",
+                assistant ? "block w-full overflow-x-auto rounded-tl-none" : "rounded-br-none",
+              )}
+              style={{
+                backgroundColor: assistant ? "var(--bg-elev)" : "var(--accent-soft)",
+                borderColor: assistant ? "var(--border)" : "transparent",
+                color: "var(--text)",
+              }}
+            >
+              {assistant ? (
+                <MarkdownText text={message.content} />
+              ) : (
+                <div className="whitespace-pre-wrap">{message.content}</div>
+              )}
+            </div>
           </div>
         )}
         {onEdit && (
