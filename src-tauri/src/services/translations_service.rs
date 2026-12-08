@@ -146,6 +146,27 @@ fn apply_name_supplement(
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn latam_names_override_spain_and_fall_back_to_it() {
+        let mut table = TranslationTable {
+            abilities: HashMap::new(),
+            moves: HashMap::from([
+                ("wavecrash".to_string(), name("Wave Crash", "Envite Acuático", "", "", "")),
+                ("protect".to_string(), name("Protect", "Protección", "", "", "")),
+            ]),
+            items: HashMap::from([(
+                "sitrusberry".to_string(),
+                name("Sitrus Berry", "Baya Zidra", "", "", ""),
+            )]),
+        };
+        apply_latam_names(&mut table);
+        assert_eq!(table.moves["wavecrash"].es419, "Acuatacleada");
+        assert_eq!(table.items["sitrusberry"].es419, "Baya Citrón");
+        assert_eq!(table.moves["protect"].es419, "Protección");
+        assert_eq!(table.moves["wavecrash"].es, "Envite Acuático");
+    }
+
     use super::*;
     use crate::adapters::LocalizedName;
 
