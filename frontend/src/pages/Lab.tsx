@@ -410,10 +410,6 @@ export function Lab() {
     () => buildMatrix(myCalc, activeRivalCalc, activeField, moveIndex),
     [myCalc, activeRivalCalc, activeField, moveIndex],
   );
-  const plan = useMemo(
-    () => selectPlan(scoreCandidates(myCalc, activeMatrix, megaIndex)),
-    [myCalc, activeMatrix, megaIndex],
-  );
   // Team preview: which four the rival most likely brings against us.
   const rivalPlan = useMemo(
     () =>
@@ -421,6 +417,18 @@ export function Lab() {
         ? predictRivalBring(activeRivalCalc, activeMatrix, meta.data?.pokemon ?? [], megaIndex)
         : null,
     [activeRivalCalc, myCalc.length, activeMatrix, meta.data, megaIndex],
+  );
+  // Leads are judged against what the rival most likely leads with: a member
+  // its likely leads KO before it moves is not offered as a lead.
+  const plan = useMemo(
+    () =>
+      selectPlan(
+        scoreCandidates(myCalc, activeMatrix, megaIndex, {
+          rival: activeRivalCalc,
+          rivalLeads: rivalPlan?.leads,
+        }),
+      ),
+    [myCalc, activeMatrix, megaIndex, activeRivalCalc, rivalPlan],
   );
   const rivalBring = activeRivalMembers
     .map((rival, colIndex) => ({ rival, colIndex }))

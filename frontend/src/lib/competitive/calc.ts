@@ -269,6 +269,23 @@ function movePriority(move: CalcMove, field: Field): number {
 }
 
 /**
+ * The moves of a set that act before normal moves on this field (Fake Out,
+ * Sucker Punch, Grassy Glide on Grassy Terrain...). Used to find threats that
+ * hit first even when the best-damage move is slower.
+ */
+export function priorityMoves(moves: string[], field: Field, moveIndex: MoveIndex): string[] {
+  return moves.filter((raw) => {
+    const name = resolveMoveName(raw, moveIndex);
+    if (!name || !GEN.moves.get(toID(name))) return false;
+    try {
+      return movePriority(new CalcMove(GEN, name), field) > 0;
+    } catch {
+      return false;
+    }
+  });
+}
+
+/**
  * Best damaging move from one side's set. Status moves and unknown moves are
  * skipped, and "no data" is reported separately from a real 0% roll.
  */

@@ -1,6 +1,6 @@
 import { Field, type Pokemon as CalcPokemon, type State } from "@smogon/calc";
 import type { TeamMember } from "../types";
-import { bestDamage, speedFor, type DamageState, type KoClass, type MoveIndex } from "./calc";
+import { bestDamage, priorityMoves, speedFor, type DamageState, type KoClass, type MoveIndex } from "./calc";
 import type { LabFieldState } from "./field";
 import { isMegaHolder, type MegaStoneIndex } from "./mega";
 import type { PlanCandidate } from "./plan";
@@ -22,6 +22,12 @@ export interface MatchupCell {
   incomingKo: KoClass | null;
   /** Who acts first when both use their best move (priority, then Speed). */
   order: SpeedOrder;
+  /**
+   * The rival can KO this member before it acts: with its best move while
+   * moving first, or with a priority move (Grassy Glide on Grassy Terrain,
+   * Sucker Punch...) even when its best move is slower.
+   */
+  threatened?: boolean;
 }
 
 const UNKNOWN_CELL: MatchupCell = {
@@ -34,7 +40,10 @@ const UNKNOWN_CELL: MatchupCell = {
   incomingState: "unknown",
   incomingKo: null,
   order: "tie",
+  threatened: false,
 };
+
+const KOS: readonly (KoClass | null)[] = ["guaranteed", "possible"];
 
 /** Field-wide conditions shared by both sides, in `@smogon/calc` shape. */
 export function sharedField(field: LabFieldState): Partial<State.Field> {
@@ -95,7 +104,23 @@ export function buildMatrix(
         field.crit,
         field.intimidateMine,
       );
+      // A priority move that KOs beats any Speed tier (0.10.0: Basculegion was
+      // recommended as a lead into Rillaboom's Grassy Glide).
+      const quick = priorityMoves(theirs.member.moves, theirField, moveIndex);
+      const priorityHit =
+        quick.length > 0
+          ? bestDamage(theirs.calc, ours.calc, quick, theirField, moveIndex, field.damageMode, field.crit, field.intimidateMine)
+          : null;
+      const order = turnOrder(
+        { speed: speedFor(ours.calc, ours.member, field, "mine"), priority: out.priority },
+        { speed: speedFor(theirs.calc, theirs.member, field, "rival"), priority: incoming.priority },
+        field.trickRoom,
+      );
+      const threatened =
+        (order !== "first" && KOS.includes(incoming.koClass)) ||
+        (priorityHit !== null && KOS.includes(priorityHit.koClass) && (priorityHit.priority ?? 0) > (out.priority ?? 0));
       return {
+        threatened,
         out: out.pct,
         outMove: out.move,
         outState: out.state,
@@ -104,11 +129,7 @@ export function buildMatrix(
         incomingMove: incoming.move,
         incomingState: incoming.state,
         incomingKo: incoming.koClass,
-        order: turnOrder(
-          { speed: speedFor(ours.calc, ours.member, field, "mine"), priority: out.priority },
-          { speed: speedFor(theirs.calc, theirs.member, field, "rival"), priority: incoming.priority },
-          field.trickRoom,
-        ),
+        order,
       };
     }),
   );
@@ -127,21 +148,65 @@ function cappedAverage(values: number[]): number {
   return values.reduce((sum, v) => sum + Math.min(DAMAGE_CAP, v), 0) / values.length;
 }
 
-/** Turns each row of the matrix into a candidate for the bring-4 plan. */
+/** Lead score lost per rival that KOs this member before it acts. */
+const LEAD_THREAT_PENALTY = 25;
+/** A likely rival lead counts this many times: it is on the field turn 1. */
+const LIKELY_LEAD_WEIGHT = 2;
+/** Lead score gained per rival this member KOs before it can act. */
+const LEAD_WIN_POINTS = 8;
+
+export interface ScoreContext {
+  /** Rival members, in matrix column order (for names in the reasons). */
+  rival?: readonly MatchupMember[];
+  /** Species the rival most likely leads with (team preview estimate). */
+  rivalLeads?: readonly string[];
+}
+
+/**
+ * Turns each row of the matrix into a candidate for the bring-4 plan. The
+ * bring score is the average matchup; the lead score also asks "what does
+ * this member face on turn 1": a member the rival's likely leads KO before it
+ * moves is a bad lead even if it averages well against the six.
+ */
 export function scoreCandidates(
   mine: readonly MatchupMember[],
   matrix: readonly MatchupCell[][],
   megaStones: MegaStoneIndex,
+  context: ScoreContext = {},
 ): PlanCandidate[] {
+  const leads = new Set(context.rivalLeads ?? []);
   return mine.map((entry, index) => {
     const row = matrix[index] ?? [];
     const valid = row.filter((cell) => cell.out !== null && cell.incoming !== null);
     const out = cappedAverage(valid.map((cell) => cell.out ?? 0));
     const incoming = cappedAverage(valid.map((cell) => cell.incoming ?? 0));
     const speedWins = row.filter((cell) => cell.order === "first").length;
+    const score = out - incoming * INCOMING_WEIGHT + speedWins * SPEED_WIN_POINTS;
+    const name = (col: number) => context.rival?.[col]?.member.species ?? `#${col + 1}`;
+    const weight = (col: number) => (leads.has(name(col)) ? LIKELY_LEAD_WEIGHT : 1);
+    const threats: string[] = [];
+    const beats: string[] = [];
+    let penalty = 0;
+    let wins = 0;
+    row.forEach((cell, col) => {
+      if (cell.threatened) {
+        threats.push(name(col));
+        penalty += weight(col);
+      } else if (cell.order === "first" && KOS.includes(cell.outKo)) {
+        beats.push(name(col));
+        wins += weight(col);
+      }
+    });
+    const leadThreats = leads.size > 0 ? threats.filter((species) => leads.has(species)).length : threats.length;
     return {
       id: entry.member.species,
-      score: out - incoming * INCOMING_WEIGHT + speedWins * SPEED_WIN_POINTS,
+      score,
+      leadScore: score - penalty * LEAD_THREAT_PENALTY + wins * LEAD_WIN_POINTS,
+      // Losing turn 1 to a likely lead (or to two rivals when the leads are
+      // unknown) rules a member out as a lead; it can still come in later.
+      leadBlocked: leads.size > 0 ? leadThreats >= 1 : leadThreats >= 2,
+      threats,
+      beats,
       mega: isMegaHolder(entry.member, megaStones),
     };
   });

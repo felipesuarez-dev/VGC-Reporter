@@ -755,7 +755,11 @@
     "source_threats": "Ameaças",
     "threats_hint": "Os {{count}} Pokémon mais usados do regulamento com o set mais comum (todas as fontes combinadas). A distribuição de SP é estimada.",
     "rival_preview": "O que o rival provavelmente leva",
-    "rival_preview_hint": "Estimativa: matchup contra sua equipe + uso e parceiros no meta"
+    "rival_preview_hint": "Estimativa: matchup contra sua equipe + uso e parceiros no meta",
+    "reason_beats": "Vence {{species}}",
+    "reason_threats": "Cuidado com {{species}}",
+    "threatened": "Te nocauteia antes",
+    "threatened_hint": "O rival pode nocauteá-lo antes de ele agir (mais rápido ou com golpe de prioridade)."
   },
   "team_analysis": {
     "roles": "Funções",

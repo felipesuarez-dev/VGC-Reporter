@@ -95,3 +95,54 @@ describe("buildMatrix", () => {
     expect(result.out).toBeNull();
   });
 });
+
+describe("lead choice (0.10.0)", () => {
+  // Felipe: the Lab offered Basculegion as a lead into Rillaboom, which KOs it
+  // with Wood Hammer before it moves and has Grassy Glide on Grassy Terrain.
+  const sp = (over: Partial<TeamMember["stat_points"]>) => ({ hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0, ...over });
+  const mine = [
+    entry("Basculegion", {
+      ability: "Adaptability",
+      nature: "Adamant",
+      item: "Choice Band",
+      moves: ["Wave Crash", "Last Respects", "Aqua Jet", "Flip Turn"],
+      stat_points: sp({ atk: 32, spe: 32 }),
+    }),
+    entry("Incineroar", {
+      ability: "Intimidate",
+      nature: "Careful",
+      item: "Sitrus Berry",
+      moves: ["Fake Out", "Flare Blitz", "Knock Off", "Parting Shot"],
+      stat_points: sp({ hp: 32, spd: 32 }),
+    }),
+    entry("Whimsicott", {
+      ability: "Prankster",
+      nature: "Timid",
+      item: "Focus Sash",
+      moves: ["Tailwind", "Moonblast", "Encore", "Protect"],
+      stat_points: sp({ spa: 32, spe: 32 }),
+    }),
+  ];
+  const rival = [
+    entry("Rillaboom", {
+      ability: "Grassy Surge",
+      nature: "Adamant",
+      item: "Assault Vest",
+      moves: ["Fake Out", "Grassy Glide", "Wood Hammer", "High Horsepower"],
+      stat_points: sp({ hp: 32, atk: 32 }),
+    }),
+  ];
+  const field = { ...DEFAULT_FIELD, terrain: "Grassy" as const };
+  const index = buildMoveIndex(undefined);
+
+  it("flags Basculegion as threatened by Rillaboom and keeps it out of the leads", () => {
+    const matrix = buildMatrix(mine, rival, field, index);
+    expect(matrix[0][0].threatened).toBe(true);
+    const candidates = scoreCandidates(mine, matrix, stones, { rival, rivalLeads: ["Rillaboom"] });
+    expect(candidates[0].leadBlocked).toBe(true);
+    expect(candidates[0].threats).toContain("Rillaboom");
+    const plan = selectPlan(candidates, { size: 3 });
+    expect(plan.leads).not.toContain("Basculegion");
+    expect(plan.picks).toContain("Basculegion");
+  });
+});

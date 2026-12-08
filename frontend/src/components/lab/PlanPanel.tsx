@@ -39,7 +39,7 @@ export function PlanPanel({
           return (
             <div
               key={species}
-              className="flex items-center gap-2 rounded-lg border px-2 py-1.5"
+              className="flex items-start gap-2 rounded-lg border px-2 py-1.5"
               style={{
                 borderColor: lead ? "var(--accent)" : "var(--border)",
                 backgroundColor: lead ? "var(--accent-soft)" : "var(--bg-elev)",
@@ -56,6 +56,9 @@ export function PlanPanel({
                 >
                   {lead ? `${t("lab.lead")} · ${item}` : item}
                 </span>
+                {plan.reasons?.[species] && (
+                  <PlanReason beats={plan.reasons[species].beats} threats={plan.reasons[species].threats} />
+                )}
               </span>
             </div>
           );
@@ -67,5 +70,25 @@ export function PlanPanel({
         </p>
       )}
     </section>
+  );
+}
+
+/** "Gana a X · Cuidado con Y" under each pick, from the matrix. */
+function PlanReason({ beats, threats }: { beats: string[]; threats: string[] }) {
+  const { t } = useTranslation();
+  if (beats.length === 0 && threats.length === 0) return null;
+  return (
+    <span className="mt-0.5 block text-[9px] leading-tight" data-testid="plan-reason">
+      {beats.length > 0 && (
+        <span className="block" style={{ color: "var(--success)" }}>
+          {t("lab.reason_beats", { species: beats.slice(0, 3).join(", ") })}
+        </span>
+      )}
+      {threats.length > 0 && (
+        <span className="block" style={{ color: "var(--danger)" }}>
+          {t("lab.reason_threats", { species: threats.slice(0, 3).join(", ") })}
+        </span>
+      )}
+    </span>
   );
 }

@@ -755,7 +755,11 @@
     "source_threats": "Menaces",
     "threats_hint": "Les {{count}} Pokémon les plus utilisés du règlement avec leur set le plus courant (toutes sources fusionnées). La répartition des SP est estimée.",
     "rival_preview": "Ce que l'adversaire amènera probablement",
-    "rival_preview_hint": "Estimation : matchup contre ton équipe + usage et partenaires du méta"
+    "rival_preview_hint": "Estimation : matchup contre ton équipe + usage et partenaires du méta",
+    "reason_beats": "Bat {{species}}",
+    "reason_threats": "Attention à {{species}}",
+    "threatened": "Te met K.O. avant",
+    "threatened_hint": "L'adversaire peut le mettre K.O. avant qu'il agisse (plus rapide ou capacité prioritaire)."
   },
   "team_analysis": {
     "roles": "Rôles",

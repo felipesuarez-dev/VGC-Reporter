@@ -750,7 +750,11 @@
     "source_threats": "Threats",
     "threats_hint": "The {{count}} most used Pokémon of the regulation with their most common set (all sources merged). The SP spread is estimated.",
     "rival_preview": "What the rival probably brings",
-    "rival_preview_hint": "Estimate: matchup against your team + meta usage and teammates"
+    "rival_preview_hint": "Estimate: matchup against your team + meta usage and teammates",
+    "reason_beats": "Beats {{species}}",
+    "reason_threats": "Watch out for {{species}}",
+    "threatened": "KOs you first",
+    "threatened_hint": "The rival can KO it before it acts (faster or with a priority move)."
   },
   "team_analysis": {
     "roles": "Roles",
