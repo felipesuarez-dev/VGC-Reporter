@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { emptyTeamMember, type TeamMember } from "../types";
-import { buildMoveIndex, toCalcPokemon } from "./calc";
-import { DEFAULT_FIELD } from "./field";
+import { Field } from "@smogon/calc";
+import { buildMoveIndex, priorityMoves, toCalcPokemon } from "./calc";
+import { DEFAULT_FIELD, entryTerrain } from "./field";
 import { buildMatrix, scoreCandidates, type MatchupCell, type MatchupMember } from "./matchup";
 import { buildMegaStoneIndex } from "./mega";
 import { selectPlan } from "./plan";
@@ -134,6 +135,14 @@ describe("lead choice (0.10.0)", () => {
   ];
   const field = { ...DEFAULT_FIELD, terrain: "Grassy" as const };
   const index = buildMoveIndex(undefined);
+
+  it("knows a Grassy Surge lead gives Grassy Glide priority", () => {
+    expect(entryTerrain("Grassy Surge")).toBe("Grassy");
+    expect(entryTerrain("Overgrow")).toBeNull();
+    const grassy = new Field({ terrain: "Grassy" });
+    expect(priorityMoves(["Grassy Glide", "Wood Hammer"], grassy, index)).toEqual(["Grassy Glide"]);
+    expect(priorityMoves(["Grassy Glide", "Wood Hammer"], new Field(), index)).toEqual([]);
+  });
 
   it("flags Basculegion as threatened by Rillaboom and keeps it out of the leads", () => {
     const matrix = buildMatrix(mine, rival, field, index);

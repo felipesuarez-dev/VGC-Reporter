@@ -12,11 +12,14 @@ export function PlanPanel({
   note,
   plan,
   members,
+  showReasons = false,
 }: {
   title: string;
   note: string;
   plan: TeamPlan;
   members: readonly TeamMember[];
+  /** Only our plan has named reasons; the rival estimate does not. */
+  showReasons?: boolean;
 }) {
   const { t } = useTranslation();
   const localize = useLocalize();
@@ -56,7 +59,7 @@ export function PlanPanel({
                 >
                   {lead ? `${t("lab.lead")} · ${item}` : item}
                 </span>
-                {plan.reasons?.[species] && (
+                {showReasons && plan.reasons?.[species] && (
                   <PlanReason beats={plan.reasons[species].beats} threats={plan.reasons[species].threats} />
                 )}
               </span>

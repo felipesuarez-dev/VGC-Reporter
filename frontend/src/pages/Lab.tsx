@@ -1202,6 +1202,7 @@ export function Lab() {
             note={t("lab.one_mega")}
             plan={plan}
             members={myMembers}
+            showReasons
           />
           {rivalPlan && (
             <PlanPanel

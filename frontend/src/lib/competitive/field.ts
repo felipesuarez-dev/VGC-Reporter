@@ -160,6 +160,20 @@ const TERRAIN_ABILITIES: Record<LabTerrain, string[]> = {
   Misty: ["Misty Surge"],
 };
 
+/**
+ * The terrain a Pokémon sets on entry with its ability (Grassy Surge...), or
+ * null. Used to judge turn 1: a lead Rillaboom's Grassy Glide has priority
+ * even when the Lab field is left without terrain.
+ */
+export function entryTerrain(ability: string | null | undefined): LabTerrain | null {
+  if (!ability) return null;
+  const name = ability.trim().toLowerCase();
+  for (const terrain of TERRAINS) {
+    if (TERRAIN_ABILITIES[terrain].some((entry) => entry.toLowerCase() === name)) return terrain;
+  }
+  return null;
+}
+
 const TERRAIN_MOVES: Record<LabTerrain, string[]> = {
   Electric: ["Electric Terrain"],
   Grassy: ["Grassy Terrain"],

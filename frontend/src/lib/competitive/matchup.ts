@@ -1,7 +1,7 @@
 import { Field, type Pokemon as CalcPokemon, type State } from "@smogon/calc";
 import type { TeamMember } from "../types";
 import { bestDamage, priorityMoves, speedFor, type DamageState, type KoClass, type MoveIndex } from "./calc";
-import type { LabFieldState } from "./field";
+import { entryTerrain, type LabFieldState } from "./field";
 import { isMegaHolder, type MegaStoneIndex } from "./mega";
 import type { PlanCandidate } from "./plan";
 import { turnOrder, type SpeedOrder } from "./speed";
@@ -23,9 +23,9 @@ export interface MatchupCell {
   /** Who acts first when both use their best move (priority, then Speed). */
   order: SpeedOrder;
   /**
-   * The rival can KO this member before it acts: with its best move while
-   * moving first, or with a priority move (Grassy Glide on Grassy Terrain,
-   * Sucker Punch...) even when its best move is slower.
+   * The rival wins this 1v1: it KOs this member before it acts (best move
+   * while moving first, or a priority move such as Grassy Glide on Grassy
+   * Terrain), or it KOs it while this member cannot KO back.
    */
   threatened?: boolean;
 }
@@ -106,18 +106,25 @@ export function buildMatrix(
       );
       // A priority move that KOs beats any Speed tier (0.10.0: Basculegion was
       // recommended as a lead into Rillaboom's Grassy Glide).
-      const quick = priorityMoves(theirs.member.moves, theirField, moveIndex);
+      // With no terrain chosen, a terrain setter still brings its own on
+      // entry: judge its priority with it (Grassy Surge → Grassy Glide).
+      const setterTerrain = field.terrain ? null : entryTerrain(theirs.member.ability);
+      const priorityField = setterTerrain ? sideField({ ...field, terrain: setterTerrain }, "rival") : theirField;
+      const quick = priorityMoves(theirs.member.moves, priorityField, moveIndex);
       const priorityHit =
         quick.length > 0
-          ? bestDamage(theirs.calc, ours.calc, quick, theirField, moveIndex, field.damageMode, field.crit, field.intimidateMine)
+          ? bestDamage(theirs.calc, ours.calc, quick, priorityField, moveIndex, field.damageMode, field.crit, field.intimidateMine)
           : null;
       const order = turnOrder(
         { speed: speedFor(ours.calc, ours.member, field, "mine"), priority: out.priority },
         { speed: speedFor(theirs.calc, theirs.member, field, "rival"), priority: incoming.priority },
         field.trickRoom,
       );
+      // Losing the 1v1 also counts: it KOs us and we cannot KO it back
+      // (Scarf Basculegion outspeeds Rillaboom but its Water hit is resisted).
       const threatened =
         (order !== "first" && KOS.includes(incoming.koClass)) ||
+        (KOS.includes(incoming.koClass) && !KOS.includes(out.koClass)) ||
         (priorityHit !== null && KOS.includes(priorityHit.koClass) && (priorityHit.priority ?? 0) > (out.priority ?? 0));
       return {
         threatened,
