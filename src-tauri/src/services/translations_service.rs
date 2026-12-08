@@ -152,8 +152,14 @@ mod tests {
         let mut table = TranslationTable {
             abilities: HashMap::new(),
             moves: HashMap::from([
-                ("wavecrash".to_string(), name("Wave Crash", "Envite Acuático", "", "", "")),
-                ("protect".to_string(), name("Protect", "Protección", "", "", "")),
+                (
+                    "wavecrash".to_string(),
+                    name("Wave Crash", "Envite Acuático", "", "", ""),
+                ),
+                (
+                    "protect".to_string(),
+                    name("Protect", "Protección", "", "", ""),
+                ),
             ]),
             items: HashMap::from([(
                 "sitrusberry".to_string(),

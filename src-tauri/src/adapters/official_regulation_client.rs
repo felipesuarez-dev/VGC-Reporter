@@ -19,7 +19,12 @@ const NEWS_HOST: &str = "https://champions-news.pokemon-home.com/en/";
 /// split): every app language maps to one of those. Before 0.10.0 the feed
 /// was always English.
 pub fn news_language(app_language: &str) -> &'static str {
-    match app_language.get(..2).unwrap_or("en").to_ascii_lowercase().as_str() {
+    match app_language
+        .get(..2)
+        .unwrap_or("en")
+        .to_ascii_lowercase()
+        .as_str()
+    {
         "es" => "es",
         "fr" => "fr",
         "it" => "it",
@@ -200,7 +205,11 @@ impl OfficialRegulationClient {
         };
         let lang = news_language(app_language);
         let host = format!("{NEWS_BASE}/{lang}/");
-        let bytes = match self.http.get_cached(&format!("{host}json/list.json"), ttl).await {
+        let bytes = match self
+            .http
+            .get_cached(&format!("{host}json/list.json"), ttl)
+            .await
+        {
             Ok(bytes) => bytes,
             Err(error) if lang != "en" => {
                 tracing::warn!(%error, lang, "official news unavailable in this language; using English");
