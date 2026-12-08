@@ -55,3 +55,7 @@ Si una fuente no publica un dato, la app no lo inventa. El estado y los warnings
 - `Ctrl/Cmd + T`: abrir o cerrar Tablas.
 - `Ctrl/Cmd + ,`: Ajustes.
 - `Esc`: cerrar modal o paleta.
+
+## Noticias oficiales (0.10.0)
+
+Las noticias se piden en el idioma de la app cuando el sitio oficial lo publica (español, francés, italiano o alemán; si no, inglés). Al tocar una noticia se abre dentro de la app; antes la vista previa salía bloqueada.

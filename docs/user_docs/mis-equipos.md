@@ -26,3 +26,7 @@ El Coach (modo Ejecutar) construye en el **equipo en construcción**. Para conse
 ## Plan de partida en las tarjetas
 
 Cada tarjeta muestra un resumen del **plan de partida** del equipo (lo que antes eran las notas), sin los símbolos de Markdown. El plan completo, con formato, está en el constructor → **Plan de partida**.
+
+## Favoritos (0.10.0)
+
+Toca la **estrella** de una tarjeta para fijar el equipo arriba; vuelve a tocarla para quitarlo. Los favoritos van primero y, dentro de cada grupo, el más reciente arriba. Funciona igual en el teléfono y en el PC, y la marca viaja con la sincronización.

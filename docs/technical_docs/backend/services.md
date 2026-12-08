@@ -48,6 +48,14 @@ Genera el `MetaSnapshot` (Top Pokémon, top items/moves/abilities/tera, common m
 ## TranslationsService (`translations_service.rs`)
 - Carga CSVs de PokéAPI (abilities, moves, items) y los cachea como tabla bilingüe.
 
+## Nombres LatAm (0.10.0)
+
+`TranslationsService` agrega `LocalizedName.es419` con `apply_latam_names`, desde `src-tauri/data/names_es419.json` (`include_str!`). Sin nombre LatAm, `es419 = es`. El JSON se genera con `bun scripts/fetch-latam-names.ts` (GameWith es-mx + en, unidos por id; caché en `.cache/latam-names`, `--offline` para reconstruir). `docs/technical_docs/data/es419-diff.md` lista los nombres que cambian respecto de España. El locale `frontend/src/locales/es-419.json` se genera con `python scripts/build-es419-locale.py` (vocabulario LatAm + naturalezas/tipos del JSON): **volver a correrlo al editar `es.json`**.
+
+## DiscordPresence (`discord_presence.rs`, 0.10.0)
+
+Solo escritorio (`discord-rich-presence`). `discord_set_activity(details)` conecta en forma perezosa y reconecta en silencio; sin `config::DISCORD_APP_ID` devuelve `not_configured`. El frontend (`useDiscordPresence`) solo manda textos genéricos por pantalla (`discord.activity.*`).
+
 ## UpcomingTournamentsService (`upcoming_tournaments_service.rs`)
 - Limitless `list_all_vgc(100)` filtrado por ventana de 30 días hacia adelante.
 - Suma eventos presenciales de Pokedata: por país (`_country/XX`) o global (sin `_country`, 2 páginas) cuando el filtro es "Todos".

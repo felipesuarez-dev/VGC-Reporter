@@ -1266,7 +1266,8 @@
     "discord": "Discord",
     "discord_hint": "Mostra il logo di VGC Reporter e la schermata in uso nella tua attività di Discord (Rich Presence).",
     "discord_toggle": "Mostra su Discord",
-    "discord_privacy": "Si vede solo un testo generico, come «Costruisce una squadra»; mai nomi di squadre né note. Serve Discord aperto su questo PC."
+    "discord_privacy": "Si vede solo un testo generico, come «Costruisce una squadra»; mai nomi di squadre né note. Serve Discord aperto su questo PC.",
+    "discord_not_configured": "Questa versione non ha ancora l'app Discord configurata: si attiverà in un prossimo aggiornamento."
   },
   "about": {
     "title": "Info",

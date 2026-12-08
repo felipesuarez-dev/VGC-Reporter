@@ -16,10 +16,48 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.10.0",
+    date: "2026-12-08",
+    tag: "v0.10.0.20261208-beta",
+    current: true,
+    summary:
+      "Español latinoamericano por defecto con los nombres oficiales LatAm, candados de stats, apodos, favoritos, Mi caja, quién aprende cada movimiento, Discord y un Laboratorio que no te manda a un lead perdido.",
+    sections: [
+      {
+        kind: "added",
+        items: [
+          "Español (Latinoamérica) 🇨🇱 como idioma por defecto, con los nombres oficiales LatAm de movimientos, habilidades, objetos, naturalezas y tipos (Baya Citrón, Acuatacleada…) en toda la app y en el Coach. El español de España sigue disponible.",
+          "Constructor: candados de stats por Pokémon y un candado general, para no mover los SP al deslizar la pantalla. En Ajustes eliges si abren bloqueados, recuerdan su estado o no hay candados.",
+          "Constructor: apodo con la especie debajo y el tipo de cada movimiento como badge.",
+          "Mis equipos: estrella de favorito que fija el equipo arriba (mobile y escritorio).",
+          "Mi caja: página propia con tus Pokémon, si son legales en la regulación y un acceso a «Equipos que puedo armar»; filtro «Solo mi caja» en la Pokédex.",
+          "Detalle de un movimiento: los Pokémon que lo aprenden (solo los legales o todos).",
+          "Discord: el logo de VGC Reporter y la pantalla en uso en tu actividad (escritorio, con interruptor en Ajustes).",
+        ],
+      },
+      {
+        kind: "changed",
+        items: [
+          "Naturalezas con ▲ lo que sube y ▼ lo que baja en el detalle del Pokémon, Top Equipos y las fichas de equipos.",
+          "Laboratorio: los leads se eligen pensando en el turno 1 contra los leads probables del rival; cada elección dice a quién gana y de quién cuidarse, y la matriz marca «Te deja KO antes».",
+          "Laboratorio en mobile: la matriz deja alinear cualquier rival junto a la columna fija y encaja columna por columna.",
+          "Noticias oficiales en el idioma de la app cuando el sitio oficial lo tiene.",
+        ],
+      },
+      {
+        kind: "fixed",
+        items: [
+          "Mega Tatsugiri (y sus formas) sin imagen en la Pokédex, el meta y el constructor.",
+          "Laboratorio: recomendaba de lead a un Pokémon que el lead rival deja KO (Basculegion contra Rillaboom con Fitoimpulso).",
+          "La vista previa de las noticias oficiales salía bloqueada dentro de la app.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.9.7",
     date: "2026-12-07",
     tag: "v0.9.7.20261207-beta",
-    current: true,
     summary:
       "La sincronización vuelve a funcionar por QR y por código, encuentra el otro dispositivo aunque haya VPN o varios adaptadores, y explica cada error en tu idioma.",
     sections: [

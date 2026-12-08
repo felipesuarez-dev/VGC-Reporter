@@ -30,6 +30,10 @@ Los equipos con decklist usan sus sets reales. Los equipos sin decklist usan un 
 
 ## Matriz
 
+- La marca **«Te deja KO antes»** señala los cruces donde el rival gana el 1 contra 1.
+- En el teléfono, la columna «Nuestro / suyo» queda fija y puedes deslizar hasta dejar **cualquier rival (del 1 al 6)** junto a ella; el scroll encaja columna por columna.
+
+
 La matriz cruza tus seis miembros con los seis del rival.
 
 - **Filas**: tu equipo.
@@ -53,6 +57,9 @@ Los interruptores de campo se aplican a todo el cálculo:
 El orden de turno de la matriz y de la tabla final usa estos modificadores.
 
 ## Plan
+
+Desde la 0.10.0, los **leads** se eligen pensando en el turno 1: un Pokémon al que los leads probables del rival dejan KO antes de actuar, o al que dejan KO sin que pueda devolver el KO, no se ofrece como lead (sí puede entrar después). Cada Pokémon del plan dice **a quién gana** y **de quién cuidarse**. Un rival con Herbogénesis cuenta su Campo de Hierba en el turno 1, aunque el campo esté sin terreno, así que su Fitoimpulso cuenta con prioridad.
+
 
 El plan elige cuatro Pokémon para llevar y dos leads.
 

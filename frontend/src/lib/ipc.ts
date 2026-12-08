@@ -159,6 +159,7 @@ export const ipc = {
   deleteTeam: (id: number) => call<void>("delete_team", { id }),
   discordSetActivity: (details: string | null) =>
     call<DiscordStatus>("discord_set_activity", { details }),
+  discordConfigured: () => call<boolean>("discord_configured"),
   setTeamFavorite: (id: number, favorite: boolean) =>
     call<void>("set_team_favorite", { id, favorite }),
   importShowdownText: (text: string) =>

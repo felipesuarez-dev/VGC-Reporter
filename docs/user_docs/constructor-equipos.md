@@ -5,6 +5,7 @@ Pantalla para armar equipos VGC Champions con validación contra la regulación 
 ## Cabecera
 
 - **Nombre del equipo**.
+- **Candado general** (sobre los seis Pokémon): bloquea o desbloquea los stats de todos.
 - **Guardar**.
 - **Analizar con el Coach**: abre el Coach con una petición de análisis del equipo en construcción (legalidad, roles, amenazas del meta, velocidad y daño). Revisa el mensaje y envíalo; el Coach no cambia el equipo hasta que se lo pidas.
 - **Importar Showdown** y **Copiar Showdown**. El formato Showdown se importa y se exporta desde aquí; no hay una pestaña Paste separada.
@@ -90,3 +91,15 @@ Valida especie, objeto, movimiento, habilidad, duplicados y SP contra la regulac
 - Movimientos válidos por especie (learnsets): combinación de Showdown y datos curados.
 - Reglas de la regulación: catálogo dinámico desde el calendario oficial y el roster publicado.
 - Stats y velocidad: fórmulas de Champions (SP) o Showdown (EVs), según el modo.
+
+## Candados de stats (0.10.0)
+
+Cada Pokémon tiene un **candado** junto a «Stat Points». Con el candado cerrado, los stats se ven como barras y no se pueden mover: así no cambias los SP sin querer al deslizar la pantalla en el teléfono. Toca el candado (se ve abierto) para editarlos.
+
+- El **candado general**, arriba de los seis, bloquea o desbloquea todos a la vez y dice cuántos están desbloqueados.
+- En **Ajustes → General → Candados de stats** eliges el modo: **Bloqueados al abrir** (por defecto), **Recordar** (como los dejaste) o **Sin candados**.
+
+## Apodo y tipos de los movimientos
+
+- **Apodo**: opcional, como en el juego. Con apodo, el slot muestra el apodo y debajo la especie. Se exporta a Showdown como `Apodo (Especie)`.
+- Cada movimiento elegido muestra el **badge de su tipo**, igual que en la lista para elegir.

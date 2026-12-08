@@ -32,6 +32,10 @@ Key/value de configuración runtime.
 - Métodos: `get(key)`, `set(key, value)`, `all()`.
 - Usos típicos: `labmaus_name::reg-m-a`, `smogon_slug::reg-m-a`, idioma, formato favorito, fuente activa de torneos, tema.
 
+## Migración 010 (0.10.0)
+
+`010_team_favorite.sql` agrega `teams.favorite INTEGER NOT NULL DEFAULT 0`, protegida con `column_exists("teams", "favorite")` en `db.rs` (Regla 2). `TeamRepo::list` ordena `favorite DESC, updated_at DESC`; `set_favorite` no toca `updated_at`. Test: `favorites_are_listed_first_and_starring_keeps_the_order_otherwise` + `migrations_apply_twice_on_a_fresh_db`.
+
 ## Cómo añadir un campo persistido
 
 1. Nueva migración `00X_xxx.sql` con `ALTER TABLE`.

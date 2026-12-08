@@ -110,3 +110,10 @@ Idioma, tema, tamaño de fuente, zona horaria global, país local, widgets, tabl
 - Constructor: botón **Analizar con el Coach** en la cabecera; usa `coachHandoffStore` (como el Laboratorio) con `team_builder.coach_prompt` y navega a `/coach`, que ya selecciona el equipo en construcción.
 - Pestaña Plan de partida: `team_builder.game_plan_title` = «Estrategia» y `team_analysis.plan_title` = «Selección sugerida (4 + 2)», para no repetir el título de la pestaña.
 - Coach: globo del Coach con punta arriba a la izquierda (hacia el avatar) y esquina recta; el del usuario, abajo a la derecha.
+
+## 0.10.0
+
+- `/box` → `pages/MyBox.tsx` (`boxEntries` en `lib/collection.ts`), en `NAV_SECTIONS` y `ROUTE_I18N`. Top Equipos acepta `?buildable=1`.
+- Mis equipos: estrella con actualización optimista (`lib/teamOrder.ts`, mismo orden que el SQL).
+- Pokédex: interruptor «Solo mi caja».
+- Laboratorio: `scoreCandidates(..., { rival, rivalLeads: rivalPlan.leads })` → leads por turno 1.

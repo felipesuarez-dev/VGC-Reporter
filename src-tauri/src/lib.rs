@@ -130,6 +130,7 @@ pub fn run() {
             commands::teams::delete_team,
             commands::teams::set_team_favorite,
             commands::discord::discord_set_activity,
+            commands::discord::discord_configured,
             commands::teams::import_showdown_text,
             commands::teams::export_team_to_showdown,
             commands::teams::validate_team,

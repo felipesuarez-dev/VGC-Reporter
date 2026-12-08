@@ -26,12 +26,13 @@ Mismo orden que el menú de la app:
 3. [Pokédex](./pokedex.md)
 4. [Constructor de equipos](./constructor-equipos.md)
 5. [Mis equipos](./mis-equipos.md)
-6. [Top Equipos](./top-equipos.md)
-7. [Calculadora](./calculador-danio.md)
-8. [Laboratorio](./laboratorio.md)
-9. [Coach IA](./coach.md)
-10. [Aprender](./aprender.md)
-11. [Ajustes](./ajustes.md)
+6. [Mi caja](./caja.md)
+7. [Top Equipos](./top-equipos.md)
+8. [Calculadora](./calculador-danio.md)
+9. [Laboratorio](./laboratorio.md)
+10. [Coach IA](./coach.md)
+11. [Aprender](./aprender.md)
+12. [Ajustes](./ajustes.md)
 
 ### Guías avanzadas
 
@@ -83,6 +84,11 @@ Algunas funciones nacieron de ideas de proyectos de la comunidad. Se **reimpleme
 - [Champions Forge](https://github.com/otterlyclueless/champions-forge) (otterlyclueless): roles y piedra Mega ligada a su especie.
 - [pokemon-vgc-ai](https://github.com/Nolelle/pokemon-vgc-ai) (Nolelle): estimar los 4 que trae el rival.
 - [Hilo de recursos de r/VGC](https://www.reddit.com/r/VGC/comments/1u6wlp8/): herramientas recomendadas en Aprender.
+- [GameWith](https://gamewith.ai/pokemon-champions/es-mx): nombres oficiales en español latinoamericano.
+
+## Novedades de la 0.10
+
+- **0.10.0**: español latinoamericano 🇨🇱 por defecto con los nombres oficiales LatAm; candados de stats, apodo y badges de tipo en el constructor; favoritos en Mis equipos; página Mi caja; quién aprende cada movimiento; naturalezas con ▲▼; Discord; Laboratorio que elige leads por el turno 1; Mega Tatsugiri y noticias oficiales arregladas.
 
 ## Novedades de la 0.9
 

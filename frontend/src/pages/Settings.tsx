@@ -29,7 +29,7 @@ import {
   Lock,
   Gamepad2,
 } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormatSelector } from "../components/ui/FormatSelector";
 import { AboutModal } from "../components/layout/AboutModal";
 import { LanguageCombobox } from "../components/layout/LanguageCombobox";
@@ -171,6 +171,12 @@ export function Settings() {
   const setStatLockMode = useUiStore((s) => s.setStatLockMode);
   const discordPresence = useUiStore((s) => s.discordPresence);
   const setDiscordPresence = useUiStore((s) => s.setDiscordPresence);
+  const discordReady = useQuery({
+    queryKey: ["discord", "configured"],
+    queryFn: () => ipc.discordConfigured(),
+    staleTime: Infinity,
+    enabled: !isAndroidApp(),
+  });
   const homeCountry = useUiStore((s) => s.homeCountry);
   const autoCountryFilter = useUiStore((s) => s.autoCountryFilter);
   const setAutoCountryFilter = useUiStore((s) => s.setAutoCountryFilter);
@@ -423,10 +429,11 @@ export function Settings() {
           hint={t("settings.discord_hint")}
         >
           <ToggleSwitch
-            checked={discordPresence}
+            checked={discordPresence && discordReady.data !== false}
             onChange={setDiscordPresence}
+            disabled={discordReady.data === false}
             label={t("settings.discord_toggle")}
-            hint={t("settings.discord_privacy")}
+            hint={discordReady.data === false ? t("settings.discord_not_configured") : t("settings.discord_privacy")}
           />
         </SettingsCard>
       )}

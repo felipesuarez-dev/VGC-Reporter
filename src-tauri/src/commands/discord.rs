@@ -10,3 +10,10 @@ pub fn discord_set_activity(
 ) -> DiscordStatus {
     presence.update(details.as_deref(), DiscordPresence::configured_id())
 }
+
+/// Whether this build carries a Discord application id (Settings explains
+/// what is missing instead of showing a switch that does nothing).
+#[tauri::command]
+pub fn discord_configured() -> bool {
+    !DiscordPresence::configured_id().is_empty()
+}

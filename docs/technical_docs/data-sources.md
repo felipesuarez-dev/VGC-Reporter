@@ -6,7 +6,8 @@ Todo el fetching pasa por `HttpClient::get_cached` (`src-tauri/src/adapters/http
 
 | Fuente | Host | TTL | Headers especiales | Uso |
 |---|---|---|---|---|
-| Pokémon HOME (oficial) | `https://champions-news.pokemon-home.com/en/json/list.json` | 1h | — | Calendario de regulación/temporada, nuevas Megas, link al roster |
+| Pokémon HOME (oficial) | `https://champions-news.pokemon-home.com/{en,es,fr,it,de}/json/list.json` | 1h | — | Calendario de regulación/temporada (siempre `en`), nuevas Megas, link al roster y **noticias en el idioma de la app** (0.10.0; pt/otros → en). `frame-src` lo permite para la vista previa |
+| GameWith (Champions wiki) | `https://gamewith.ai/pokemon-champions/{es-mx,en}` | — (generado, versionado) | UA genérico, 1 req/s | Nombres oficiales en español latinoamericano (`scripts/fetch-latam-names.ts` → `src-tauri/data/names_es419.json`) |
 | Roster oficial | `https://web-view.app.pokemonchampions.jp/.../pokemon.html` | 1h | — | Especies elegibles de la regulación (sin Megas; nombres oficiales normalizados a Showdown) |
 | Objetos oficiales | `https://web-view.app.pokemonchampions.jp/.../item.html` | 1h | — | Objetos elegibles de la regulación, con todas las Mega Piedras |
 | infovgc | `https://infovgc.com` | 6h | UA honesto | Fuente primaria de uso, win rate, WR ajustado, Top 8 y cores de torneos |

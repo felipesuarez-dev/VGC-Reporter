@@ -118,7 +118,7 @@ Daño, matchup, amenazas y counters usan el mismo motor que el Laboratorio y los
 - **El modelo ya no está disponible**: elige otro en el selector.
 - **Límite de peticiones**: espera un momento y reintenta.
 - **Respuesta cortada**: el modelo llegó a su límite de tokens; escribe «continúa».
-- **Idioma**: el Coach responde en el idioma de la app y usa los nombres oficiales de movimientos, habilidades, objetos, naturalezas y tipos (salen de las tablas de la app, no los traduce el modelo). No hace falta pedírselo.
+- **Idioma**: el Coach responde en el idioma de la app (en español latinoamericano usa los nombres oficiales LatAm, como «Baya Citrón») y usa los nombres oficiales de movimientos, habilidades, objetos, naturalezas y tipos (salen de las tablas de la app, no los traduce el modelo). No hace falta pedírselo.
 - **Justificación**: cada Pokémon, objeto y reparto de SP viene con su porqué y los datos que lo respaldan (uso, Top 8, cálculos de daño o velocidad).
 - **Plan de partida**: en Ejecutar, el Coach escribe el plan (resumen, roles, leads, matchups y recordatorios) y la app lo guarda en el constructor, pestaña **Plan de partida → Estrategia**, en Markdown con la tabla del equipo y tablas de leads y matchups. Siempre va en el idioma de la app: si el modelo lo escribe en otro idioma, la app lo rechaza y el Coach lo rehace. Los nombres en inglés de movimientos, habilidades y objetos se cambian por los oficiales.
 - **Validaciones**: el Coach conoce cada regla de la pestaña **Legalidad** del constructor (especie y objeto legales, cláusulas de especie y objeto, 4 movimientos, objeto, habilidad y naturaleza, SP hasta 32 por stat y 66 en total) y cómo corregirla. Solo marca como ilegal lo que la app marca.
