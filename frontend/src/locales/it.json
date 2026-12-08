@@ -1262,7 +1262,11 @@
     "stat_locks_off": "Senza lucchetti",
     "stat_locks_locked_hint": "Ogni volta che apri il costruttore, le statistiche dei sei Pokémon partono bloccate. Tocca il lucchetto per modificarle.",
     "stat_locks_remember_hint": "Il costruttore si apre con i lucchetti come li hai lasciati.",
-    "stat_locks_off_hint": "Senza lucchetti: le statistiche sono sempre modificabili, come prima."
+    "stat_locks_off_hint": "Senza lucchetti: le statistiche sono sempre modificabili, come prima.",
+    "discord": "Discord",
+    "discord_hint": "Mostra il logo di VGC Reporter e la schermata in uso nella tua attività di Discord (Rich Presence).",
+    "discord_toggle": "Mostra su Discord",
+    "discord_privacy": "Si vede solo un testo generico, come «Costruisce una squadra»; mai nomi di squadre né note. Serve Discord aperto su questo PC."
   },
   "about": {
     "title": "Info",
@@ -1920,5 +1924,22 @@
     "only_legal": "Solo quelli legali in {{code}}",
     "no_learners": "Nessun Pokémon la impara con questo filtro.",
     "open_pokemon": "Apri la scheda di {{name}}"
+  },
+  "discord": {
+    "activity": {
+      "dashboard": "Guarda le novità",
+      "meta": "Analizza il meta",
+      "pokedex": "Esplora il Pokédex",
+      "team_builder": "Costruisce una squadra",
+      "my_teams": "Rivede le sue squadre",
+      "box": "Riordina il box",
+      "top_teams": "Guarda le squadre top",
+      "calculator": "Calcola i danni",
+      "lab": "Nel Laboratorio",
+      "coach": "Si allena con il Coach IA",
+      "learn": "Impara il VGC",
+      "docs": "Legge la documentazione",
+      "settings": "Regola l'app"
+    }
   }
 }

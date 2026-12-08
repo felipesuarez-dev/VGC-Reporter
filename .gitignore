@@ -66,3 +66,6 @@ COPILOT.md
 
 # Local installer staging — never committed
 /release-artifacts/
+
+# fetch-latam-names.ts page cache
+.cache/

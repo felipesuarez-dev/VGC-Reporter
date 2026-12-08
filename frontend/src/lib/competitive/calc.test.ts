@@ -173,6 +173,7 @@ describe("bestDamage", () => {
           fr: "Bluff",
           it: "Finto",
           pt: "Finta",
+          es419: "Sorpresa",
         },
       },
     };

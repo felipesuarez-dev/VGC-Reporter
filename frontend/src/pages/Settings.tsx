@@ -27,6 +27,7 @@ import {
   Table2,
   Wrench,
   Lock,
+  Gamepad2,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormatSelector } from "../components/ui/FormatSelector";
@@ -168,6 +169,8 @@ export function Settings() {
   const setContentWidth = useUiStore((s) => s.setContentWidth);
   const statLockMode = useUiStore((s) => s.statLockMode);
   const setStatLockMode = useUiStore((s) => s.setStatLockMode);
+  const discordPresence = useUiStore((s) => s.discordPresence);
+  const setDiscordPresence = useUiStore((s) => s.setDiscordPresence);
   const homeCountry = useUiStore((s) => s.homeCountry);
   const autoCountryFilter = useUiStore((s) => s.autoCountryFilter);
   const setAutoCountryFilter = useUiStore((s) => s.setAutoCountryFilter);
@@ -411,6 +414,22 @@ export function Settings() {
           {t(`settings.stat_locks_${statLockMode}_hint`)}
         </p>
       </SettingsCard>
+
+      {!isAndroidApp() && (
+        <SettingsCard
+          id="discord"
+          icon={<Gamepad2 size={15} />}
+          title={t("settings.discord")}
+          hint={t("settings.discord_hint")}
+        >
+          <ToggleSwitch
+            checked={discordPresence}
+            onChange={setDiscordPresence}
+            label={t("settings.discord_toggle")}
+            hint={t("settings.discord_privacy")}
+          />
+        </SettingsCard>
+      )}
 
       <SettingsCard
         id="timezone"

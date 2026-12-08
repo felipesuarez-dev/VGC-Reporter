@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { localName } from "../lib/locale";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ipc } from "../lib/ipc";
@@ -35,23 +36,11 @@ export function useTranslationTable() {
   });
 }
 
-const SUPPORTED_LOCALES = ["es", "en", "pt", "it", "fr"] as const;
-type LocLang = (typeof SUPPORTED_LOCALES)[number];
-
-/** Map an i18next language tag (`es`, `pt-BR`, `fr-FR`, …) to the LocalizedName
- *  field whose value should be displayed. Anything we don't recognize falls
- *  back to English. */
-function resolveLocale(raw: string): LocLang {
-  const head = raw.slice(0, 2).toLowerCase();
-  return (SUPPORTED_LOCALES as readonly string[]).includes(head)
-    ? (head as LocLang)
-    : "en";
-}
 
 export function useLocalize() {
   const { data } = useTranslationTable();
   const { i18n } = useTranslation();
-  const lang = resolveLocale(i18n.language);
+  const lang = i18n.language;
   return useCallback(
     (kind: LocalizeKind, name: string | null | undefined): string => {
       if (!name) return "";
@@ -63,7 +52,7 @@ export function useLocalize() {
       // these structs with the EN value already populated in the per-locale
       // field when the upstream lacked a translation, so this fallback
       // chain is defensive — but cheap.
-      return entry[lang] || entry.en || name;
+      return localName(entry, lang) || name;
     },
     [data, lang],
   );

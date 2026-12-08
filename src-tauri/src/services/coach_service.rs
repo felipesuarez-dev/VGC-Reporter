@@ -37,7 +37,12 @@ fn coach_system_prompt(mode: &str, language: &str) -> String {
 /// Before 0.9.5 the user had to ask for Spanish names, and the model's own
 /// translations were wrong (Grassy Glide as "Golpe Hierba").
 fn language_prompt(language: &str) -> String {
-    let name = match language.get(..2).unwrap_or("es") {
+    let lower = language.to_ascii_lowercase();
+    let name = match lower.get(..2).unwrap_or("es") {
+        // 0.10.0: LatAm is the default Spanish; the names in `sheet` follow it.
+        "es" if lower.starts_with("es-419") || lower.starts_with("es-mx") => {
+            "español latinoamericano"
+        }
         "en" => "inglés (English)",
         "fr" => "francés (français)",
         "it" => "italiano",

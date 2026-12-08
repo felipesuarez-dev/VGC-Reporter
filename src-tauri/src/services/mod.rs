@@ -4,6 +4,7 @@ pub mod coach_provider;
 pub mod coach_secret;
 pub mod coach_service;
 pub mod date_window;
+pub mod discord_presence;
 pub mod labmaus_regulation;
 pub mod meta_service;
 pub mod open_code_go;

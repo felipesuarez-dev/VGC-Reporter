@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { descriptionField } from "../lib/locale";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ipc } from "../lib/ipc";
@@ -34,15 +35,8 @@ export function useEntityDescriptions() {
   });
 }
 
-const SUPPORTED_LOCALES = ["es", "en", "pt", "it", "fr"] as const;
-type LocLang = (typeof SUPPORTED_LOCALES)[number];
-
-function resolveLocale(raw: string): LocLang {
-  const head = raw.slice(0, 2).toLowerCase();
-  return (SUPPORTED_LOCALES as readonly string[]).includes(head)
-    ? (head as LocLang)
-    : "en";
-}
+// LatAm has no descriptions of its own: it reads the Spanish ones.
+const resolveLocale = descriptionField;
 
 export function useDescribe() {
   const { data } = useEntityDescriptions();

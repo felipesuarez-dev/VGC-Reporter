@@ -20,10 +20,16 @@ const LANG_PT: u32 = 12; // pt-BR (PokéAPI does not have a separate pt-PT row)
 #[ts(export, export_to = "../../frontend/src/lib/types.generated.ts")]
 pub struct LocalizedName {
     pub en: String,
+    /// European Spanish (PokéAPI).
     pub es: String,
     pub pt: String,
     pub it: String,
     pub fr: String,
+    /// Latin American Spanish (0.10.0): the official LatAm names, which differ
+    /// from `es` for many entries (Sitrus Berry: «Baya Citrón» vs «Baya
+    /// Zidra»). Falls back to `es` when there is no LatAm name.
+    #[serde(default)]
+    pub es419: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -51,6 +57,7 @@ impl LocalizedName {
             pt: pt.unwrap_or_else(|| en.clone()),
             it: it.unwrap_or_else(|| en.clone()),
             fr: fr.unwrap_or_else(|| en.clone()),
+            es419: String::new(),
             en,
         }
     }

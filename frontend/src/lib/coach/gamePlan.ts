@@ -1,4 +1,5 @@
 import type { StatPointSpread, TranslationTable } from "../types";
+import { localName } from "../locale";
 
 /**
  * The game plan the Coach leaves in the builder. The model sends sections and
@@ -126,7 +127,8 @@ const OWN_WORDS: Record<Exclude<Lang, "en">, Set<string>> = {
  * True when text meant for a non-English app reads as English. Counts small
  * function words, which survive in any plan, instead of guessing from names.
  */
-export function wrongLanguage(text: string, lang: string): boolean {
+export function wrongLanguage(text: string, raw: string): boolean {
+  const lang = raw.slice(0, 2).toLowerCase();
   if (lang === "en" || !(lang in OWN_WORDS)) return false;
   const own = OWN_WORDS[lang as Exclude<Lang, "en">];
   let english = 0;
@@ -155,7 +157,7 @@ export function nameLocalizer(
   for (const kind of ["moves", "abilities", "items"] as const) {
     for (const entry of Object.values(table?.[kind] ?? {})) {
       if (!entry) continue;
-      const local = entry[lang as Lang];
+      const local = localName(entry, lang);
       if (entry.en && local && local !== entry.en && entry.en.length > 3) pairs.set(entry.en, local);
     }
   }

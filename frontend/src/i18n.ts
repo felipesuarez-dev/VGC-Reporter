@@ -1,36 +1,43 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
+import es419 from "./locales/es-419.json";
 import es from "./locales/es.json";
 import en from "./locales/en.json";
 import pt from "./locales/pt.json";
 import it from "./locales/it.json";
 import fr from "./locales/fr.json";
+import { APP_LANGUAGES, migrateLanguage } from "./lib/locale";
 
-const SUPPORTED = ["es", "en", "pt", "it", "fr"] as const;
-type Supported = (typeof SUPPORTED)[number];
+/** Set once "es" users were moved to LatAm (0.10.0), so a later choice of
+ * European Spanish is respected. */
+const MIGRATED_KEY = "lang_es419_migrated";
 
-function resolveLang(raw: string | null): Supported {
-  if (!raw) return "es";
-  const head = raw.slice(0, 2).toLowerCase();
-  return (SUPPORTED as readonly string[]).includes(head)
-    ? (head as Supported)
-    : "es";
+function initialLanguage(): string {
+  if (typeof window === "undefined") return "es-419";
+  const { lang, changed } = migrateLanguage(
+    localStorage.getItem("lang"),
+    localStorage.getItem(MIGRATED_KEY) === "1",
+  );
+  localStorage.setItem(MIGRATED_KEY, "1");
+  if (changed) localStorage.setItem("lang", lang);
+  return lang;
 }
-
-const saved =
-  typeof window !== "undefined" ? resolveLang(localStorage.getItem("lang")) : "es";
 
 i18n.use(initReactI18next).init({
   resources: {
+    "es-419": { translation: es419 },
     es: { translation: es },
     en: { translation: en },
     pt: { translation: pt },
     it: { translation: it },
     fr: { translation: fr },
   },
-  lng: saved,
-  fallbackLng: "en",
-  supportedLngs: [...SUPPORTED],
+  lng: initialLanguage(),
+  // LatAm reads Spain's text for any key it does not override, then English.
+  fallbackLng: { "es-419": ["es", "en"], default: ["en"] },
+  supportedLngs: [...APP_LANGUAGES],
+  // Keep "es-419" whole instead of collapsing it to "es".
+  load: "currentOnly",
   interpolation: { escapeValue: false },
 });
 

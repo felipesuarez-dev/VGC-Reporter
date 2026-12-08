@@ -1,5 +1,6 @@
 import { invoke as tauriInvoke } from "@tauri-apps/api/core";
 import type {
+  DiscordStatus,
   SourceId,
   ChampionsReport,
   ChampionsSearchHit,
@@ -156,6 +157,8 @@ export const ipc = {
   listTeams: () => call<Team[]>("list_teams"),
   getTeam: (id: number) => call<Team>("get_team", { id }),
   deleteTeam: (id: number) => call<void>("delete_team", { id }),
+  discordSetActivity: (details: string | null) =>
+    call<DiscordStatus>("discord_set_activity", { details }),
   setTeamFavorite: (id: number, favorite: boolean) =>
     call<void>("set_team_favorite", { id, favorite }),
   importShowdownText: (text: string) =>

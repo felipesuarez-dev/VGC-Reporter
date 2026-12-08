@@ -89,6 +89,7 @@ pub fn run() {
                 }
             };
             app.manage(state);
+            app.manage(crate::services::discord_presence::DiscordPresence::default());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -128,6 +129,7 @@ pub fn run() {
             commands::teams::get_team,
             commands::teams::delete_team,
             commands::teams::set_team_favorite,
+            commands::discord::discord_set_activity,
             commands::teams::import_showdown_text,
             commands::teams::export_team_to_showdown,
             commands::teams::validate_team,

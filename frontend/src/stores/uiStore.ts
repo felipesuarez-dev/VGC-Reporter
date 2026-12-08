@@ -80,6 +80,8 @@ interface UiState {
    */
   statLockMode: StatLockMode;
   statLocksRemembered: boolean[];
+  /** Show the app and the current screen in the Discord activity (desktop). */
+  discordPresence: boolean;
   settingsCollapsed: Record<string, boolean>;
   confirmAllTopTeams: boolean;
   confirmLargeMdExport: boolean;
@@ -119,6 +121,7 @@ interface UiState {
   setCoachMode: (mode: "plan" | "build") => void;
   setStatLockMode: (mode: StatLockMode) => void;
   setStatLocksRemembered: (locks: boolean[]) => void;
+  setDiscordPresence: (enabled: boolean) => void;
   setSettingsCollapsed: (id: string, collapsed: boolean) => void;
   setAllSettingsCollapsed: (ids: string[], collapsed: boolean) => void;
   setConfirmAllTopTeams: (v: boolean) => void;
@@ -160,6 +163,7 @@ export const useUiStore = create<UiState>()(
       coachMode: "plan",
       statLockMode: "locked",
       statLocksRemembered: [true, true, true, true, true, true],
+      discordPresence: true,
       settingsCollapsed: {},
       confirmAllTopTeams: true,
       confirmLargeMdExport: true,
@@ -278,6 +282,7 @@ export const useUiStore = create<UiState>()(
       setCoachMode: (coachMode) => set({ coachMode }),
       setStatLockMode: (statLockMode) => set({ statLockMode }),
       setStatLocksRemembered: (statLocksRemembered) => set({ statLocksRemembered }),
+      setDiscordPresence: (discordPresence) => set({ discordPresence }),
       setSettingsCollapsed: (id, collapsed) =>
         set((state) => ({
           settingsCollapsed: { ...state.settingsCollapsed, [id]: collapsed },
@@ -443,6 +448,7 @@ export const useUiStore = create<UiState>()(
             Array.isArray(prior.statLocksRemembered) && prior.statLocksRemembered.length === 6
               ? prior.statLocksRemembered.map(Boolean)
               : [true, true, true, true, true, true],
+          discordPresence: typeof prior.discordPresence === "boolean" ? prior.discordPresence : true,
           settingsCollapsed:
             version >= 17 &&
             prior.settingsCollapsed &&

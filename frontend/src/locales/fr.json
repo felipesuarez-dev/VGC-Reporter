@@ -1262,7 +1262,11 @@
     "stat_locks_off": "Sans verrous",
     "stat_locks_locked_hint": "À chaque ouverture du constructeur, les stats des six Pokémon sont verrouillées. Touche le cadenas pour les modifier.",
     "stat_locks_remember_hint": "Le constructeur s'ouvre avec les verrous comme tu les as laissés.",
-    "stat_locks_off_hint": "Sans verrous : les stats sont toujours modifiables, comme avant."
+    "stat_locks_off_hint": "Sans verrous : les stats sont toujours modifiables, comme avant.",
+    "discord": "Discord",
+    "discord_hint": "Affiche le logo de VGC Reporter et l'écran utilisé dans ton activité Discord (Rich Presence).",
+    "discord_toggle": "Afficher dans Discord",
+    "discord_privacy": "Seul un texte générique s'affiche, comme « Construit une équipe » ; jamais de noms d'équipes ni de notes. Discord doit être ouvert sur ce PC."
   },
   "about": {
     "title": "À propos",
@@ -1920,5 +1924,22 @@
     "only_legal": "Seulement les légaux en {{code}}",
     "no_learners": "Aucun Pokémon ne l'apprend avec ce filtre.",
     "open_pokemon": "Voir la fiche de {{name}}"
+  },
+  "discord": {
+    "activity": {
+      "dashboard": "Consulte les nouveautés",
+      "meta": "Analyse le méta",
+      "pokedex": "Parcourt le Pokédex",
+      "team_builder": "Construit une équipe",
+      "my_teams": "Revoit ses équipes",
+      "box": "Range sa boîte",
+      "top_teams": "Regarde les meilleures équipes",
+      "calculator": "Calcule des dégâts",
+      "lab": "Au Laboratoire",
+      "coach": "S'entraîne avec le Coach IA",
+      "learn": "Apprend le VGC",
+      "docs": "Lit la documentation",
+      "settings": "Règle l'app"
+    }
   }
 }

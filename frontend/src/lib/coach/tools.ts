@@ -1,4 +1,5 @@
 import { Field } from "@smogon/calc";
+import { appLanguage, localName, type AppLanguage } from "../locale";
 import { evsToStatPoints, statPointsToEvs } from "../champions";
 import { auditTeam } from "../competitive/audit";
 import {
@@ -53,6 +54,7 @@ export interface CoachToolDeps {
 }
 
 const LANGUAGE_NAMES: Record<string, string> = {
+  "es-419": "Latin American Spanish",
   es: "Spanish",
   pt: "Portuguese",
   it: "Italian",
@@ -60,12 +62,8 @@ const LANGUAGE_NAMES: Record<string, string> = {
   en: "English",
 };
 
-type Lang = "en" | "es" | "fr" | "it" | "pt";
-const LANGS: readonly Lang[] = ["en", "es", "fr", "it", "pt"];
-
-function langOf(deps: CoachToolDeps): Lang {
-  const head = (deps.language?.() ?? "en").slice(0, 2).toLowerCase();
-  return (LANGS as readonly string[]).includes(head) ? (head as Lang) : "en";
+function langOf(deps: CoachToolDeps): AppLanguage {
+  return appLanguage(deps.language?.() ?? "en");
 }
 
 /**
@@ -80,8 +78,7 @@ async function teamSheet(members: TeamMember[], deps: CoachToolDeps) {
   const key = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
   const local = (kind: "moves" | "abilities" | "items", name: string | null | undefined) => {
     if (!name) return null;
-    const entry = table?.[kind][key(name)];
-    return entry?.[lang] || entry?.en || name;
+    return localName(table?.[kind][key(name)], lang) || name;
   };
   const label = (kind: "nature" | "type", value: string) => deps.label?.(kind, value) ?? value;
   return {

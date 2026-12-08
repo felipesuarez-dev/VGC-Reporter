@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronDown } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { ipc } from "../../lib/ipc";
+import { appLanguage } from "../../lib/locale";
 import { SelectionMenu, type SelectionOption } from "./SelectionMenu";
 
 interface Props {
@@ -12,21 +13,25 @@ interface Props {
 
 interface LanguageOption {
   code: string;
+  /** Short code shown in the trigger ("LAT", "ES"...). */
+  short: string;
   label: string;
   flag: string;
 }
 
+// LatAm is the default Spanish (0.10.0). There is no flag for Latin America;
+// Felipe asked for Chile's.
 const LANGUAGES: LanguageOption[] = [
-  { code: "es", label: "Español", flag: "🇪🇸" },
-  { code: "en", label: "English", flag: "🇬🇧" },
-  { code: "pt", label: "Português", flag: "🇵🇹" },
-  { code: "it", label: "Italiano", flag: "🇮🇹" },
-  { code: "fr", label: "Français", flag: "🇫🇷" },
+  { code: "es-419", short: "LAT", label: "Español (Latinoamérica)", flag: "🇨🇱" },
+  { code: "es", short: "ES", label: "Español (España)", flag: "🇪🇸" },
+  { code: "en", short: "EN", label: "English", flag: "🇬🇧" },
+  { code: "pt", short: "PT", label: "Português", flag: "🇵🇹" },
+  { code: "it", short: "IT", label: "Italiano", flag: "🇮🇹" },
+  { code: "fr", short: "FR", label: "Français", flag: "🇫🇷" },
 ];
 
 function resolveCode(raw: string): string {
-  const head = raw.slice(0, 2).toLowerCase();
-  return LANGUAGES.some((language) => language.code === head) ? head : "en";
+  return appLanguage(raw);
 }
 
 export function LanguageCombobox({
@@ -52,7 +57,7 @@ export function LanguageCombobox({
     keywords: language.code,
     leading: <span aria-hidden>{language.flag}</span>,
   }));
-  const active = LANGUAGES.find((language) => language.code === current) ?? LANGUAGES[1];
+  const active = LANGUAGES.find((language) => language.code === current) ?? LANGUAGES[0];
 
   return (
     <SelectionMenu
@@ -60,7 +65,7 @@ export function LanguageCombobox({
       trigger={
         <>
           <span aria-hidden>{active.flag}</span>
-          <span>{active.code.toUpperCase()}</span>
+          <span>{active.short}</span>
           {!compact && <ChevronDown className="h-3 w-3" />}
         </>
       }

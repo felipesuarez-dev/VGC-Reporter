@@ -56,6 +56,7 @@ ts-rs = { version = "10", features = ["serde-compat", "chrono-impl"] }
 
 # Coach API key: OS keychain on desktop, app-private file on Android.
 [target.'cfg(not(target_os = "android"))'.dependencies]
+discord-rich-presence = "1.1"
 keyring = "3"
 
 [features]

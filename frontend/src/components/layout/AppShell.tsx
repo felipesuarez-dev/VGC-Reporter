@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useDiscordPresence } from "../../hooks/useDiscordPresence";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { isAndroidApp } from "../../lib/platform";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -45,6 +46,7 @@ export function AppShell() {
   useViewTabsSync();
   useAutoUpdate(true);
   useRegulationNotifications();
+  useDiscordPresence();
   useCoachToolBridge();
   const collapsed = useUiStore((s) => s.sidebarCollapsed);
   const sidebarWidthPx = useUiStore((s) => s.sidebarWidthPx);

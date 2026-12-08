@@ -117,6 +117,11 @@ export type DecklistPokemon = { id: string | null, name: string, item: string | 
  */
 moves_estimated: boolean, sprite_url: string, sprite_fallback_url: string | null, home_sprite_url: string | null, };
 
+/**
+ * What the frontend learns after an update.
+ */
+export type DiscordStatus = "active" | "cleared" | "not_configured" | "unavailable" | "unsupported";
+
 export type EntityDescriptions = { items: { [key in string]?: LocalizedDescription }, moves: { [key in string]?: LocalizedDescription }, abilities: { [key in string]?: LocalizedDescription }, };
 
 export type EvSpread = { hp: number, atk: number, def: number, spa: number, spd: number, spe: number, };
@@ -151,7 +156,17 @@ recent: OfficialLiveStream | null, };
 
 export type LocalizedDescription = { en: string, es: string, pt: string, it: string, fr: string, };
 
-export type LocalizedName = { en: string, es: string, pt: string, it: string, fr: string, };
+export type LocalizedName = { en: string, 
+/**
+ * European Spanish (PokéAPI).
+ */
+es: string, pt: string, it: string, fr: string, 
+/**
+ * Latin American Spanish (0.10.0): the official LatAm names, which differ
+ * from `es` for many entries (Sitrus Berry: «Baya Citrón» vs «Baya
+ * Zidra»). Falls back to `es` when there is no LatAm name.
+ */
+es419: string, };
 
 /**
  * One species a Mega Stone evolves: `Charizardite X` → `Charizard` →

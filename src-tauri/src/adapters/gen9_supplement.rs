@@ -25,6 +25,7 @@ fn entry(en: &str, es: &str) -> (String, LocalizedName) {
             pt: String::new(),
             it: String::new(),
             fr: String::new(),
+            es419: String::new(),
         },
     )
 }
@@ -42,6 +43,7 @@ fn entry5(en: &str, es: &str, pt: &str, it: &str, fr: &str) -> (String, Localize
             pt: pt.to_string(),
             it: it.to_string(),
             fr: fr.to_string(),
+            es419: String::new(),
         },
     )
 }

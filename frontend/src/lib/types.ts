@@ -12,6 +12,7 @@ export type {
   AndroidUpdateProgress,
   CoreUsage,
   BuildMode,
+  DiscordStatus,
   StatPointSpread,
   ChampionsReport,
   ChampionsSearchHit,

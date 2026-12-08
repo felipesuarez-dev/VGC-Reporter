@@ -131,8 +131,8 @@ describe("runCoachTool", () => {
     d.language = () => "es";
     d.label = (kind, value) => (kind === "nature" && value === "Adamant" ? "Firme" : value);
     d.translations = async () => ({
-      moves: { grassyglide: { en: "Grassy Glide", es: "Fitoimpulso", fr: "", it: "", pt: "" } },
-      abilities: { grassysurge: { en: "Grassy Surge", es: "Herbogénesis", fr: "", it: "", pt: "" } },
+      moves: { grassyglide: { en: "Grassy Glide", es: "Fitoimpulso", fr: "", it: "", pt: "", es419: "" } },
+      abilities: { grassysurge: { en: "Grassy Surge", es: "Herbogénesis", fr: "", it: "", pt: "", es419: "" } },
       items: {},
     });
     const sheet = (await call(
@@ -155,7 +155,7 @@ describe("runCoachTool", () => {
     d.language = () => "es";
     d.text = (key) => ({ heading: "Plan de partida", leads: "Leads", col_lead: "Lead", col_when: "Cuándo", col_why: "Por qué" })[key as string] ?? key;
     d.translations = async () => ({
-      moves: { tailwind: { en: "Tailwind", es: "Viento Afín", fr: "", it: "", pt: "" } },
+      moves: { tailwind: { en: "Tailwind", es: "Viento Afín", fr: "", it: "", pt: "", es419: "" } },
       abilities: {},
       items: {},
     });

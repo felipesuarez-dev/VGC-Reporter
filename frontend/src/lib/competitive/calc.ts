@@ -96,7 +96,7 @@ export function buildMoveIndex(
     if (!entry?.en) continue;
     index.set(key, entry.en);
     index.set(canonicalSpeciesId(entry.en), entry.en);
-    for (const localized of [entry.es, entry.fr, entry.it, entry.pt]) {
+    for (const localized of [entry.es, entry.es419, entry.fr, entry.it, entry.pt]) {
       if (localized) index.set(canonicalSpeciesId(localized), entry.en);
     }
   }

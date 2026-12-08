@@ -1257,7 +1257,11 @@
     "stat_locks_off": "No locks",
     "stat_locks_locked_hint": "Every time you open the builder, all six Pokémon's stats start locked. Tap the lock to edit them.",
     "stat_locks_remember_hint": "The builder opens with the locks as you left them last time.",
-    "stat_locks_off_hint": "No locks: stats are always editable, as before."
+    "stat_locks_off_hint": "No locks: stats are always editable, as before.",
+    "discord": "Discord",
+    "discord_hint": "Shows the VGC Reporter logo and the screen you're on in your Discord activity (Rich Presence).",
+    "discord_toggle": "Show in Discord",
+    "discord_privacy": "Only a generic text shows, like “Building a team”; never team names or notes. Needs Discord open on this PC."
   },
   "about": {
     "title": "About",
@@ -1915,5 +1919,22 @@
     "only_legal": "Only those legal in {{code}}",
     "no_learners": "No Pokémon learns it with this filter.",
     "open_pokemon": "Open {{name}}'s entry"
+  },
+  "discord": {
+    "activity": {
+      "dashboard": "Checking the news",
+      "meta": "Analyzing the meta",
+      "pokedex": "Browsing the Pokédex",
+      "team_builder": "Building a team",
+      "my_teams": "Reviewing their teams",
+      "box": "Sorting their box",
+      "top_teams": "Looking at top teams",
+      "calculator": "Calculating damage",
+      "lab": "In the Lab",
+      "coach": "Training with the AI Coach",
+      "learn": "Learning VGC",
+      "docs": "Reading the docs",
+      "settings": "Tuning the app"
+    }
   }
 }

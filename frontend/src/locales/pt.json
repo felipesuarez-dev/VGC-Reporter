@@ -1262,7 +1262,11 @@
     "stat_locks_off": "Sem cadeados",
     "stat_locks_locked_hint": "Sempre que você abre o construtor, os stats dos seis Pokémon começam bloqueados. Toque no cadeado para editar.",
     "stat_locks_remember_hint": "O construtor abre com os cadeados como você deixou da última vez.",
-    "stat_locks_off_hint": "Sem cadeados: os stats ficam sempre editáveis, como antes."
+    "stat_locks_off_hint": "Sem cadeados: os stats ficam sempre editáveis, como antes.",
+    "discord": "Discord",
+    "discord_hint": "Mostra o logo do VGC Reporter e a tela em uso na sua atividade do Discord (Rich Presence).",
+    "discord_toggle": "Mostrar no Discord",
+    "discord_privacy": "Só aparece um texto genérico, como “Montando uma equipe”; nunca nomes de equipes nem notas. Precisa do Discord aberto neste PC."
   },
   "about": {
     "title": "Sobre",
@@ -1920,5 +1924,22 @@
     "only_legal": "Só os legais em {{code}}",
     "no_learners": "Nenhum Pokémon o aprende com este filtro.",
     "open_pokemon": "Ver a ficha de {{name}}"
+  },
+  "discord": {
+    "activity": {
+      "dashboard": "Vendo as novidades",
+      "meta": "Analisando o meta",
+      "pokedex": "Explorando a Pokédex",
+      "team_builder": "Montando uma equipe",
+      "my_teams": "Revendo suas equipes",
+      "box": "Organizando a caixa",
+      "top_teams": "Vendo equipes top",
+      "calculator": "Calculando dano",
+      "lab": "No Laboratório",
+      "coach": "Treinando com o Coach IA",
+      "learn": "Aprendendo VGC",
+      "docs": "Lendo a documentação",
+      "settings": "Ajustando o app"
+    }
   }
 }

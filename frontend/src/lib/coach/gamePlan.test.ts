@@ -8,7 +8,7 @@ const ENGLISH_NOTES =
 const SPANISH =
   "Rillaboom pone el campo de hierba y Whimsicott el Viento Afín en el turno 1; con eso Sneasler y Regidrago atacan primero. Contra Espacio Raro, Otra Vez sobre el que lo usa.";
 
-const entry = (en: string, es: string) => ({ en, es, fr: "", it: "", pt: "" });
+const entry = (en: string, es: string) => ({ en, es, fr: "", it: "", pt: "", es419: "" });
 const TABLE: TranslationTable = {
   moves: {
     partingshot: entry("Parting Shot", "Última Palabra"),

@@ -105,7 +105,8 @@ mod tests {
         use crate::domain::format::Format;
         use crate::domain::team::{Team, TeamMember};
         use crate::storage::team_repo::TeamRepo;
-        let path = std::env::temp_dir().join(format!("vgc-favorite-test-{}.sqlite", std::process::id()));
+        let path =
+            std::env::temp_dir().join(format!("vgc-favorite-test-{}.sqlite", std::process::id()));
         let _ = std::fs::remove_file(&path);
         let repo = TeamRepo::new(init_pool(&path).expect("pool"));
         let team = |name: &str| Team {
@@ -115,14 +116,22 @@ mod tests {
             build_mode: Default::default(),
             notes: None,
             favorite: false,
-            members: (0..6).map(|i| TeamMember::empty(format!("pkm{i}"))).collect(),
+            members: (0..6)
+                .map(|i| TeamMember::empty(format!("pkm{i}")))
+                .collect(),
             created_at: None,
             updated_at: None,
         };
         let first = repo.save(&team("old")).unwrap();
         std::thread::sleep(std::time::Duration::from_millis(5));
         repo.save(&team("new")).unwrap();
-        let names = |repo: &TeamRepo| repo.list().unwrap().into_iter().map(|t| t.name).collect::<Vec<_>>();
+        let names = |repo: &TeamRepo| {
+            repo.list()
+                .unwrap()
+                .into_iter()
+                .map(|t| t.name)
+                .collect::<Vec<_>>()
+        };
         assert_eq!(names(&repo), ["new", "old"]);
         repo.set_favorite(first, true).unwrap();
         assert_eq!(names(&repo), ["old", "new"]);
