@@ -112,7 +112,9 @@ impl PokedexService {
 
     pub async fn all(&self) -> Result<Vec<Pokemon>, AppError> {
         // v3 bumps the cache key to include home_sprite_url on each entry.
-        const KEY: &str = "pokedex::all::v3";
+        // v4 (0.10.0): Champions-only Megas (Tatsugiri-*-Mega) get their
+        // pokebase artwork; the v3 list kept the broken URLs for 7 days.
+        const KEY: &str = "pokedex::all::v4";
         if let Some(bytes) = self.cache.get(KEY)? {
             if let Ok(list) = serde_json::from_slice::<Vec<Pokemon>>(&bytes) {
                 return Ok(list);
@@ -345,8 +347,10 @@ impl PokedexService {
     ) -> Result<Vec<MoveSummary>, AppError> {
         let details = self.move_details().await?;
         let learnsets = self.learnsets().await?;
-        let id = canonical_species_id(species);
-        let Some(move_ids) = learnsets.get(&id) else {
+        let Some(move_ids) = learnset_candidates(species)
+            .into_iter()
+            .find_map(|id| learnsets.get(&id))
+        else {
             return Ok(Vec::new());
         };
         let mut out: Vec<MoveSummary> = move_ids
@@ -379,8 +383,44 @@ impl PokedexService {
     }
 }
 
+/// Learnset ids to try, most specific first. Mega forms have no learnset of
+/// their own (they know the base form's moves), and some cosmetic formes
+/// neither: `Tatsugiri-Curly-Mega` → `tatsugiricurlymega`, `tatsugiricurly`,
+/// `tatsugiri` (0.10.0: the Moves tab was empty for every Mega).
+fn learnset_candidates(species: &str) -> Vec<String> {
+    let full = canonical_species_id(species);
+    let mut out = vec![full.clone()];
+    for suffix in ["megax", "megay", "megaz", "mega"] {
+        if let Some(base) = full.strip_suffix(suffix) {
+            if !base.is_empty() {
+                out.push(base.to_string());
+            }
+            break;
+        }
+    }
+    if let Some((base, _)) = species.split_once('-') {
+        out.push(canonical_species_id(base));
+    }
+    out.dedup();
+    out
+}
+
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn megas_and_formes_fall_back_to_the_base_learnset() {
+        assert_eq!(
+            learnset_candidates("Tatsugiri-Curly-Mega"),
+            ["tatsugiricurlymega", "tatsugiricurly", "tatsugiri"]
+        );
+        assert_eq!(
+            learnset_candidates("Charizard-Mega-Y"),
+            ["charizardmegay", "charizard"]
+        );
+        assert_eq!(learnset_candidates("Rillaboom"), ["rillaboom"]);
+    }
+
     use super::*;
     use std::collections::HashMap;
 

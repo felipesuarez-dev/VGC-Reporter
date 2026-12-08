@@ -6,7 +6,8 @@
 - **Candados de stats** (`lib/statLocks.ts`, `uiStore.statLockMode`), apodo, badges de tipo (`SearchSelect.renderValue`).
 - **Favoritos**: migración 010 `teams.favorite` (guardada), `set_team_favorite`.
 - **Mi caja** (`/box`), `MoveLearners`, `NatureEffectTag`.
-- **Discord Rich Presence** (`discord_presence.rs`, escritorio; falta `DISCORD_APP_ID`).
+- **Discord Rich Presence** (`discord_presence.rs`, escritorio, `DISCORD_APP_ID` 1580002831656550472).
+- `EntityChip` abre el detalle de movimiento/objeto/habilidad en toda la app.
 
 ## Cambios
 
@@ -15,4 +16,5 @@
 
 ## Correcciones
 
-- Sprites de Mega Tatsugiri (todas las formas; Pokédex `*_parts` y HOME).
+- Sprites de Mega Tatsugiri (todas las formas; Pokédex `*_parts`, HOME, `showdownSpriteFor`; caché `pokedex::all::v4`).
+- Learnset de Megas y formas cosméticas desde la forma base (`learnset_candidates` / `learnsetIds`).

@@ -8,19 +8,47 @@ import { Tooltip } from "../ui/Tooltip";
 import { cn } from "../../lib/cn";
 import { prettifyItemName } from "../../lib/labels";
 import { ItemSprite } from "../items/ItemSprite";
+import {
+  useAbilityDetailStore,
+  useItemDetailStore,
+  useMoveDetailStore,
+} from "../../stores/entityDetailStore";
 
 interface Props {
   kind: LocalizeKind;
   name: string | null | undefined;
   className?: string;
+  /** Click opens the move/item/ability detail (default). */
+  linked?: boolean;
 }
 
-export function EntityChip({ kind, name, className }: Props) {
+export function EntityChip({ kind, name, className, linked = true }: Props) {
   const { t } = useTranslation();
   const localize = useLocalize();
   const describe = useDescribe();
   const moveSummary = useMoveSummary();
+  const openMove = useMoveDetailStore((s) => s.open);
+  const openItem = useItemDetailStore((s) => s.open);
+  const openAbility = useAbilityDetailStore((s) => s.open);
   if (!name) return null;
+  // Every move, item or ability chip is a link to its detail (0.10.0: the
+  // move detail was only reachable from the global search).
+  const open =
+    !linked
+      ? null
+      : kind === "move"
+        ? openMove
+        : kind === "item"
+          ? openItem
+          : kind === "ability"
+            ? openAbility
+            : null;
+  const activate = (event: { stopPropagation: () => void; preventDefault: () => void }) => {
+    if (!open || !name) return;
+    event.stopPropagation();
+    event.preventDefault();
+    open(name);
+  };
   const localized = localize(kind, name);
   const label =
     kind === "item" && localized === name
@@ -71,9 +99,22 @@ export function EntityChip({ kind, name, className }: Props) {
     <Tooltip content={tooltip}>
       <span
         className={cn(
-          "cursor-help underline decoration-dotted decoration-[var(--text-dim)] underline-offset-2",
+          open
+            ? "cursor-pointer underline decoration-dotted decoration-[var(--text-dim)] underline-offset-2 hover:text-[var(--accent)] hover:decoration-[var(--accent)]"
+            : "cursor-help underline decoration-dotted decoration-[var(--text-dim)] underline-offset-2",
           className,
         )}
+        role={open ? "link" : undefined}
+        tabIndex={open ? 0 : undefined}
+        onClick={open ? activate : undefined}
+        onKeyDown={
+          open
+            ? (event) => {
+                if (event.key === "Enter" || event.key === " ") activate(event);
+              }
+            : undefined
+        }
+        data-testid={open ? `entity-link-${kind}` : undefined}
       >
         {kind === "item" && (
           <ItemSprite

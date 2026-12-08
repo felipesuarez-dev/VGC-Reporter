@@ -136,4 +136,4 @@ pub const TRENDING_WEIGHT_DEFAULT: f32 = 1.0;
 /// Discord application id for Rich Presence (the logo shown under the user's
 /// activity). Public, not a secret: it comes from Discord's Developer Portal,
 /// where the `logo` art asset is uploaded. Empty = presence disabled.
-pub const DISCORD_APP_ID: &str = "";
+pub const DISCORD_APP_ID: &str = "1580002831656550472";

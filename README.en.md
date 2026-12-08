@@ -52,7 +52,7 @@ VGC Reporter is the tool I wanted while team-building for Pokémon Champions: on
 
 ## What's new in 0.10
 
-- **0.10.0 — LatAm Spanish and builder control**: **Latin American Spanish** 🇨🇱 is the default, with the official LatAm names (Baya Citrón, Acuatacleada…) across the app and the Coach; **stat locks** in the builder (per Pokémon and global, configurable in Settings); **nicknames** and **type badges** on moves; **favorites** pinned at the top of My Teams; a **My box** page; **who learns each move**; natures with ▲▼; **Discord** shows the app's logo; a **Lab** that picks leads for turn 1 and a mobile matrix that lines up any rival; Mega Tatsugiri and official news fixed.
+- **0.10.0 — LatAm Spanish and builder control**: **Latin American Spanish** 🇨🇱 is the default, with the official LatAm names (Baya Citrón, Acuatacleada…) across the app and the Coach; **stat locks** in the builder (per Pokémon and global, configurable in Settings); **nicknames** and **type badges** on moves; **favorites** pinned at the top of My Teams; a **My box** page; **who learns each move** and links to moves, items and abilities from every Pokémon's entry; natures with ▲▼; **Discord** shows the app's logo; a **Lab** that picks leads for turn 1 and a mobile matrix that lines up any rival; Mega Tatsugiri and official news fixed.
 
 ## What's new in 0.9
 

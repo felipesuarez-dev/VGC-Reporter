@@ -8,7 +8,7 @@ todo** y el estado se recuerda entre sesiones.
 
 - **Idioma**: **Español (Latinoamérica)** 🇨🇱 es el idioma por defecto, con los nombres oficiales LatAm. Quien tenía «Español» pasa a LatAm una sola vez al actualizar; «Español (España)» sigue en el selector de idioma.
 - **Candados de stats** (General): Bloqueados al abrir, Recordar o Sin candados. Ver [Constructor](./constructor-equipos.md).
-- **Discord** (General, solo escritorio): muestra el logo de VGC Reporter y la pantalla que usas en tu actividad de Discord. Solo un texto genérico («Armando un equipo»), nunca nombres de equipos ni notas. Necesita Discord abierto en el PC. Mientras la app de Discord no esté configurada en la versión, el interruptor aparece desactivado con un aviso.
+- **Discord** (General, solo escritorio): muestra el logo de VGC Reporter y la pantalla que usas en tu actividad de Discord. Solo un texto genérico («Armando un equipo»), nunca nombres de equipos ni notas. Necesita Discord abierto en el PC.
 
 ## Grupos
 

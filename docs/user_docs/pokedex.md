@@ -41,5 +41,6 @@ Todo se cachea localmente para que la próxima visita sea instantánea.
 
 - **Solo mi caja**: muestra solo los Pokémon que marcaste como tuyos (ver [Mi caja](./caja.md)).
 - **Naturalezas**: en el detalle, cada naturaleza más usada dice qué stat sube (▲) y cuál baja (▼).
-- **Movimientos**: al abrir un movimiento verás **los Pokémon que lo aprenden**; el interruptor deja ver solo los legales de la regulación vigente o todos. Tocar uno abre su ficha.
+- **Enlaces**: en la ficha de un Pokémon, cada movimiento, objeto y habilidad (pestaña Movimientos, sets y más usados) es un enlace: tócalo para abrir su detalle. Las Megas muestran los movimientos de su forma base.
+- **Movimientos**: al abrir un movimiento verás **los Pokémon que lo aprenden** (Megas incluidas); el interruptor deja ver solo los legales de la regulación vigente o todos. Tocar uno abre su ficha.
 - **Nombres**: en español latinoamericano se usan los nombres oficiales LatAm (por ejemplo «Acuatacleada» en vez de «Envite Acuático»).

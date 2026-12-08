@@ -18,4 +18,12 @@ describe("moveLearners", () => {
     expect(moveLearners("Nope", { grassyglide: ["rillaboom"] }, pokedex, null)).toEqual([]);
     expect(moveLearners("Grassy Glide", null, pokedex, null)).toEqual([]);
   });
+
+  it("counts Megas through their base form", () => {
+    const dex = [{ id: "heatran", name: "Heatran" }, { id: "heatranmega", name: "Heatran-Mega" }];
+    expect(moveLearners("Magma Storm", { magmastorm: ["heatran"] }, dex, null).map((p) => p.name)).toEqual([
+      "Heatran",
+      "Heatran-Mega",
+    ]);
+  });
 });

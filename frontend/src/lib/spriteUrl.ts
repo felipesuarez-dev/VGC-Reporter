@@ -26,7 +26,10 @@ const MEGA_OVERRIDES: Record<string, string> = {
 
 export function showdownSpriteFor(species: string): string {
   const id = (part: string) => part.toLowerCase().replace(/[^a-z0-9]+/g, "");
-  const canonical = id(species);
+  let canonical = id(species);
+  // Showdown splits Tatsugiri's Mega by forme (Curly/Droopy/Stretchy-Mega);
+  // they share one Champions artwork, as in sprite_resolver.rs.
+  if (canonical.startsWith("tatsugiri") && canonical.endsWith("mega")) canonical = "tatsugirimega";
   const override = MEGA_OVERRIDES[canonical];
   if (override) return override;
   const [base, ...forme] = species.split("-");

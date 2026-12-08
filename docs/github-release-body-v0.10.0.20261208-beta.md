@@ -5,8 +5,9 @@
 - **Apodo** con la especie debajo y **badge de tipo** en cada movimiento.
 - **Favoritos** en Mis equipos: la estrella fija el equipo arriba.
 - **Mi caja**: página propia, legalidad en la regulación vigente, «Equipos que puedo armar» y filtro «Solo mi caja» en la Pokédex.
-- **Quién aprende cada movimiento**, en su detalle.
-- **Discord**: el logo de la app y la pantalla en uso en tu actividad (escritorio).
+- **Quién aprende cada movimiento**, en su detalle (Megas incluidas).
+- **Enlaces a movimientos, objetos y habilidades** en toda la app: desde la ficha de un Pokémon abres el detalle de cada movimiento.
+- **Discord**: el logo de VGC Reporter y la pantalla en uso en tu actividad de Discord (escritorio).
 
 ## Cambios
 
@@ -17,7 +18,8 @@
 
 ## Correcciones
 
-- **Mega Tatsugiri** sin imagen en la Pokédex, el meta y el constructor.
+- **Mega Tatsugiri** sin imagen en la Pokédex, el meta, el Laboratorio y el constructor.
+- **Movimientos de las Megas**: la pestaña salía vacía; ahora muestra los de su forma base.
 - **Laboratorio** recomendaba de lead a un Pokémon que el lead rival deja KO (Basculegion contra Rillaboom).
 - **Noticias oficiales**: la vista previa salía bloqueada dentro de la app.
 

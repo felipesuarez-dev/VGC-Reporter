@@ -31,7 +31,8 @@ export const CHANGELOG: ChangelogEntry[] = [
           "Constructor: apodo con la especie debajo y el tipo de cada movimiento como badge.",
           "Mis equipos: estrella de favorito que fija el equipo arriba (mobile y escritorio).",
           "Mi caja: página propia con tus Pokémon, si son legales en la regulación y un acceso a «Equipos que puedo armar»; filtro «Solo mi caja» en la Pokédex.",
-          "Detalle de un movimiento: los Pokémon que lo aprenden (solo los legales o todos).",
+          "Detalle de un movimiento: los Pokémon que lo aprenden (solo los legales o todos, Megas incluidas).",
+          "Movimientos, objetos y habilidades son enlaces en toda la app: desde la ficha de un Pokémon (sus movimientos, sets y más usados) abres el detalle de cada uno.",
           "Discord: el logo de VGC Reporter y la pantalla en uso en tu actividad (escritorio, con interruptor en Ajustes).",
         ],
       },
@@ -47,7 +48,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         kind: "fixed",
         items: [
-          "Mega Tatsugiri (y sus formas) sin imagen en la Pokédex, el meta y el constructor.",
+          "Mega Tatsugiri (y sus formas) sin imagen en la Pokédex, el meta, el Laboratorio y el constructor.",
+          "La pestaña Movimientos salía vacía en las Megas: ahora muestra los de su forma base.",
           "Laboratorio: recomendaba de lead a un Pokémon que el lead rival deja KO (Basculegion contra Rillaboom con Fitoimpulso).",
           "La vista previa de las noticias oficiales salía bloqueada dentro de la app.",
         ],

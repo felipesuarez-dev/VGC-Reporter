@@ -41,7 +41,7 @@ VGC Reporter lo junta en una sola app de escritorio y Android, con todo el HTTP 
 
 ## Novedades de la 0.10
 
-- **0.10.0 — Español LatAm y control del constructor**: **español latinoamericano** 🇨🇱 por defecto con los nombres oficiales LatAm (Baya Citrón, Acuatacleada…) en toda la app y el Coach; **candados de stats** en el constructor (por Pokémon y general, configurables en Ajustes); **apodo** y **badges de tipo** en los movimientos; **favoritos** fijados arriba en Mis equipos; página **Mi caja**; **quién aprende cada movimiento**; naturalezas con ▲▼; **Discord** con el logo de la app; un **Laboratorio** que elige leads pensando en el turno 1 y una matriz mobile que alinea cualquier rival; Mega Tatsugiri y noticias oficiales arregladas.
+- **0.10.0 — Español LatAm y control del constructor**: **español latinoamericano** 🇨🇱 por defecto con los nombres oficiales LatAm (Baya Citrón, Acuatacleada…) en toda la app y el Coach; **candados de stats** en el constructor (por Pokémon y general, configurables en Ajustes); **apodo** y **badges de tipo** en los movimientos; **favoritos** fijados arriba en Mis equipos; página **Mi caja**; **quién aprende cada movimiento** y enlaces a movimientos, objetos y habilidades desde la ficha de cada Pokémon; naturalezas con ▲▼; **Discord** con el logo de la app; un **Laboratorio** que elige leads pensando en el turno 1 y una matriz mobile que alinea cualquier rival; Mega Tatsugiri y noticias oficiales arregladas.
 
 ## Novedades de la 0.9
 

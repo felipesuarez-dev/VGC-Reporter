@@ -178,6 +178,7 @@
 - `team/LockedStatRow.tsx` + `locked` en `StatPointSliders`/`EVSliders`: con candado no hay `input`, solo barras. Estado en `pages/TeamBuilder.tsx` (`lib/statLocks.ts`), modo en `uiStore.statLockMode`.
 - `team/TeamMemberForm.tsx`: apodo (`nickname`), candado por slot y `renderValue` de `SearchSelect` con `TypeBadge` en los movimientos.
 - `pokemon/NatureEffectTag.tsx` (`natureEffectOf` en `lib/natures.ts`): ▲▼ en detalle, Top Equipos y `MiniTeam`.
-- `info/MoveLearners.tsx` (`lib/moveLearners.ts`): aprendices desde `useLearnsetsIndex`.
+- `info/MoveLearners.tsx` (`lib/moveLearners.ts`): aprendices desde `useLearnsetsIndex`; las Megas cuentan por su forma base (`learnsetIds`).
+- `info/EntityChip.tsx`: cada chip de movimiento/objeto/habilidad es un enlace (`role=link`) que abre su modal (`entityDetailStore`); `linked={false}` para texto plano.
 - `lab/MatchupMatrix.tsx`: espaciador final medido con `ResizeObserver`, `snap-x` y `scroll-padding-left` = ancho de la columna fija; marca `threatened`.
 - `lab/PlanPanel.tsx`: razones por pick (`showReasons`, solo nuestro plan).
