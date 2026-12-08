@@ -31,3 +31,16 @@ describe("collection", () => {
     expect(canBuild(["Incineroar", "Pelipper"], owned)).toBe(false);
   });
 });
+
+describe("boxEntries", () => {
+  it("lists the owned base forms once, sorted, with their legality", async () => {
+    const { boxEntries } = await import("./collection");
+    const pokedex = [{ name: "Rillaboom" }, { name: "Heatran" }, { name: "Heatran-Mega" }, { name: "Pikachu" }];
+    const owned = new Set(["rillaboom", "heatran"]);
+    const entries = boxEntries(pokedex, owned, ["Heatran"]);
+    expect(entries.map((e) => [e.pokemon.name, e.legal])).toEqual([
+      ["Heatran", true],
+      ["Rillaboom", false],
+    ]);
+  });
+});

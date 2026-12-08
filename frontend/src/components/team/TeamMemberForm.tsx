@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { Lock, LockOpen } from "lucide-react";
 import type {
   BuildMode,
   MoveSummary,
@@ -33,6 +34,9 @@ interface Props {
   moves: string[];
   mode: BuildMode;
   onChange: (m: TeamMember) => void;
+  /** Stats are read-only while locked. Without `onToggleLock` there is no lock. */
+  locked?: boolean;
+  onToggleLock?: () => void;
 }
 
 export function TeamMemberForm({
@@ -43,6 +47,8 @@ export function TeamMemberForm({
   moves,
   mode,
   onChange,
+  locked = false,
+  onToggleLock,
 }: Props) {
   const { t } = useTranslation();
   const localize = useLocalize();
@@ -114,8 +120,18 @@ export function TeamMemberForm({
             <div className="h-16 w-16 rounded-full border-2 border-dashed border-[var(--border)]" />
           )}
         </div>
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <label className="label">Slot {slot + 1}</label>
+          {value.nickname?.trim() && selected && (
+            <div className="mt-0.5 leading-tight" data-testid="member-nickname">
+              <div className="truncate text-sm font-semibold" style={{ color: "var(--text)" }}>
+                {value.nickname}
+              </div>
+              <div className="truncate text-[10px]" style={{ color: "var(--text-dim)" }}>
+                {selected.name}
+              </div>
+            </div>
+          )}
           <SearchSelect<Pokemon>
             value={selected ?? null}
             options={pokedex}
@@ -126,6 +142,21 @@ export function TeamMemberForm({
             className="mt-1"
           />
         </div>
+      </div>
+
+      <div>
+        <label className="label" htmlFor={`nickname-${slot}`}>
+          {t("team_builder.nickname")}
+        </label>
+        <input
+          id={`nickname-${slot}`}
+          className="input mt-1"
+          maxLength={12}
+          value={value.nickname ?? ""}
+          placeholder={selected ? t("team_builder.nickname_placeholder", { species: selected.name }) : ""}
+          disabled={!selected}
+          onChange={(event) => onChange({ ...value, nickname: event.target.value || null })}
+        />
       </div>
 
       <div className="grid grid-cols-2 gap-2">
@@ -209,6 +240,14 @@ export function TeamMemberForm({
                     <TypeBadge type={opt.type_} />
                   </span>
                 )}
+                renderValue={(mv) => (
+                  <span className="flex min-w-0 flex-1 items-center justify-between gap-1.5">
+                    <span className="truncate" style={{ color: "var(--text)" }}>
+                      {localize("move", mv.name)}
+                    </span>
+                    {moveByName.has(mv.name) && <TypeBadge type={mv.type_} />}
+                  </span>
+                )}
               />
             );
           })}
@@ -216,12 +255,33 @@ export function TeamMemberForm({
       </div>
 
       <div>
-        <label className="label">
-          {mode === "champions" ? t("team_builder.stat_points") : t("team_builder.evs")}
-        </label>
+        <div className="flex items-center justify-between gap-2">
+          <label className="label">
+            {mode === "champions" ? t("team_builder.stat_points") : t("team_builder.evs")}
+          </label>
+          {onToggleLock && (
+            <button
+              type="button"
+              onClick={onToggleLock}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border transition-colors"
+              style={{
+                borderColor: locked ? "var(--border)" : "color-mix(in srgb, var(--accent) 55%, var(--border))",
+                backgroundColor: locked ? "transparent" : "var(--accent-soft)",
+                color: locked ? "var(--text-muted)" : "var(--accent)",
+              }}
+              title={locked ? t("team_builder.stats_unlock") : t("team_builder.stats_lock")}
+              aria-label={locked ? t("team_builder.stats_unlock") : t("team_builder.stats_lock")}
+              aria-pressed={!locked}
+              data-testid={`stat-lock-${slot}`}
+            >
+              {locked ? <Lock size={14} /> : <LockOpen size={14} />}
+            </button>
+          )}
+        </div>
         <div className="mt-1">
           {mode === "champions" ? (
             <StatPointSliders
+              locked={locked}
               value={value.stat_points}
               onChange={(statPoints) =>
                 onChange({
@@ -234,6 +294,7 @@ export function TeamMemberForm({
             />
           ) : (
             <EVSliders
+              locked={locked}
               value={value.evs}
               onChange={(evs) =>
                 onChange({

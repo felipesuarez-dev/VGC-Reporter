@@ -548,7 +548,12 @@ export type SyncTicket = { version: number, code: string, token: string, host: s
  */
 alt_hosts: Array<string>, };
 
-export type Team = { id: number | null, name: string, format: Format, build_mode: BuildMode, notes: string | null, members: Array<TeamMember>, created_at: string | null, updated_at: string | null, };
+export type Team = { id: number | null, name: string, format: Format, build_mode: BuildMode, notes: string | null, 
+/**
+ * Pinned at the top of My Teams (0.10.0). Defaults to false so bundles
+ * from older apps still deserialize.
+ */
+favorite: boolean, members: Array<TeamMember>, created_at: string | null, updated_at: string | null, };
 
 export type TeamMember = { species: string, item: string | null, ability: string | null, nature: Nature | null, tera_type: PokemonType | null, moves: Array<string>, evs: EvSpread, level: number, gender: Gender | null, shiny: boolean, nickname: string | null, ivs: IvSpread, 
 /**

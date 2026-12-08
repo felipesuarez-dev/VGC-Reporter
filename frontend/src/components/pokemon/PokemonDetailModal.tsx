@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Package, PackageCheck } from "lucide-react";
 import { useOwnedSpecies } from "../../hooks/useOwnedSpecies";
+import { NatureEffectTag } from "./NatureEffectTag";
 import { isOwned } from "../../lib/collection";
 import { useNavigate } from "react-router-dom";
 import { ArrowDown, ArrowUp, BarChart3, Calculator, Shield, Swords, X } from "lucide-react";
@@ -772,8 +773,11 @@ function NaturesList({
       <ul className="space-y-1">
         {entries.slice(0, 5).map((e) => (
           <li key={e.name} className="flex items-baseline justify-between gap-2 text-xs">
-            <span className="truncate" style={{ color: "var(--text)" }}>
-              {t(`natures.${e.name}`, { defaultValue: e.name })}
+            <span className="flex min-w-0 items-baseline gap-2">
+              <span className="truncate" style={{ color: "var(--text)" }}>
+                {t(`natures.${e.name}`, { defaultValue: e.name })}
+              </span>
+              <NatureEffectTag nature={e.name} />
             </span>
             <span
               className="shrink-0 tabular-nums"

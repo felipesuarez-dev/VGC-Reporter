@@ -156,6 +156,8 @@ export const ipc = {
   listTeams: () => call<Team[]>("list_teams"),
   getTeam: (id: number) => call<Team>("get_team", { id }),
   deleteTeam: (id: number) => call<void>("delete_team", { id }),
+  setTeamFavorite: (id: number, favorite: boolean) =>
+    call<void>("set_team_favorite", { id, favorite }),
   importShowdownText: (text: string) =>
     call<Team>("import_showdown_text", { text }),
   exportTeamToShowdown: (team: Team) =>

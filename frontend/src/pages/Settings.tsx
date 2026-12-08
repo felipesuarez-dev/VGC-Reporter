@@ -26,6 +26,7 @@ import {
   Smartphone,
   Table2,
   Wrench,
+  Lock,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormatSelector } from "../components/ui/FormatSelector";
@@ -165,6 +166,8 @@ export function Settings() {
   const setFontSizePx = useUiStore((s) => s.setFontSizePx);
   const contentWidth = useUiStore((s) => s.contentWidth);
   const setContentWidth = useUiStore((s) => s.setContentWidth);
+  const statLockMode = useUiStore((s) => s.statLockMode);
+  const setStatLockMode = useUiStore((s) => s.setStatLockMode);
   const homeCountry = useUiStore((s) => s.homeCountry);
   const autoCountryFilter = useUiStore((s) => s.autoCountryFilter);
   const setAutoCountryFilter = useUiStore((s) => s.setAutoCountryFilter);
@@ -386,6 +389,27 @@ export function Settings() {
           value={contentWidth}
           onChange={setContentWidth}
         />
+      </SettingsCard>
+
+      <SettingsCard
+        id="stat_locks"
+        icon={<Lock size={15} />}
+        title={t("settings.stat_locks")}
+        hint={t("settings.stat_locks_hint")}
+      >
+        <SegmentedControl
+          value={statLockMode}
+          onChange={(value) => setStatLockMode(value)}
+          label={t("settings.stat_locks")}
+          options={[
+            { value: "locked", label: t("settings.stat_locks_locked") },
+            { value: "remember", label: t("settings.stat_locks_remember") },
+            { value: "off", label: t("settings.stat_locks_off") },
+          ]}
+        />
+        <p className="mt-2 text-[10px]" style={{ color: "var(--text-dim)" }}>
+          {t(`settings.stat_locks_${statLockMode}_hint`)}
+        </p>
       </SettingsCard>
 
       <SettingsCard

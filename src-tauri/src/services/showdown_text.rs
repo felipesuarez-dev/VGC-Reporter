@@ -26,6 +26,7 @@ pub fn parse_team(text: &str) -> Result<Team, AppError> {
         format: Format::mc(),
         build_mode: BuildMode::Classic,
         notes: None,
+        favorite: false,
         members,
         created_at: Some(Utc::now()),
         updated_at: Some(Utc::now()),

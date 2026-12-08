@@ -1,4 +1,5 @@
 import { useMemo, useState, useTransition } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { BadgeCheck, Download, ExternalLink, Loader2, RefreshCw } from "lucide-react";
@@ -92,7 +93,9 @@ export function TopTeams() {
   const [selectedTeam, setSelectedTeam] = useState<TopTeam | null>(null);
   const [speciesFilter, setSpeciesFilter] = useState<string[]>([]);
   const { owned } = useOwnedSpecies();
-  const [onlyBuildable, setOnlyBuildable] = useState(false);
+  // `?buildable=1` comes from Mi caja → «Equipos que puedo armar».
+  const [searchParams] = useSearchParams();
+  const [onlyBuildable, setOnlyBuildable] = useState(() => searchParams.get("buildable") === "1");
   const [teamSearch, setTeamSearch] = useState("");
   const [displayLimit, setDisplayLimit] = useState<DisplayLimit>(20);
   const [fetchLimit, setFetchLimit] = useState<number>(TOP_TEAMS_DEFAULT_FETCH);

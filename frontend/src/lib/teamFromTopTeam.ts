@@ -68,6 +68,7 @@ export function topTeamToDraft(
     format,
     build_mode: mode,
     notes: null,
+    favorite: false,
     members,
     created_at: null,
     updated_at: null,

@@ -1,6 +1,6 @@
 use crate::adapters::pokeapi_client::{normalize_key, LocalizedDescription};
 use crate::adapters::sprite_resolver::{
-    fallback_sprite_url_parts, home_sprite_url, primary_sprite_url_parts,
+    fallback_sprite_url_parts, home_sprite_url, mega_sprite_override, primary_sprite_url_parts,
 };
 use crate::adapters::HttpClient;
 use crate::config;
@@ -70,7 +70,12 @@ impl ShowdownClient {
             let forme = entry.forme.as_deref();
             let sprite_url = primary_sprite_url_parts(base, forme);
             let sprite_fallback_url = fallback_sprite_url_parts(base, forme);
-            let home_sprite_url = home_sprite_url(resolved_num.max(0) as u32);
+            // A Champions-only Mega shares its dex number with the base form,
+            // so the HOME art would show the base Pokémon: use the Mega's own.
+            let home_sprite_url = match mega_sprite_override(&display) {
+                Some(url) => Some(url.to_string()),
+                None => home_sprite_url(resolved_num.max(0) as u32),
+            };
 
             let types = entry
                 .types

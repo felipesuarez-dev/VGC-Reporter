@@ -25,7 +25,8 @@
     "learn": "Apprendre",
     "group_principal": "Principal",
     "group_competitivo": "Compétitif",
-    "group_sistema": "Système"
+    "group_sistema": "Système",
+    "box": "Ma boîte"
   },
   "entity": {
     "ability": "Talent",
@@ -402,7 +403,9 @@
     "sort_title": "Trier",
     "clear_filters": "Effacer les filtres",
     "results_count": "{{count}} Pokémon",
-    "sort_regulation": "Règl. {{code}}"
+    "sort_regulation": "Règl. {{code}}",
+    "only_box": "Seulement ma boîte ({{count}})",
+    "only_box_hint": "N'affiche que les Pokémon marqués comme les tiens."
   },
   "pokemon_detail": {
     "tabs": "Sections du Pokémon",
@@ -498,7 +501,18 @@
     "game_plan_edit": "Modifier",
     "game_plan_empty": "Pas encore de plan. Demandez-le au Coach ou écrivez-le dans Modifier.",
     "analyze_coach": "Analyser avec le Coach",
-    "coach_prompt": "Analyse mon équipe du constructeur « {{name}} » ({{format}}) : légalité selon les vérifications du constructeur, rôles et lacunes, menaces du méta de la régulation en vigueur, vitesse et dégâts des pièces clés. Appuie-toi sur des données et propose des améliorations concrètes (objet, capacité, répartition des SP ou Pokémon) avec leur coût. Ne modifie pas l'équipe tant que je ne te le demande pas."
+    "coach_prompt": "Analyse mon équipe du constructeur « {{name}} » ({{format}}) : légalité selon les vérifications du constructeur, rôles et lacunes, menaces du méta de la régulation en vigueur, vitesse et dégâts des pièces clés. Appuie-toi sur des données et propose des améliorations concrètes (objet, capacité, répartition des SP ou Pokémon) avec leur coût. Ne modifie pas l'équipe tant que je ne te le demande pas.",
+    "nickname": "Surnom",
+    "nickname_placeholder": "Facultatif, comme en jeu (sans surnom, on voit « {{species}} »)",
+    "stats_lock": "Verrouiller les stats",
+    "stats_unlock": "Déverrouiller les stats pour les modifier",
+    "stats_lock_all": "Tout verrouiller",
+    "stats_unlock_all": "Tout déverrouiller",
+    "stats_lock_all_hint": "Verrouille les stats des six Pokémon",
+    "stats_unlock_all_hint": "Déverrouille les stats des six Pokémon pour les modifier",
+    "stats_all_locked": "Stats verrouillées",
+    "stats_unlocked_count_one": "{{count}} déverrouillé",
+    "stats_unlocked_count_other": "{{count}} déverrouillés"
   },
   "my_teams": {
     "title": "Mes équipes",
@@ -526,7 +540,9 @@
     "delete_title": "Supprimer l'équipe",
     "delete_confirm": "Supprimer « {{name}} » ?",
     "delete_hint": "Cette action est irréversible.",
-    "duplicate": "Dupliquer"
+    "duplicate": "Dupliquer",
+    "favorite": "Épingler en favori",
+    "unfavorite": "Retirer des favoris"
   },
   "top_teams": {
     "title": "Top équipes",
@@ -1234,7 +1250,15 @@
       "nothing_selected": "Choisis au moins une équipe, un réglage ou tes préférences avant d'envoyer.",
       "team_invalid": "Une des équipes reçues contient des données invalides : rien n'a été importé. Vérifie cette équipe sur l'autre appareil.",
       "generic": "La synchronisation a échoué. Réessaie ; si cela se répète, utilise le QR au lieu du code."
-    }
+    },
+    "stat_locks": "Verrous des stats",
+    "stat_locks_hint": "Évite de déplacer les SP ou EV par erreur en faisant défiler le constructeur.",
+    "stat_locks_locked": "Verrouillés à l'ouverture",
+    "stat_locks_remember": "Mémoriser",
+    "stat_locks_off": "Sans verrous",
+    "stat_locks_locked_hint": "À chaque ouverture du constructeur, les stats des six Pokémon sont verrouillées. Touche le cadenas pour les modifier.",
+    "stat_locks_remember_hint": "Le constructeur s'ouvre avec les verrous comme tu les as laissés.",
+    "stat_locks_off_hint": "Sans verrous : les stats sont toujours modifiables, comme avant."
   },
   "about": {
     "title": "À propos",
@@ -1304,7 +1328,9 @@
     "Gentle": "Gentil",
     "Sassy": "Malpoli",
     "Careful": "Prudent",
-    "Quirky": "Bizarre"
+    "Quirky": "Bizarre",
+    "neutral": "Neutre",
+    "effect_hint": "Augmente {{up}} de 10 % et baisse {{down}} de 10 %"
   },
   "weather": {
     "None": "Aucun",
@@ -1871,5 +1897,24 @@
     "only_buildable": "Seulement ce que je peux monter ({{count}} dans ma boîte)",
     "only_buildable_hint": "Équipes dont les six Pokémon sont dans ta boîte. Une Méga compte si tu as sa forme de base.",
     "empty_hint": "Marque des Pokémon « Dans ma boîte » depuis leur fiche du Pokédex."
+  },
+  "box": {
+    "title": "Ma boîte",
+    "subtitle": "Les Pokémon que tu possèdes. Marque-les depuis leur fiche du Pokédex.",
+    "summary": "{{count}} Pokémon · {{legal}} légaux en {{code}}",
+    "add_from_pokedex": "Ajouter depuis le Pokédex",
+    "buildable_teams": "Équipes que je peux monter",
+    "empty_title": "Ta boîte est vide",
+    "empty_body": "Ouvre un Pokémon dans le Pokédex et touche « Ajouter à ma boîte ». Tes Pokémon apparaîtront ici et tu pourras filtrer les Top Équipes que tu peux monter.",
+    "remove": "Retirer {{name}} de ma boîte",
+    "open_detail": "Voir la fiche",
+    "legal": "Légal en {{code}}",
+    "not_legal": "Non légal en {{code}}"
+  },
+  "move_detail": {
+    "learners": "Pokémon qui l'apprennent ({{count}})",
+    "only_legal": "Seulement les légaux en {{code}}",
+    "no_learners": "Aucun Pokémon ne l'apprend avec ce filtre.",
+    "open_pokemon": "Voir la fiche de {{name}}"
   }
 }

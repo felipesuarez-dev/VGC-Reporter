@@ -119,6 +119,10 @@ pub struct Team {
     #[serde(default)]
     pub build_mode: BuildMode,
     pub notes: Option<String>,
+    /// Pinned at the top of My Teams (0.10.0). Defaults to false so bundles
+    /// from older apps still deserialize.
+    #[serde(default)]
+    pub favorite: bool,
     pub members: Vec<TeamMember>,
     pub created_at: Option<DateTime<Utc>>,
     pub updated_at: Option<DateTime<Utc>>,
@@ -186,6 +190,7 @@ mod tests {
             format: Format::ma(),
             build_mode: BuildMode::Classic,
             notes: None,
+            favorite: false,
             members: (0..6).map(|i| make_member(&format!("pkm{i}"))).collect(),
             created_at: None,
             updated_at: None,

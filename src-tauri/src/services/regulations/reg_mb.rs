@@ -127,6 +127,7 @@ mod tests {
             format: Format::mb(),
             build_mode: BuildMode::Classic,
             notes: None,
+            favorite: false,
             members,
             created_at: None,
             updated_at: None,

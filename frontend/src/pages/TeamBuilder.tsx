@@ -6,6 +6,8 @@ import { useTranslation } from "react-i18next";
 import {
   ClipboardCopy,
   ClipboardPaste,
+  LockKeyhole,
+  LockKeyholeOpen,
   MessageSquareText,
   Save,
   X,
@@ -23,6 +25,8 @@ import {
 import { useRegulationCatalog } from "../hooks/useRegulationCatalog";
 import { useTeamBuilder } from "../stores/teamBuilderStore";
 import { useCoachHandoffStore } from "../stores/coachHandoffStore";
+import { useUiStore } from "../stores/uiStore";
+import { initialStatLocks, toggleAllLocks, toggleLock } from "../lib/statLocks";
 import { TeamMemberForm } from "../components/team/TeamMemberForm";
 import { ImportCompletionModal } from "../components/team/ImportCompletionModal";
 import { ValidationModal } from "../components/team/ValidationModal";
@@ -84,6 +88,17 @@ export function TeamBuilder() {
   }, [regulationOptions, team.format, activeRegulation, t]);
 
   const setHandoff = useCoachHandoffStore((s) => s.setHandoff);
+  // Stat locks guard against moving a slider while scrolling on mobile.
+  const statLockMode = useUiStore((s) => s.statLockMode);
+  const setStatLocksRemembered = useUiStore((s) => s.setStatLocksRemembered);
+  const [locks, setLocks] = useState<boolean[]>(() =>
+    initialStatLocks(statLockMode, useUiStore.getState().statLocksRemembered),
+  );
+  const allLocked = locks.every(Boolean);
+  const updateLocks = (next: boolean[]) => {
+    setLocks(next);
+    if (statLockMode === "remember") setStatLocksRemembered(next);
+  };
   // The Coach reads the team in construction (its default selection), so the
   // handoff only writes the request; the user reviews it before sending.
   const analyzeWithCoach = () => {
@@ -406,6 +421,32 @@ export function TeamBuilder() {
 
       {status && <div className="card text-xs text-brand-300">{status}</div>}
 
+      {tab === "team" && statLockMode !== "off" && (
+        <div className="flex items-center justify-end gap-2">
+          <span className="text-[10px]" style={{ color: "var(--text-dim)" }}>
+            {allLocked
+              ? t("team_builder.stats_all_locked")
+              : t("team_builder.stats_unlocked_count", { count: locks.filter((value) => !value).length })}
+          </span>
+          <button
+            type="button"
+            onClick={() => updateLocks(toggleAllLocks(locks))}
+            className="flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs"
+            style={{
+              borderColor: allLocked ? "var(--border)" : "color-mix(in srgb, var(--accent) 55%, var(--border))",
+              backgroundColor: allLocked ? "transparent" : "var(--accent-soft)",
+              color: allLocked ? "var(--text-muted)" : "var(--accent)",
+            }}
+            title={allLocked ? t("team_builder.stats_unlock_all_hint") : t("team_builder.stats_lock_all_hint")}
+            aria-label={allLocked ? t("team_builder.stats_unlock_all") : t("team_builder.stats_lock_all")}
+            data-testid="stat-lock-all"
+          >
+            {allLocked ? <LockKeyhole size={14} /> : <LockKeyholeOpen size={14} />}
+            {allLocked ? t("team_builder.stats_unlock_all") : t("team_builder.stats_lock_all")}
+          </button>
+        </div>
+      )}
+
       {tab === "team" && (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {team.members.map((m, i) => (
@@ -418,6 +459,8 @@ export function TeamBuilder() {
               moves={moves}
               mode={team.build_mode}
               onChange={(next) => setMember(i, next)}
+              locked={statLockMode !== "off" && locks[i]}
+              onToggleLock={statLockMode === "off" ? undefined : () => updateLocks(toggleLock(locks, i))}
             />
           ))}
         </div>

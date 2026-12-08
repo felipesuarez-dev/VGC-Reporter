@@ -248,6 +248,7 @@ export function emptyTeam(format: Format = "regulation-m-c"): Team {
     format,
     build_mode: "champions",
     notes: null,
+    favorite: false,
     members: Array.from({ length: 6 }, () => emptyTeamMember()),
     created_at: null,
     updated_at: null,

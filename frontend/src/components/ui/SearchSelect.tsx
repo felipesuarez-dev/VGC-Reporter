@@ -11,6 +11,8 @@ export interface SearchSelectProps<T> {
   getOptionLabel?: (opt: T) => string;
   getOptionKey?: (opt: T) => string;
   renderOption?: (opt: T, selected: boolean) => React.ReactNode;
+  /** How the chosen value looks in the closed field (defaults to its label). */
+  renderValue?: (value: T) => React.ReactNode;
   /** Optional section heading per option; options keep their order and are
    * grouped under the first heading each group appears with. */
   getOptionGroup?: (opt: T) => string;
@@ -38,6 +40,7 @@ export function SearchSelect<T>({
   getOptionLabel = (o) => String(o),
   getOptionKey,
   renderOption,
+  renderValue,
   getOptionGroup,
   pinSelected = false,
   placeholder,
@@ -169,7 +172,11 @@ export function SearchSelect<T>({
         aria-expanded={open}
         aria-controls={listId}
       >
-        <span className="truncate">{display || resolvedPlaceholder}</span>
+        {value !== null && renderValue ? (
+          <span className="flex min-w-0 flex-1 items-center">{renderValue(value)}</span>
+        ) : (
+          <span className="truncate">{display || resolvedPlaceholder}</span>
+        )}
         <span
           className="flex items-center gap-1"
           style={{ color: "var(--text-muted)" }}

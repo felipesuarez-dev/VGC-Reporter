@@ -127,6 +127,7 @@ pub fn run() {
             commands::teams::list_teams,
             commands::teams::get_team,
             commands::teams::delete_team,
+            commands::teams::set_team_favorite,
             commands::teams::import_showdown_text,
             commands::teams::export_team_to_showdown,
             commands::teams::validate_team,

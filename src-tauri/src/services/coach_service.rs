@@ -1258,6 +1258,7 @@ fn team_from_tool_args(
         format,
         build_mode: crate::domain::BuildMode::Champions,
         notes: None,
+        favorite: false,
         members,
         created_at: None,
         updated_at: None,

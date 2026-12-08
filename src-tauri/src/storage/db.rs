@@ -14,6 +14,7 @@ const MIGRATION_006: &str = include_str!("migrations/006_basculegion_revert_to_b
 const MIGRATION_007: &str = include_str!("migrations/007_regulation_mc.sql");
 const MIGRATION_008: &str = include_str!("migrations/008_champions_stat_points.sql");
 const MIGRATION_009: &str = include_str!("migrations/009_coach.sql");
+const MIGRATION_010: &str = include_str!("migrations/010_team_favorite.sql");
 
 pub fn init_pool(db_path: &Path) -> Result<DbPool, AppError> {
     if let Some(parent) = db_path.parent() {
@@ -54,6 +55,9 @@ pub fn init_pool(db_path: &Path) -> Result<DbPool, AppError> {
         conn.execute_batch(MIGRATION_008)?;
     }
     conn.execute_batch(MIGRATION_009)?;
+    if !column_exists(&conn, "teams", "favorite")? {
+        conn.execute_batch(MIGRATION_010)?;
+    }
 
     Ok(pool)
 }
@@ -93,6 +97,37 @@ mod tests {
         let pool = init_pool(&path).expect("first boot migrates a fresh db");
         drop(pool);
         init_pool(&path).expect("second boot re-runs every migration");
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn favorites_are_listed_first_and_starring_keeps_the_order_otherwise() {
+        use crate::domain::format::Format;
+        use crate::domain::team::{Team, TeamMember};
+        use crate::storage::team_repo::TeamRepo;
+        let path = std::env::temp_dir().join(format!("vgc-favorite-test-{}.sqlite", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let repo = TeamRepo::new(init_pool(&path).expect("pool"));
+        let team = |name: &str| Team {
+            id: None,
+            name: name.into(),
+            format: Format::mc(),
+            build_mode: Default::default(),
+            notes: None,
+            favorite: false,
+            members: (0..6).map(|i| TeamMember::empty(format!("pkm{i}"))).collect(),
+            created_at: None,
+            updated_at: None,
+        };
+        let first = repo.save(&team("old")).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        repo.save(&team("new")).unwrap();
+        let names = |repo: &TeamRepo| repo.list().unwrap().into_iter().map(|t| t.name).collect::<Vec<_>>();
+        assert_eq!(names(&repo), ["new", "old"]);
+        repo.set_favorite(first, true).unwrap();
+        assert_eq!(names(&repo), ["old", "new"]);
+        assert!(repo.get(first).unwrap().unwrap().favorite);
+        assert!(repo.set_favorite(9_999, true).is_err());
         let _ = std::fs::remove_file(&path);
     }
 }

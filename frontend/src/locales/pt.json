@@ -25,7 +25,8 @@
     "learn": "Aprender",
     "group_principal": "Principal",
     "group_competitivo": "Competitivo",
-    "group_sistema": "Sistema"
+    "group_sistema": "Sistema",
+    "box": "Minha caixa"
   },
   "entity": {
     "ability": "Habilidade",
@@ -402,7 +403,9 @@
     "sort_title": "Ordenar",
     "clear_filters": "Limpar filtros",
     "results_count": "{{count}} Pokémon",
-    "sort_regulation": "Reg. {{code}}"
+    "sort_regulation": "Reg. {{code}}",
+    "only_box": "Só minha caixa ({{count}})",
+    "only_box_hint": "Mostra só os Pokémon que você marcou como seus."
   },
   "pokemon_detail": {
     "tabs": "Seções do Pokémon",
@@ -498,7 +501,18 @@
     "game_plan_edit": "Editar",
     "game_plan_empty": "Ainda sem plano. Peça ao Coach ou escreva em Editar.",
     "analyze_coach": "Analisar com o Coach",
-    "coach_prompt": "Analise minha equipe do construtor \"{{name}}\" ({{format}}): legalidade segundo as validações do construtor, funções e lacunas, ameaças do meta da regulação vigente, velocidade e dano das peças-chave. Justifique com dados e proponha melhorias concretas (item, golpe, distribuição de SP ou Pokémon) com o custo de cada uma. Não altere a equipe até eu pedir."
+    "coach_prompt": "Analise minha equipe do construtor \"{{name}}\" ({{format}}): legalidade segundo as validações do construtor, funções e lacunas, ameaças do meta da regulação vigente, velocidade e dano das peças-chave. Justifique com dados e proponha melhorias concretas (item, golpe, distribuição de SP ou Pokémon) com o custo de cada uma. Não altere a equipe até eu pedir.",
+    "nickname": "Apelido",
+    "nickname_placeholder": "Opcional, como no jogo (sem apelido aparece “{{species}}”)",
+    "stats_lock": "Bloquear stats",
+    "stats_unlock": "Desbloquear stats para editar",
+    "stats_lock_all": "Bloquear todos",
+    "stats_unlock_all": "Desbloquear todos",
+    "stats_lock_all_hint": "Bloqueia os stats dos seis Pokémon",
+    "stats_unlock_all_hint": "Desbloqueia os stats dos seis Pokémon para editar",
+    "stats_all_locked": "Stats bloqueados",
+    "stats_unlocked_count_one": "{{count}} desbloqueado",
+    "stats_unlocked_count_other": "{{count}} desbloqueados"
   },
   "my_teams": {
     "title": "Minhas Equipes",
@@ -526,7 +540,9 @@
     "delete_title": "Excluir equipe",
     "delete_confirm": "Excluir “{{name}}”?",
     "delete_hint": "Esta ação não pode ser desfeita.",
-    "duplicate": "Duplicar"
+    "duplicate": "Duplicar",
+    "favorite": "Fixar como favorito",
+    "unfavorite": "Remover dos favoritos"
   },
   "top_teams": {
     "title": "Top Equipes",
@@ -1234,7 +1250,15 @@
       "nothing_selected": "Escolha pelo menos uma equipe, um ajuste ou suas preferências antes de enviar.",
       "team_invalid": "Uma das equipes recebidas tem dados inválidos e nada foi importado. Confira essa equipe no outro dispositivo.",
       "generic": "A sincronização falhou. Tente de novo; se continuar, use o QR em vez do código."
-    }
+    },
+    "stat_locks": "Cadeados dos stats",
+    "stat_locks_hint": "Evita mexer nos SP ou EVs sem querer ao rolar o construtor.",
+    "stat_locks_locked": "Bloqueados ao abrir",
+    "stat_locks_remember": "Lembrar",
+    "stat_locks_off": "Sem cadeados",
+    "stat_locks_locked_hint": "Sempre que você abre o construtor, os stats dos seis Pokémon começam bloqueados. Toque no cadeado para editar.",
+    "stat_locks_remember_hint": "O construtor abre com os cadeados como você deixou da última vez.",
+    "stat_locks_off_hint": "Sem cadeados: os stats ficam sempre editáveis, como antes."
   },
   "about": {
     "title": "Sobre",
@@ -1304,7 +1328,9 @@
     "Gentle": "Gentil",
     "Sassy": "Insolente",
     "Careful": "Cuidadosa",
-    "Quirky": "Peculiar"
+    "Quirky": "Peculiar",
+    "neutral": "Neutra",
+    "effect_hint": "Aumenta {{up}} em 10% e reduz {{down}} em 10%"
   },
   "weather": {
     "None": "Nenhum",
@@ -1871,5 +1897,24 @@
     "only_buildable": "Só as que posso montar ({{count}} na caixa)",
     "only_buildable_hint": "Equipes com os seis Pokémon na sua caixa. Uma Mega conta se você tem a forma base.",
     "empty_hint": "Marque Pokémon como «Na minha caixa» pela ficha na Pokédex."
+  },
+  "box": {
+    "title": "Minha caixa",
+    "subtitle": "Os Pokémon que você tem. Marque-os na ficha da Pokédex.",
+    "summary": "{{count}} Pokémon · {{legal}} legais em {{code}}",
+    "add_from_pokedex": "Adicionar pela Pokédex",
+    "buildable_teams": "Equipes que posso montar",
+    "empty_title": "Sua caixa está vazia",
+    "empty_body": "Abra um Pokémon na Pokédex e toque em “Adicionar à minha caixa”. Depois seus Pokémon aparecem aqui e você pode filtrar as Top Equipes que consegue montar.",
+    "remove": "Tirar {{name}} da minha caixa",
+    "open_detail": "Ver ficha",
+    "legal": "Legal em {{code}}",
+    "not_legal": "Não legal em {{code}}"
+  },
+  "move_detail": {
+    "learners": "Pokémon que o aprendem ({{count}})",
+    "only_legal": "Só os legais em {{code}}",
+    "no_learners": "Nenhum Pokémon o aprende com este filtro.",
+    "open_pokemon": "Ver a ficha de {{name}}"
   }
 }

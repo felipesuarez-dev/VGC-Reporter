@@ -85,6 +85,7 @@ function topTeamToTeam(top: TopTeam, format: Team["format"]): Team {
     format,
     build_mode: "classic",
     notes: null,
+    favorite: false,
     members: Array.from({ length: 6 }, (_, index) => {
       const m = top.members[index];
       if (!m) return emptyTeamMember();
@@ -157,6 +158,7 @@ function useManualTeam(
       format,
       build_mode: "classic",
       notes: null,
+      favorite: false,
       members: manual.map((species, index) =>
         species.trim()
           ? setToMember(
@@ -331,6 +333,7 @@ export function Lab() {
       format,
       build_mode: "champions",
       notes: null,
+      favorite: false,
       members,
       created_at: null,
       updated_at: null,

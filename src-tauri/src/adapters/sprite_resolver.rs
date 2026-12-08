@@ -26,7 +26,7 @@ pub fn primary_sprite_url(species: &str) -> String {
 /// URLs verified HTTP 200 (pokebase official artwork). Re-verify before a
 /// release: pokebase serves opaque content-hash filenames that change on
 /// re-upload.
-fn mega_sprite_override(species: &str) -> Option<&'static str> {
+pub fn mega_sprite_override(species: &str) -> Option<&'static str> {
     const OVERRIDES: &[(&str, &str)] = &[
         // M-D. Showdown has Heatran/Latias/Latios Megas but not Tatsugiri's.
         (
@@ -82,7 +82,13 @@ fn mega_sprite_override(species: &str) -> Option<&'static str> {
             "https://i.pokebase.app/main/hr7vpPNCIpHcRTsgjaqeQ.png",
         ),
     ];
-    let id = canonical_id(species);
+    let mut id = canonical_id(species);
+    // Showdown splits Tatsugiri's Mega by forme (Curly/Droopy/Stretchy-Mega)
+    // while meta sources say "Tatsugiri-Mega"; they share one artwork. Before
+    // 0.10.0 only the generic name matched and the formes rendered broken.
+    if id.starts_with("tatsugiri") && id.ends_with("mega") {
+        id = "tatsugirimega".to_string();
+    }
     OVERRIDES
         .iter()
         .find(|(k, _)| *k == id)
@@ -164,6 +170,9 @@ pub fn sprite_slug_parts(base: &str, forme: Option<&str>) -> String {
 
 /// Build the gen5 sprite URL directly from a pre-split base + forme pair.
 pub fn primary_sprite_url_parts(base: &str, forme: Option<&str>) -> String {
+    if let Some(url) = mega_sprite_override(&combined_name(base, forme)) {
+        return url.to_string();
+    }
     format!(
         "{}/{}.png",
         config::SHOWDOWN_SPRITES,
@@ -174,11 +183,18 @@ pub fn primary_sprite_url_parts(base: &str, forme: Option<&str>) -> String {
 /// Dex-host fallback for callers that already have a base/forme split. Uses
 /// the concatenated form so it mirrors what the generic display-name fallback
 /// produces.
-pub fn fallback_sprite_url_parts(base: &str, forme: Option<&str>) -> Option<String> {
-    let combined = match forme {
+fn combined_name(base: &str, forme: Option<&str>) -> String {
+    match forme {
         Some(f) if !f.is_empty() => format!("{}-{}", base, f),
         _ => base.to_string(),
-    };
+    }
+}
+
+pub fn fallback_sprite_url_parts(base: &str, forme: Option<&str>) -> Option<String> {
+    let combined = combined_name(base, forme);
+    if let Some(url) = mega_sprite_override(&combined) {
+        return Some(url.to_string());
+    }
     let slug = fallback_slug(&combined);
     if slug.is_empty() {
         return None;
@@ -634,6 +650,23 @@ mod tests {
         // Floette's only special forme is Eternal; "Mega" is a misnamed alias.
         assert!(primary_sprite_url("Floette-Mega").ends_with("/floette-eternal.png"));
         assert!(primary_sprite_url("Floette-Eternal").ends_with("/floette-eternal.png"));
+    }
+
+    #[test]
+    fn every_tatsugiri_mega_uses_the_champions_artwork() {
+        for name in [
+            "Tatsugiri-Mega",
+            "Tatsugiri-Curly-Mega",
+            "Tatsugiri-Droopy-Mega",
+            "Tatsugiri-Stretchy-Mega",
+        ] {
+            assert!(primary_sprite_url(name).contains("pokebase.app"), "{name}");
+        }
+        assert!(primary_sprite_url_parts("Tatsugiri", Some("Droopy-Mega")).contains("pokebase.app"));
+        assert!(fallback_sprite_url_parts("Tatsugiri", Some("Curly-Mega"))
+            .unwrap()
+            .contains("pokebase.app"));
+        assert!(!primary_sprite_url("Tatsugiri-Droopy").contains("pokebase.app"));
     }
 
     #[test]

@@ -1,4 +1,6 @@
 import { useTranslation } from "react-i18next";
+import { natureEffectOf } from "../../lib/natures";
+import { statLabel } from "../../lib/labels";
 import { PokemonSprite } from "./PokemonSprite";
 import { useLocalize } from "../../hooks/useTranslations";
 
@@ -62,7 +64,7 @@ function SpriteCell({ member, size }: { member: MiniTeamMember; size: number }) 
   if (member.nature) {
     lines.push({
       label: t("team_builder.nature"),
-      value: t(`natures.${member.nature}`, { defaultValue: member.nature }),
+      value: natureWithEffect(t, member.nature),
     });
   }
   const moves = (member.moves ?? []).filter(Boolean);
@@ -116,4 +118,12 @@ function SpriteCell({ member, size }: { member: MiniTeamMember; size: number }) 
       </div>
     </div>
   );
+}
+
+function natureWithEffect(t: import("i18next").TFunction, nature: string): string {
+  const name = t(`natures.${nature}`, { defaultValue: nature });
+  const effect = natureEffectOf(nature);
+  return effect?.up && effect.down
+    ? `${name} (▲ ${statLabel(t, effect.up)} ▼ ${statLabel(t, effect.down)})`
+    : name;
 }

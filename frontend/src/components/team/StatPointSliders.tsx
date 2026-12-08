@@ -2,15 +2,18 @@ import { useTranslation } from "react-i18next";
 import type { StatPointSpread } from "../../lib/types";
 import { statLabel, type StatKey } from "../../lib/labels";
 import { SP_MAX_PER_STAT, SP_MAX_TOTAL, statPointsTotal } from "../../lib/champions";
+import { LockedStatRow } from "./LockedStatRow";
 
 const STAT_KEYS: (keyof StatPointSpread)[] = ["hp", "atk", "def", "spa", "spd", "spe"];
 
 interface Props {
   value: StatPointSpread;
   onChange: (next: StatPointSpread) => void;
+  /** Read-only bars: nothing can change until the slot is unlocked. */
+  locked?: boolean;
 }
 
-export function StatPointSliders({ value, onChange }: Props) {
+export function StatPointSliders({ value, onChange, locked = false }: Props) {
   const { t } = useTranslation();
   const total = statPointsTotal(value);
   const remaining = SP_MAX_TOTAL - total;
@@ -23,7 +26,9 @@ export function StatPointSliders({ value, onChange }: Props) {
 
   return (
     <div className="space-y-1">
-      {STAT_KEYS.map((key) => (
+      {STAT_KEYS.map((key) => locked ? (
+        <LockedStatRow key={key} label={statLabel(t, key as StatKey)} value={value[key]} max={SP_MAX_PER_STAT} />
+      ) : (
         <div key={key} className="flex items-center gap-2">
           <span
             className="w-10 text-[10px] font-semibold uppercase"

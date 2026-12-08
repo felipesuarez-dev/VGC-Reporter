@@ -798,6 +798,7 @@ mod tests {
                 format: Format::mc(),
                 build_mode: crate::domain::team::BuildMode::Champions,
                 notes: None,
+                favorite: false,
                 members: (0..6)
                     .map(|index| TeamMember::empty(format!("pkm{index}")))
                     .collect(),

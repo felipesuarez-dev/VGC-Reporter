@@ -139,6 +139,7 @@ export function buildArchetypeTeam(
     format,
     build_mode: "champions",
     notes: null,
+    favorite: false,
     members,
     created_at: null,
     updated_at: null,

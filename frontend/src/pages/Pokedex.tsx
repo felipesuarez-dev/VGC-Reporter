@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import { useOwnedSpecies } from "../hooks/useOwnedSpecies";
+import { isOwned } from "../lib/collection";
+import { ToggleSwitch } from "../components/ui/FormControls";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { SegmentedControl } from "../components/ui/FormControls";
@@ -52,6 +55,8 @@ export function Pokedex() {
   const [generation, setGeneration] = useState<number | "">("");
   const [weakAgainst, setWeakAgainst] = useState<PokemonType[]>([]);
   const [strongAgainst, setStrongAgainst] = useState<PokemonType[]>([]);
+  const { owned } = useOwnedSpecies();
+  const [onlyBox, setOnlyBox] = useState(false);
   const moveSummary = useMoveSummary();
   const sort = usePokedexStore((s) => s.sort);
   const setSort = usePokedexStore((s) => s.setSort);
@@ -159,6 +164,7 @@ export function Pokedex() {
       if (ability && !p.abilities.includes(ability)) return false;
       if (speciesLearningMove && !speciesLearningMove.has(p.id)) return false;
       if (generation !== "" && generationOf(p.num) !== generation) return false;
+      if (onlyBox && !isOwned(p.name, owned)) return false;
       if (weakAgainst.length > 0) {
         const anyWeak = weakAgainst.some(
           (ty) => defensiveMultiplier(p.types, ty) > 1,
@@ -172,7 +178,7 @@ export function Pokedex() {
       }
       return true;
     });
-  }, [data, ability, speciesLearningMove, generation, weakAgainst, strongAgainst]);
+  }, [data, ability, speciesLearningMove, generation, weakAgainst, strongAgainst, onlyBox, owned]);
 
   const sorted = useMemo(
     () => sortPokedex(filtered, sort, usageMap, allowedKeys),
@@ -306,6 +312,14 @@ export function Pokedex() {
             />
           </div>
         </div>
+
+        <ToggleSwitch
+          checked={onlyBox}
+          onChange={setOnlyBox}
+          disabled={owned.size === 0}
+          label={t("pokedex.only_box", { count: owned.size })}
+          hint={owned.size === 0 ? t("collection.empty_hint") : t("pokedex.only_box_hint")}
+        />
 
         <div>
           <label className="label">{t("pokedex.filter_weak_against")}</label>

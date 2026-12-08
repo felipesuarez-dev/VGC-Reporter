@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  Archive,
   BarChart3,
   Blocks,
   Bot,
@@ -41,6 +42,7 @@ export const NAV_SECTIONS: NavSection[] = [
   { to: "/pokedex", labelKey: "nav.pokedex", icon: BookOpen, group: "principal" },
   { to: "/team-builder", labelKey: "nav.team_builder", icon: Blocks, group: "competitivo" },
   { to: "/my-teams", labelKey: "nav.my_teams", icon: UsersRound, group: "competitivo" },
+  { to: "/box", labelKey: "nav.box", icon: Archive, group: "competitivo" },
   { to: "/top-teams", labelKey: "nav.top_teams", icon: Trophy, group: "competitivo" },
   { to: "/calculator", labelKey: "nav.calculator", icon: Calculator, group: "competitivo" },
   { to: "/lab", labelKey: "nav.lab", icon: FlaskConical, group: "competitivo" },

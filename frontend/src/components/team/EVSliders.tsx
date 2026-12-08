@@ -1,22 +1,26 @@
 import { useTranslation } from "react-i18next";
 import type { EvSpread } from "../../lib/types";
 import { statLabel, type StatKey } from "../../lib/labels";
+import { LockedStatRow } from "./LockedStatRow";
 
 const STAT_KEYS: (keyof EvSpread)[] = ["hp", "atk", "def", "spa", "spd", "spe"];
 
 interface Props {
   value: EvSpread;
   onChange: (next: EvSpread) => void;
+  locked?: boolean;
 }
 
-export function EVSliders({ value, onChange }: Props) {
+export function EVSliders({ value, onChange, locked = false }: Props) {
   const { t } = useTranslation();
   const total = STAT_KEYS.reduce((a, k) => a + value[k], 0);
   const over = total > 508;
 
   return (
     <div className="space-y-1">
-      {STAT_KEYS.map((k) => (
+      {STAT_KEYS.map((k) => locked ? (
+        <LockedStatRow key={k} label={statLabel(t, k as StatKey)} value={value[k]} max={252} />
+      ) : (
         <div key={k} className="flex items-center gap-2">
           <span
             className="w-10 text-[10px] font-semibold uppercase"

@@ -5,6 +5,7 @@ import { Meta } from "./pages/Meta";
 import { Pokedex } from "./pages/Pokedex";
 import { TeamBuilder } from "./pages/TeamBuilder";
 import { MyTeams } from "./pages/MyTeams";
+import { MyBox } from "./pages/MyBox";
 import { TopTeams } from "./pages/TopTeams";
 import { Calculator } from "./pages/Calculator";
 import { Lab } from "./pages/Lab";
@@ -40,6 +41,7 @@ export const appRoutes: RouteObject[] = [
   { path: "team-builder", element: <TeamBuilder /> },
   { path: "team-builder/:id", element: <TeamBuilder /> },
   { path: "my-teams", element: <MyTeams /> },
+  { path: "box", element: <MyBox /> },
   { path: "top-teams", element: <TopTeams /> },
   { path: "calculator", element: <Calculator /> },
   {

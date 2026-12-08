@@ -31,6 +31,16 @@ pub fn delete_team(state: State<'_, AppState>, id: i64) -> Result<(), AppError> 
 
 #[tauri::command]
 #[tracing::instrument(skip_all, err(Debug))]
+pub fn set_team_favorite(
+    state: State<'_, AppState>,
+    id: i64,
+    favorite: bool,
+) -> Result<(), AppError> {
+    state.teams.set_favorite(id, favorite)
+}
+
+#[tauri::command]
+#[tracing::instrument(skip_all, err(Debug))]
 pub fn import_showdown_text(text: String) -> Result<Team, AppError> {
     showdown_text::parse_team(&text)
 }

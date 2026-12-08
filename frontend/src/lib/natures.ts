@@ -51,3 +51,11 @@ export function naturesForStat(stat: NatureStat): NatureEffect[] {
     (entry) => entry.up === stat || entry.down === stat,
   );
 }
+
+/** The stat a nature raises and lowers; null for neutral or unknown names. */
+export function natureEffectOf(name: string | null | undefined): NatureEffect | null {
+  if (!name) return null;
+  const key = name.trim().toLowerCase();
+  const effect = NATURE_EFFECTS.find((entry) => entry.nature.toLowerCase() === key);
+  return effect && effect.up && effect.down ? effect : null;
+}

@@ -35,15 +35,15 @@ impl TeamRepo {
         };
         let team_id = if let Some(id) = team.id {
             tx.execute(
-                "UPDATE teams SET name=?1, format=?2, build_mode=?3, notes=?4, updated_at=?5 WHERE id=?6",
-                params![team.name, format_str, build_mode, team.notes, now, id],
+                "UPDATE teams SET name=?1, format=?2, build_mode=?3, notes=?4, updated_at=?5, favorite=?7 WHERE id=?6",
+                params![team.name, format_str, build_mode, team.notes, now, id, team.favorite],
             )?;
             tx.execute("DELETE FROM team_members WHERE team_id=?1", params![id])?;
             id
         } else {
             tx.execute(
-                "INSERT INTO teams (name, format, build_mode, notes, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5)",
-                params![team.name, format_str, build_mode, team.notes, now],
+                "INSERT INTO teams (name, format, build_mode, notes, created_at, updated_at, favorite) VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?6)",
+                params![team.name, format_str, build_mode, team.notes, now, team.favorite],
             )?;
             tx.last_insert_rowid()
         };
@@ -86,7 +86,7 @@ impl TeamRepo {
             .get()
             .map_err(|e| AppError::Internal(e.to_string()))?;
         let mut stmt = conn.prepare(
-            "SELECT id, name, format, build_mode, notes, created_at, updated_at FROM teams ORDER BY updated_at DESC",
+            "SELECT id, name, format, build_mode, notes, created_at, updated_at, favorite FROM teams ORDER BY favorite DESC, updated_at DESC",
         )?;
         let mut rows = stmt.query([])?;
         let mut teams = Vec::new();
@@ -98,6 +98,7 @@ impl TeamRepo {
             let notes: Option<String> = row.get(4)?;
             let created_at_str: String = row.get(5)?;
             let updated_at_str: String = row.get(6)?;
+            let favorite: bool = row.get::<_, i64>(7)? != 0;
             let format = parse_format(&format_str);
             let members = load_members(&conn, id)?;
             teams.push(Team {
@@ -106,6 +107,7 @@ impl TeamRepo {
                 format,
                 build_mode: parse_build_mode(&build_mode_str),
                 notes,
+                favorite,
                 members,
                 created_at: parse_dt(&created_at_str),
                 updated_at: parse_dt(&updated_at_str),
@@ -120,7 +122,7 @@ impl TeamRepo {
             .get()
             .map_err(|e| AppError::Internal(e.to_string()))?;
         let mut stmt = conn.prepare(
-            "SELECT id, name, format, build_mode, notes, created_at, updated_at FROM teams WHERE id=?1",
+            "SELECT id, name, format, build_mode, notes, created_at, updated_at, favorite FROM teams WHERE id=?1",
         )?;
         let mut rows = stmt.query(params![id])?;
         if let Some(row) = rows.next()? {
@@ -131,6 +133,7 @@ impl TeamRepo {
             let notes: Option<String> = row.get(4)?;
             let created_at_str: String = row.get(5)?;
             let updated_at_str: String = row.get(6)?;
+            let favorite: bool = row.get::<_, i64>(7)? != 0;
             let members = load_members(&conn, id)?;
             Ok(Some(Team {
                 id: Some(id),
@@ -138,6 +141,7 @@ impl TeamRepo {
                 format: parse_format(&format_str),
                 build_mode: parse_build_mode(&build_mode_str),
                 notes,
+                favorite,
                 members,
                 created_at: parse_dt(&created_at_str),
                 updated_at: parse_dt(&updated_at_str),
@@ -145,6 +149,23 @@ impl TeamRepo {
         } else {
             Ok(None)
         }
+    }
+
+    /// Pin or unpin a team. Leaves `updated_at` alone: starring a team is not
+    /// an edit and must not reshuffle the list.
+    pub fn set_favorite(&self, id: i64, favorite: bool) -> Result<(), AppError> {
+        let conn = self
+            .pool
+            .get()
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+        let changed = conn.execute(
+            "UPDATE teams SET favorite=?1 WHERE id=?2",
+            params![favorite, id],
+        )?;
+        if changed == 0 {
+            return Err(AppError::NotFound(format!("team {id}")));
+        }
+        Ok(())
     }
 
     pub fn delete(&self, id: i64) -> Result<(), AppError> {

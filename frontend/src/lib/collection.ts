@@ -37,3 +37,30 @@ export function toggleOwned(owned: ReadonlySet<string>, species: string): Set<st
 export function canBuild(species: readonly string[], owned: ReadonlySet<string>): boolean {
   return species.every((name) => isOwned(name, owned));
 }
+
+export interface BoxEntry<P> {
+  pokemon: P;
+  legal: boolean;
+}
+
+/**
+ * The box as Pokédex entries, base forms only (a Mega counts through its
+ * base), sorted by name. `allowed` is the regulation's allow-list; null when
+ * it is not loaded yet, which shows every entry as legal-unknown (false).
+ */
+export function boxEntries<P extends { name: string }>(
+  pokedex: readonly P[],
+  owned: ReadonlySet<string>,
+  allowed: readonly string[] | null,
+): BoxEntry<P>[] {
+  const allowedKeys = allowed ? new Set(allowed.map(canonicalSpeciesId)) : null;
+  const seen = new Set<string>();
+  const out: BoxEntry<P>[] = [];
+  for (const pokemon of pokedex) {
+    const key = canonicalSpeciesId(pokemon.name);
+    if (!owned.has(key) || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ pokemon, legal: allowedKeys?.has(key) ?? false });
+  }
+  return out.sort((a, b) => a.pokemon.name.localeCompare(b.pokemon.name));
+}

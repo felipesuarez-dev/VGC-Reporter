@@ -32,4 +32,8 @@ impl TeamService {
     pub fn delete(&self, id: i64) -> Result<(), AppError> {
         self.repo.delete(id)
     }
+
+    pub fn set_favorite(&self, id: i64, favorite: bool) -> Result<(), AppError> {
+        self.repo.set_favorite(id, favorite)
+    }
 }

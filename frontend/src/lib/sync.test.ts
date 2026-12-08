@@ -15,6 +15,7 @@ function team(id: number | null, name: string): Team {
     format: "regulation-m-c",
     build_mode: "champions",
     notes: null,
+    favorite: false,
     members: [emptyTeamMember()],
     created_at: null,
     updated_at: null,

@@ -20,7 +20,8 @@
     "learn": "Learn",
     "group_principal": "Main",
     "group_competitivo": "Competitive",
-    "group_sistema": "System"
+    "group_sistema": "System",
+    "box": "My box"
   },
   "entity": {
     "ability": "Ability",
@@ -397,7 +398,9 @@
     "sort_title": "Sort",
     "clear_filters": "Clear filters",
     "results_count": "{{count}} Pokémon",
-    "sort_regulation": "Reg. {{code}}"
+    "sort_regulation": "Reg. {{code}}",
+    "only_box": "Only my box ({{count}})",
+    "only_box_hint": "Show only the Pokémon you marked as yours."
   },
   "pokemon_detail": {
     "tabs": "Pokémon sections",
@@ -493,7 +496,18 @@
     "game_plan_edit": "Edit",
     "game_plan_empty": "No plan yet. Ask the Coach or write it in Edit.",
     "analyze_coach": "Analyze with the Coach",
-    "coach_prompt": "Analyze my builder team \"{{name}}\" ({{format}}): legality under the builder's checks, roles and gaps, threats from the meta of the regulation in force, and the speed and damage of the key pieces. Back it with data and suggest concrete improvements (item, move, SP spread or Pokémon) with their cost. Do not change the team until I ask."
+    "coach_prompt": "Analyze my builder team \"{{name}}\" ({{format}}): legality under the builder's checks, roles and gaps, threats from the meta of the regulation in force, and the speed and damage of the key pieces. Back it with data and suggest concrete improvements (item, move, SP spread or Pokémon) with their cost. Do not change the team until I ask.",
+    "nickname": "Nickname",
+    "nickname_placeholder": "Optional, as in the game (no nickname shows “{{species}}”)",
+    "stats_lock": "Lock stats",
+    "stats_unlock": "Unlock stats to edit them",
+    "stats_lock_all": "Lock all",
+    "stats_unlock_all": "Unlock all",
+    "stats_lock_all_hint": "Lock the stats of all six Pokémon",
+    "stats_unlock_all_hint": "Unlock the stats of all six Pokémon to edit them",
+    "stats_all_locked": "Stats locked",
+    "stats_unlocked_count_one": "{{count}} unlocked",
+    "stats_unlocked_count_other": "{{count}} unlocked"
   },
   "my_teams": {
     "title": "My Teams",
@@ -521,7 +535,9 @@
     "delete_title": "Delete team",
     "delete_confirm": "Delete “{{name}}”?",
     "delete_hint": "This action cannot be undone.",
-    "duplicate": "Duplicate"
+    "duplicate": "Duplicate",
+    "favorite": "Pin as favorite",
+    "unfavorite": "Remove from favorites"
   },
   "top_teams": {
     "title": "Top Teams",
@@ -1229,7 +1245,15 @@
       "nothing_selected": "Pick at least one team, setting or your preferences before sending.",
       "team_invalid": "One of the received teams has invalid data, so nothing was imported. Check that team on the other device.",
       "generic": "Sync failed. Try again; if it keeps happening, use the QR instead of the code."
-    }
+    },
+    "stat_locks": "Stat locks",
+    "stat_locks_hint": "Keeps you from moving SP or EVs by accident while scrolling the team builder.",
+    "stat_locks_locked": "Locked on open",
+    "stat_locks_remember": "Remember",
+    "stat_locks_off": "No locks",
+    "stat_locks_locked_hint": "Every time you open the builder, all six Pokémon's stats start locked. Tap the lock to edit them.",
+    "stat_locks_remember_hint": "The builder opens with the locks as you left them last time.",
+    "stat_locks_off_hint": "No locks: stats are always editable, as before."
   },
   "about": {
     "title": "About",
@@ -1299,7 +1323,9 @@
     "Gentle": "Gentle",
     "Sassy": "Sassy",
     "Careful": "Careful",
-    "Quirky": "Quirky"
+    "Quirky": "Quirky",
+    "neutral": "Neutral",
+    "effect_hint": "Raises {{up}} by 10% and lowers {{down}} by 10%"
   },
   "weather": {
     "None": "None",
@@ -1866,5 +1892,24 @@
     "only_buildable": "Only teams I can build ({{count}} in my box)",
     "only_buildable_hint": "Teams whose six Pokémon are all in your box. A Mega counts if you own its base form.",
     "empty_hint": "Mark Pokémon as “In my box” from their Pokédex page."
+  },
+  "box": {
+    "title": "My box",
+    "subtitle": "The Pokémon you own. Mark them from their Pokédex entry.",
+    "summary": "{{count}} Pokémon · {{legal}} legal in {{code}}",
+    "add_from_pokedex": "Add from the Pokédex",
+    "buildable_teams": "Teams I can build",
+    "empty_title": "Your box is empty",
+    "empty_body": "Open a Pokémon in the Pokédex and tap “Add to my box”. Then your Pokémon show here and you can filter Top Teams by the ones you can build.",
+    "remove": "Remove {{name}} from my box",
+    "open_detail": "Open entry",
+    "legal": "Legal in {{code}}",
+    "not_legal": "Not legal in {{code}}"
+  },
+  "move_detail": {
+    "learners": "Pokémon that learn it ({{count}})",
+    "only_legal": "Only those legal in {{code}}",
+    "no_learners": "No Pokémon learns it with this filter.",
+    "open_pokemon": "Open {{name}}'s entry"
   }
 }

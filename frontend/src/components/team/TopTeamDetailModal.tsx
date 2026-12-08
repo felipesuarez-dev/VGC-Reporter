@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { NatureEffectTag } from "../pokemon/NatureEffectTag";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { canonicalSpeciesId, type EvStatSpread, type TopTeam } from "../../lib/types";
@@ -153,7 +154,8 @@ export function TopTeamDetailModal({ team, onClose }: Props) {
                         <span style={{ color: "var(--text-dim)" }}>
                           {t("team_builder.nature")}:
                         </span>{" "}
-                        {t(`natures.${m.nature}`, { defaultValue: m.nature })}
+                        {t(`natures.${m.nature}`, { defaultValue: m.nature })}{" "}
+                        <NatureEffectTag nature={m.nature} />
                       </div>
                     )}
                     {m.evs && (

@@ -8,6 +8,7 @@ import { useMoveSummary } from "../../hooks/useMoveCatalog";
 import { TypeBadge } from "../pokemon/TypeBadge";
 import { MoveCategoryIcon } from "../pokemon/MoveCategoryIcon";
 import { useModalBack } from "../../hooks/useModalBack";
+import { MoveLearners } from "./MoveLearners";
 
 export function MoveDetailModal() {
   const { t } = useTranslation();
@@ -42,7 +43,7 @@ export function MoveDetailModal() {
       onClick={close}
     >
       <div
-        className="relative w-full max-w-md rounded-xl border p-5 shadow-2xl"
+        className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl border p-5 shadow-2xl"
         style={{
           backgroundColor: "var(--bg-elev)",
           borderColor: "var(--border)",
@@ -87,6 +88,7 @@ export function MoveDetailModal() {
             {description}
           </p>
         )}
+        <MoveLearners move={name} onOpen={close} />
       </div>
     </div>
   );

@@ -46,6 +46,8 @@ function clampSidebarWidth(px: number): number {
   );
 }
 
+export type StatLockMode = "locked" | "remember" | "off";
+
 interface UiState {
   theme: Theme;
   timeZone: string;
@@ -72,6 +74,12 @@ interface UiState {
   contentWidth: "contained" | "full";
   /** Coach behavior: analyze only, or edit the team in construction. */
   coachMode: "plan" | "build";
+  /**
+   * Team builder stat locks: `locked` locks every slot when the builder
+   * opens, `remember` restores the last state, `off` hides the locks.
+   */
+  statLockMode: StatLockMode;
+  statLocksRemembered: boolean[];
   settingsCollapsed: Record<string, boolean>;
   confirmAllTopTeams: boolean;
   confirmLargeMdExport: boolean;
@@ -109,6 +117,8 @@ interface UiState {
   setFontSizePx: (px: number) => void;
   setContentWidth: (width: "contained" | "full") => void;
   setCoachMode: (mode: "plan" | "build") => void;
+  setStatLockMode: (mode: StatLockMode) => void;
+  setStatLocksRemembered: (locks: boolean[]) => void;
   setSettingsCollapsed: (id: string, collapsed: boolean) => void;
   setAllSettingsCollapsed: (ids: string[], collapsed: boolean) => void;
   setConfirmAllTopTeams: (v: boolean) => void;
@@ -148,6 +158,8 @@ export const useUiStore = create<UiState>()(
       fontSizePx: FONT_SIZE_DEFAULT,
       contentWidth: "full",
       coachMode: "plan",
+      statLockMode: "locked",
+      statLocksRemembered: [true, true, true, true, true, true],
       settingsCollapsed: {},
       confirmAllTopTeams: true,
       confirmLargeMdExport: true,
@@ -264,6 +276,8 @@ export const useUiStore = create<UiState>()(
       setFontSizePx: (px) => set({ fontSizePx: clampFontSize(px) }),
       setContentWidth: (contentWidth) => set({ contentWidth }),
       setCoachMode: (coachMode) => set({ coachMode }),
+      setStatLockMode: (statLockMode) => set({ statLockMode }),
+      setStatLocksRemembered: (statLocksRemembered) => set({ statLocksRemembered }),
       setSettingsCollapsed: (id, collapsed) =>
         set((state) => ({
           settingsCollapsed: { ...state.settingsCollapsed, [id]: collapsed },
@@ -309,7 +323,7 @@ export const useUiStore = create<UiState>()(
     }),
     {
       name: "vgc-ui",
-      version: 25,
+      version: 26,
       migrate: (persisted: unknown, version: number) => {
         const prior = (persisted ?? {}) as Partial<UiState> & {
           theme?: string;
@@ -421,6 +435,14 @@ export const useUiStore = create<UiState>()(
               : FONT_SIZE_DEFAULT,
           contentWidth: prior.contentWidth === "contained" ? "contained" : "full",
           coachMode: prior.coachMode === "build" ? "build" : "plan",
+          statLockMode:
+            prior.statLockMode === "remember" || prior.statLockMode === "off"
+              ? prior.statLockMode
+              : "locked",
+          statLocksRemembered:
+            Array.isArray(prior.statLocksRemembered) && prior.statLocksRemembered.length === 6
+              ? prior.statLocksRemembered.map(Boolean)
+              : [true, true, true, true, true, true],
           settingsCollapsed:
             version >= 17 &&
             prior.settingsCollapsed &&

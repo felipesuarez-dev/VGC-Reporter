@@ -4,7 +4,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Copy, Download, Pencil, Trash2, Plus, Upload } from "lucide-react";
+import { Copy, Download, Pencil, Trash2, Plus, Star, Upload } from "lucide-react";
+import { sortFavoritesFirst } from "../lib/teamOrder";
 import { ipc } from "../lib/ipc";
 import { queryKeys } from "../lib/queryKeys";
 import { useRegulationCatalog } from "../hooks/useRegulationCatalog";
@@ -44,12 +45,28 @@ export function MyTeams() {
     }
   };
 
+  // Starring is optimistic: the card jumps to the top at once and the list
+  // reloads from SQLite (favorites first, then most recently edited).
+  const toggleFavorite = async (team: NonNullable<typeof data>[number]) => {
+    if (!team.id) return;
+    const favorite = !team.favorite;
+    qc.setQueryData<NonNullable<typeof data>>(queryKeys.teams.list, (teams) =>
+      teams ? sortFavoritesFirst(teams.map((item) => (item.id === team.id ? { ...item, favorite } : item))) : teams,
+    );
+    try {
+      await ipc.setTeamFavorite(team.id, favorite);
+    } finally {
+      await qc.invalidateQueries({ queryKey: queryKeys.teams.list });
+    }
+  };
+
   const duplicate = async (team: NonNullable<typeof data>[number]) => {
     if (!team.id) return;
     const { id: _id, created_at: _created, updated_at: _updated, ...rest } = team;
     const copy = {
       ...rest,
       id: null,
+      favorite: false,
       name: t("my_teams.copy_name", { name: team.name }),
       created_at: null,
       updated_at: null,
@@ -138,7 +155,11 @@ export function MyTeams() {
               moves: m.moves,
             }));
           return (
-            <div key={team.id ?? team.name} className="card space-y-3">
+            <div
+              key={team.id ?? team.name}
+              className="card space-y-3"
+              style={team.favorite ? { borderColor: "color-mix(in srgb, var(--warning) 55%, var(--border))" } : undefined}
+            >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   <div
@@ -202,6 +223,21 @@ export function MyTeams() {
                   )}
                 </div>
                 <div className="flex gap-1">
+                  <button
+                    type="button"
+                    onClick={() => void toggleFavorite(team)}
+                    disabled={!team.id}
+                    className="flex h-8 w-8 items-center justify-center rounded hover:bg-[var(--bg-elev-strong)] disabled:opacity-30"
+                    title={team.favorite ? t("my_teams.unfavorite") : t("my_teams.favorite")}
+                    aria-label={team.favorite ? t("my_teams.unfavorite") : t("my_teams.favorite")}
+                    aria-pressed={Boolean(team.favorite)}
+                    data-testid="team-favorite"
+                  >
+                    <Star
+                      size={15}
+                      className={team.favorite ? "fill-amber-300 text-amber-300" : "text-[var(--text-muted)]"}
+                    />
+                  </button>
                   <Link
                     to={`/team-builder/${team.id}`}
                     className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-elev-strong)] hover:text-[var(--text)]"

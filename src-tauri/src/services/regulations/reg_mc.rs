@@ -143,6 +143,7 @@ mod tests {
             format: Format::mc(),
             build_mode: BuildMode::Classic,
             notes: None,
+            favorite: false,
             members,
             created_at: None,
             updated_at: None,

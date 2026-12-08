@@ -8,6 +8,7 @@ export const ROUTE_I18N: { pattern: string; key: string }[] = [
   { pattern: "/team-builder", key: "nav.team_builder" },
   { pattern: "/team-builder/:id", key: "nav.team_builder" },
   { pattern: "/my-teams", key: "nav.my_teams" },
+  { pattern: "/box", key: "nav.box" },
   { pattern: "/top-teams", key: "nav.top_teams" },
   { pattern: "/calculator", key: "nav.calculator" },
   { pattern: "/lab", key: "nav.lab" },
