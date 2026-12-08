@@ -213,8 +213,12 @@ impl RegulationService {
     }
 
     /// Official news feed, shared by the Dashboard regulation view.
-    pub async fn news(&self, force: bool) -> Result<Vec<RegulationNewsItem>, AppError> {
-        self.official.news(force).await
+    pub async fn news(
+        &self,
+        force: bool,
+        language: &str,
+    ) -> Result<Vec<RegulationNewsItem>, AppError> {
+        self.official.news(force, language).await
     }
 
     /// Official Play! Pokémon live broadcast, if there is one. `source` is the

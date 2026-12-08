@@ -9,8 +9,24 @@ use std::sync::Arc;
 
 /// Official Pokémon Champions news index. It is a small JSON file; the
 /// individual article links are relative to the same host.
+const NEWS_BASE: &str = "https://champions-news.pokemon-home.com";
+/// Regulation discovery parses English titles ("Regulation Set M-D"), so it
+/// always reads the English feed whatever the app language is.
 const NEWS_LIST: &str = "https://champions-news.pokemon-home.com/en/json/list.json";
 const NEWS_HOST: &str = "https://champions-news.pokemon-home.com/en/";
+
+/// The official news site publishes en, es, fr, it and de (no pt, no LatAm
+/// split): every app language maps to one of those. Before 0.10.0 the feed
+/// was always English.
+pub fn news_language(app_language: &str) -> &'static str {
+    match app_language.get(..2).unwrap_or("en").to_ascii_lowercase().as_str() {
+        "es" => "es",
+        "fr" => "fr",
+        "it" => "it",
+        "de" => "de",
+        _ => "en",
+    }
+}
 
 #[derive(Debug, Clone, Deserialize)]
 struct NewsList {
@@ -172,19 +188,32 @@ impl OfficialRegulationClient {
 
     /// Official news feed used by the Dashboard regulation view. The list is
     /// chronological and capped so the UI does not render the entire archive.
-    pub async fn news(&self, force: bool) -> Result<Vec<RegulationNewsItem>, AppError> {
+    pub async fn news(
+        &self,
+        force: bool,
+        app_language: &str,
+    ) -> Result<Vec<RegulationNewsItem>, AppError> {
         let ttl = if force {
             0
         } else {
             config::TTL_REGULATION_OFFICIAL
         };
-        let bytes = self.http.get_cached(NEWS_LIST, ttl).await?;
+        let lang = news_language(app_language);
+        let host = format!("{NEWS_BASE}/{lang}/");
+        let bytes = match self.http.get_cached(&format!("{host}json/list.json"), ttl).await {
+            Ok(bytes) => bytes,
+            Err(error) if lang != "en" => {
+                tracing::warn!(%error, lang, "official news unavailable in this language; using English");
+                return Box::pin(self.news(force, "en")).await;
+            }
+            Err(error) => return Err(error),
+        };
         let list: NewsList = serde_json::from_slice(&bytes)?;
         let mut out: Vec<RegulationNewsItem> = list
             .data
             .into_iter()
             .filter(|n| !n.title.trim().is_empty() && !n.link.trim().is_empty())
-            .map(|item| to_news_item(NEWS_HOST, item))
+            .map(|item| to_news_item(&host, item))
             .collect();
         out.sort_by(|a, b| b.published_at.cmp(&a.published_at));
         out.truncate(30);
@@ -788,6 +817,15 @@ mod tests {
         }
       ]
     }"#;
+
+    #[test]
+    fn news_follow_the_app_language() {
+        assert_eq!(news_language("es-419"), "es");
+        assert_eq!(news_language("es"), "es");
+        assert_eq!(news_language("fr"), "fr");
+        assert_eq!(news_language("pt"), "en");
+        assert_eq!(news_language(""), "en");
+    }
 
     #[test]
     fn maps_the_official_news_feed() {

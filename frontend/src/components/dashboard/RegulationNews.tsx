@@ -25,8 +25,8 @@ export function RegulationNews({ className = "card", compact = false }: Props) {
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<RegulationNewsItem | null>(null);
   const news = useQuery({
-    queryKey: queryKeys.regulationNews,
-    queryFn: () => ipc.getRegulationNews(),
+    queryKey: [...queryKeys.regulationNews, i18n.language],
+    queryFn: () => ipc.getRegulationNews(false, i18n.language),
     staleTime: 15 * 60 * 1000,
     refetchInterval: 30 * 60 * 1000,
     retry: 1,

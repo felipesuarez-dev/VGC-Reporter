@@ -171,8 +171,8 @@ export const ipc = {
   getRegulationStatus: () => call<RegulationSyncStatus>("get_regulation_status"),
   getRegulationTransition: () =>
     call<RegulationChange | null>("get_regulation_transition"),
-  getRegulationNews: (force = false) =>
-    call<RegulationNewsItem[]>("get_regulation_news", { force }),
+  getRegulationNews: (force = false, language = "en") =>
+    call<RegulationNewsItem[]>("get_regulation_news", { force, language }),
   getOfficialLiveStream: (force = false) =>
     call<OfficialLiveStream | null>("get_official_live_stream", { force }),
   getLiveStreams: (force = false) =>

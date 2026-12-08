@@ -66,8 +66,12 @@ pub async fn refresh_regulations(
 pub async fn get_regulation_news(
     state: State<'_, AppState>,
     force: Option<bool>,
+    language: Option<String>,
 ) -> Result<Vec<RegulationNewsItem>, AppError> {
-    state.regulations.news(force.unwrap_or(false)).await
+    state
+        .regulations
+        .news(force.unwrap_or(false), language.as_deref().unwrap_or("en"))
+        .await
 }
 
 #[tauri::command]
