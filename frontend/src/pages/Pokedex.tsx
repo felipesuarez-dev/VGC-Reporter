@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
+import { useCollectionStore } from "../stores/collectionStore";
+import { Link } from "react-router-dom";
 import { useOwnedSpecies } from "../hooks/useOwnedSpecies";
 import { isOwned } from "../lib/collection";
-import { ToggleSwitch } from "../components/ui/FormControls";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { SegmentedControl } from "../components/ui/FormControls";
-import { Loader2 } from "lucide-react";
+import { Loader2, Trophy } from "lucide-react";
 import { ipc } from "../lib/ipc";
 import { queryKeys } from "../lib/queryKeys";
 import {
@@ -56,7 +57,10 @@ export function Pokedex() {
   const [weakAgainst, setWeakAgainst] = useState<PokemonType[]>([]);
   const [strongAgainst, setStrongAgainst] = useState<PokemonType[]>([]);
   const { owned } = useOwnedSpecies();
-  const [onlyBox, setOnlyBox] = useState(false);
+  // "Mi caja" is a tab of the Pokédex (0.10.0): same filters, only owned.
+  const onlyBox = useCollectionStore((s) => s.pokedexView) === "box";
+  const setTab = useCollectionStore((s) => s.setPokedexView);
+  const setOnlyBuildable = useCollectionStore((s) => s.setOnlyBuildable);
   const moveSummary = useMoveSummary();
   const sort = usePokedexStore((s) => s.sort);
   const setSort = usePokedexStore((s) => s.setSort);
@@ -219,12 +223,29 @@ export function Pokedex() {
   return (
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-2">
-        <div>
+        <div className="space-y-2">
           <h1 className="text-2xl font-bold">{t("pokedex.title")}</h1>
+          <SegmentedControl<"all" | "box">
+            value={onlyBox ? "box" : "all"}
+            onChange={setTab}
+            label={t("pokedex.tabs_label")}
+            options={[
+              { value: "all", label: t("pokedex.tab_all") },
+              { value: "box", label: t("pokedex.tab_box", { count: owned.size }) },
+            ]}
+          />
           <p className="text-xs" style={{ color: "var(--text-dim)" }}>
-            {t("pokedex.results_count", { count: sorted.length })}
+            {onlyBox
+              ? t("pokedex.box_summary", { count: sorted.length })
+              : t("pokedex.results_count", { count: sorted.length })}
           </p>
         </div>
+        {onlyBox && owned.size > 0 && (
+          <Link to="/top-teams" onClick={() => setOnlyBuildable(true)} className="btn-primary h-8 text-xs">
+            <Trophy size={14} className="mr-1" />
+            {t("box.buildable_teams")}
+          </Link>
+        )}
         {hasActiveFilter && (
           <button type="button" className="btn-ghost h-8 text-xs" onClick={clearAll}>
             {t("pokedex.clear_filters")}
@@ -312,14 +333,6 @@ export function Pokedex() {
             />
           </div>
         </div>
-
-        <ToggleSwitch
-          checked={onlyBox}
-          onChange={setOnlyBox}
-          disabled={owned.size === 0}
-          label={t("pokedex.only_box", { count: owned.size })}
-          hint={owned.size === 0 ? t("collection.empty_hint") : t("pokedex.only_box_hint")}
-        />
 
         <div>
           <label className="label">{t("pokedex.filter_weak_against")}</label>
@@ -415,7 +428,15 @@ export function Pokedex() {
           {t("common.error")}
         </div>
       )}
-      {data && sorted.length === 0 && !regulationLoading && (
+      {data && onlyBox && owned.size === 0 && (
+        <div className="card space-y-2 text-sm" style={{ color: "var(--text-muted)" }} data-testid="box-empty">
+          <p className="font-semibold" style={{ color: "var(--text)" }}>
+            {t("box.empty_title")}
+          </p>
+          <p>{t("box.empty_body")}</p>
+        </div>
+      )}
+      {data && sorted.length === 0 && !regulationLoading && !(onlyBox && owned.size === 0) && (
         <div className="card" style={{ color: "var(--text-muted)" }}>
           {t("common.empty")}
         </div>

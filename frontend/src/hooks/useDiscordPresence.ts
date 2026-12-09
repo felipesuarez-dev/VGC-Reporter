@@ -17,6 +17,9 @@ export function useDiscordPresence() {
   useEffect(() => {
     if (isAndroidApp() || typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
     const details = enabled ? t(discordActivityKey(pathname)) : null;
-    void ipc.discordSetActivity(details).catch(() => undefined);
+    // Two buttons under the activity: the project on GitHub and the download.
+    void ipc
+      .discordSetActivity(details, t("discord.button_github"), t("discord.button_download"))
+      .catch(() => undefined);
   }, [pathname, enabled, t, i18n.language]);
 }

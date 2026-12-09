@@ -39,7 +39,7 @@ Todo se cachea localmente para que la próxima visita sea instantánea.
 
 ## Novedades de la 0.10
 
-- **Solo mi caja**: muestra solo los Pokémon que marcaste como tuyos (ver [Mi caja](./caja.md)).
+- **Pestaña Mi caja**: arriba, «Pokédex / Mi caja (N)» cambia entre todo el Pokédex y tus Pokémon, con los mismos filtros (ver [Mi caja](./caja.md)).
 - **Naturalezas**: en el detalle, cada naturaleza más usada dice qué stat sube (▲) y cuál baja (▼).
 - **Enlaces**: en la ficha de un Pokémon, cada movimiento, objeto y habilidad (pestaña Movimientos, sets y más usados) es un enlace: tócalo para abrir su detalle. Las Megas muestran los movimientos de su forma base.
 - **Movimientos**: al abrir un movimiento verás **los Pokémon que lo aprenden** (Megas incluidas); el interruptor deja ver solo los legales de la regulación vigente o todos. Tocar uno abre su ficha.

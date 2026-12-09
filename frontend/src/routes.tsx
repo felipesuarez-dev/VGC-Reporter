@@ -1,11 +1,12 @@
-import { Navigate, type RouteObject } from "react-router-dom";
+import { useEffect } from "react";
+import { Navigate, useNavigate, type RouteObject } from "react-router-dom";
+import { useCollectionStore } from "./stores/collectionStore";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { Dashboard } from "./pages/Dashboard";
 import { Meta } from "./pages/Meta";
 import { Pokedex } from "./pages/Pokedex";
 import { TeamBuilder } from "./pages/TeamBuilder";
 import { MyTeams } from "./pages/MyTeams";
-import { MyBox } from "./pages/MyBox";
 import { TopTeams } from "./pages/TopTeams";
 import { Calculator } from "./pages/Calculator";
 import { Lab } from "./pages/Lab";
@@ -41,7 +42,7 @@ export const appRoutes: RouteObject[] = [
   { path: "team-builder", element: <TeamBuilder /> },
   { path: "team-builder/:id", element: <TeamBuilder /> },
   { path: "my-teams", element: <MyTeams /> },
-  { path: "box", element: <MyBox /> },
+  { path: "box", element: <BoxRedirect /> },
   { path: "top-teams", element: <TopTeams /> },
   { path: "calculator", element: <Calculator /> },
   {
@@ -71,3 +72,13 @@ export const appRoutes: RouteObject[] = [
   { path: "damage-calc", element: <Navigate to="/calculator" replace /> },
   { path: "settings", element: <Settings /> },
 ];
+
+/** Old "Mi caja" route: opens the Pokédex on its box tab. */
+function BoxRedirect() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    useCollectionStore.getState().setPokedexView("box");
+    navigate("/pokedex", { replace: true });
+  }, [navigate]);
+  return null;
+}

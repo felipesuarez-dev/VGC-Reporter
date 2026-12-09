@@ -23,3 +23,15 @@ describe("resolveSpecies", () => {
     expect(resolveSpecies("", dex)).toBeUndefined();
   });
 });
+
+describe("Megas listed per forme", () => {
+  it("resolves Tatsugiri-Mega to a forme the Pokédex has", async () => {
+    const { resolveSpecies } = await import("./speciesLookup");
+    const dex = ["Tatsugiri", "Tatsugiri-Droopy-Mega", "Tatsugiri-Curly-Mega", "Heatran-Mega"].map(
+      (name) => ({ id: name.toLowerCase().replace(/[^a-z0-9]/g, ""), name }) as never,
+    );
+    expect(resolveSpecies("Tatsugiri-Mega", dex)?.name).toBe("Tatsugiri-Curly-Mega");
+    expect(resolveSpecies("Heatran-Mega", dex)?.name).toBe("Heatran-Mega");
+    expect(resolveSpecies("Pikachu-Mega", dex)).toBeUndefined();
+  });
+});

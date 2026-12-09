@@ -4,10 +4,10 @@
 - **Candados de stats** en el constructor: uno por Pokémon y uno general, para no mover los SP al deslizar la pantalla. En Ajustes eliges si abren bloqueados, recuerdan su estado o no hay candados.
 - **Apodo** con la especie debajo y **badge de tipo** en cada movimiento.
 - **Favoritos** en Mis equipos: la estrella fija el equipo arriba.
-- **Mi caja**: página propia, legalidad en la regulación vigente, «Equipos que puedo armar» y filtro «Solo mi caja» en la Pokédex.
+- **Mi caja** como pestaña de la Pokédex, con todos sus filtros y «Equipos que puedo armar».
 - **Quién aprende cada movimiento**, en su detalle (Megas incluidas).
 - **Enlaces a movimientos, objetos y habilidades** en toda la app: desde la ficha de un Pokémon abres el detalle de cada movimiento.
-- **Discord**: el logo de VGC Reporter y la pantalla en uso en tu actividad de Discord (escritorio).
+- **Discord**: el logo de VGC Reporter, la pantalla en uso y los botones «Ver en GitHub» y «Descargar la app» en tu actividad de Discord (escritorio).
 
 ## Cambios
 
@@ -20,6 +20,9 @@
 
 - **Mega Tatsugiri** sin imagen en la Pokédex, el meta, el Laboratorio y el constructor.
 - **Movimientos de las Megas**: la pestaña salía vacía; ahora muestra los de su forma base.
+- **Mi caja** perdía Pokémon si se marcaban antes de cargar los ajustes.
+- **Tatsugiri-Mega** en «Megas elegibles» sin imagen ni ficha.
+- **Mis equipos**: íconos de las tarjetas alineados.
 - **Laboratorio** recomendaba de lead a un Pokémon que el lead rival deja KO (Basculegion contra Rillaboom).
 - **Noticias oficiales**: la vista previa salía bloqueada dentro de la app.
 

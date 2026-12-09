@@ -7,8 +7,17 @@ use tauri::State;
 pub fn discord_set_activity(
     presence: State<'_, DiscordPresence>,
     details: Option<String>,
+    github_label: Option<String>,
+    download_label: Option<String>,
 ) -> DiscordStatus {
-    presence.update(details.as_deref(), DiscordPresence::configured_id())
+    presence.update(
+        details.as_deref(),
+        DiscordPresence::configured_id(),
+        (
+            github_label.as_deref().unwrap_or(""),
+            download_label.as_deref().unwrap_or(""),
+        ),
+    )
 }
 
 /// Whether this build carries a Discord application id (Settings explains

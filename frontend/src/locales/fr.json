@@ -25,8 +25,7 @@
     "learn": "Apprendre",
     "group_principal": "Principal",
     "group_competitivo": "Compétitif",
-    "group_sistema": "Système",
-    "box": "Ma boîte"
+    "group_sistema": "Système"
   },
   "entity": {
     "ability": "Talent",
@@ -404,8 +403,10 @@
     "clear_filters": "Effacer les filtres",
     "results_count": "{{count}} Pokémon",
     "sort_regulation": "Règl. {{code}}",
-    "only_box": "Seulement ma boîte ({{count}})",
-    "only_box_hint": "N'affiche que les Pokémon marqués comme les tiens."
+    "tabs_label": "Vue",
+    "tab_all": "Pokédex",
+    "tab_box": "Ma boîte ({{count}})",
+    "box_summary": "{{count}} Pokémon de ta boîte avec ces filtres"
   },
   "pokemon_detail": {
     "tabs": "Sections du Pokémon",
@@ -1908,17 +1909,9 @@
     "empty_hint": "Marque des Pokémon « Dans ma boîte » depuis leur fiche du Pokédex."
   },
   "box": {
-    "title": "Ma boîte",
-    "subtitle": "Les Pokémon que tu possèdes. Marque-les depuis leur fiche du Pokédex.",
-    "summary": "{{count}} Pokémon · {{legal}} légaux en {{code}}",
-    "add_from_pokedex": "Ajouter depuis le Pokédex",
     "buildable_teams": "Équipes que je peux monter",
     "empty_title": "Ta boîte est vide",
-    "empty_body": "Ouvre un Pokémon dans le Pokédex et touche « Ajouter à ma boîte ». Tes Pokémon apparaîtront ici et tu pourras filtrer les Top Équipes que tu peux monter.",
-    "remove": "Retirer {{name}} de ma boîte",
-    "open_detail": "Voir la fiche",
-    "legal": "Légal en {{code}}",
-    "not_legal": "Non légal en {{code}}"
+    "empty_body": "Ouvre un Pokémon dans le Pokédex et touche « Ajouter à ma boîte ». Tes Pokémon apparaîtront ici et tu pourras filtrer les Top Équipes que tu peux monter."
   },
   "move_detail": {
     "learners": "Pokémon qui l'apprennent ({{count}})",
@@ -1941,6 +1934,8 @@
       "learn": "Apprend le VGC",
       "docs": "Lit la documentation",
       "settings": "Règle l'app"
-    }
+    },
+    "button_github": "Voir sur GitHub",
+    "button_download": "Télécharger l'app"
   }
 }

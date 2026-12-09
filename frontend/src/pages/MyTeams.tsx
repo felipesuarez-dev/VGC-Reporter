@@ -222,7 +222,7 @@ export function MyTeams() {
                     </p>
                   )}
                 </div>
-                <div className="flex gap-1">
+                <div className="flex shrink-0 items-center gap-0.5">
                   <button
                     type="button"
                     onClick={() => void toggleFavorite(team)}
@@ -234,13 +234,13 @@ export function MyTeams() {
                     data-testid="team-favorite"
                   >
                     <Star
-                      size={15}
+                      size={14}
                       className={team.favorite ? "fill-amber-300 text-amber-300" : "text-[var(--text-muted)]"}
                     />
                   </button>
                   <Link
                     to={`/team-builder/${team.id}`}
-                    className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-elev-strong)] hover:text-[var(--text)]"
+                    className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-elev-strong)] hover:text-[var(--text)]"
                     title={t("common.edit")}
                   >
                     <Pencil size={14} />
@@ -249,7 +249,7 @@ export function MyTeams() {
                     type="button"
                     onClick={() => void duplicate(team)}
                     disabled={!team.id}
-                    className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-elev-strong)] hover:text-[var(--accent)] disabled:opacity-30"
+                    className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-elev-strong)] hover:text-[var(--accent)] disabled:opacity-30"
                     title={t("my_teams.duplicate")}
                     aria-label={t("my_teams.duplicate")}
                   >
@@ -261,7 +261,7 @@ export function MyTeams() {
                       team.id &&
                       setPendingDelete({ id: team.id, name: team.name })
                     }
-                    className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-elev-strong)] hover:text-[var(--danger)]"
+                    className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-elev-strong)] hover:text-[var(--danger)]"
                     title={t("common.delete")}
                     aria-label={t("common.delete")}
                   >

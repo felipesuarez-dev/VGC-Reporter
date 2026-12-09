@@ -20,8 +20,7 @@
     "learn": "Aprender",
     "group_principal": "Principal",
     "group_competitivo": "Competitivo",
-    "group_sistema": "Sistema",
-    "box": "Mi caja"
+    "group_sistema": "Sistema"
   },
   "entity": {
     "ability": "Habilidad",
@@ -399,8 +398,10 @@
     "clear_filters": "Limpiar filtros",
     "results_count": "{{count}} Pokémon",
     "sort_regulation": "Reg. {{code}}",
-    "only_box": "Solo mi caja ({{count}})",
-    "only_box_hint": "Muestra solo los Pokémon que marcaste como tuyos."
+    "tabs_label": "Vista",
+    "tab_all": "Pokédex",
+    "tab_box": "Mi caja ({{count}})",
+    "box_summary": "{{count}} Pokémon de tu caja con estos filtros"
   },
   "pokemon_detail": {
     "tabs": "Secciones del Pokémon",
@@ -1903,17 +1904,9 @@
     "empty_hint": "Marca Pokémon como «En mi caja» desde su ficha en la Pokédex."
   },
   "box": {
-    "title": "Mi caja",
-    "subtitle": "Los Pokémon que tienes. Márcalos desde su ficha en la Pokédex.",
-    "summary": "{{count}} Pokémon · {{legal}} legales en {{code}}",
-    "add_from_pokedex": "Agregar desde la Pokédex",
     "buildable_teams": "Equipos que puedo armar",
     "empty_title": "Tu caja está vacía",
-    "empty_body": "Abre un Pokémon en la Pokédex y toca «Añadir a mi caja». Después verás aquí tus Pokémon y podrás filtrar Top Equipos por los que puedes armar.",
-    "remove": "Quitar a {{name}} de mi caja",
-    "open_detail": "Ver ficha",
-    "legal": "Legal en {{code}}",
-    "not_legal": "No legal en {{code}}"
+    "empty_body": "Abre un Pokémon en la Pokédex y toca «Añadir a mi caja». Después verás aquí tus Pokémon y podrás filtrar Top Equipos por los que puedes armar."
   },
   "move_detail": {
     "learners": "Pokémon que lo aprenden ({{count}})",
@@ -1936,6 +1929,8 @@
       "learn": "Aprendiendo VGC",
       "docs": "Leyendo la documentación",
       "settings": "Ajustando la app"
-    }
+    },
+    "button_github": "Ver en GitHub",
+    "button_download": "Descargar la app"
   }
 }

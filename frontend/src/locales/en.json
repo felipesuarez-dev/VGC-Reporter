@@ -20,8 +20,7 @@
     "learn": "Learn",
     "group_principal": "Main",
     "group_competitivo": "Competitive",
-    "group_sistema": "System",
-    "box": "My box"
+    "group_sistema": "System"
   },
   "entity": {
     "ability": "Ability",
@@ -399,8 +398,10 @@
     "clear_filters": "Clear filters",
     "results_count": "{{count}} Pokémon",
     "sort_regulation": "Reg. {{code}}",
-    "only_box": "Only my box ({{count}})",
-    "only_box_hint": "Show only the Pokémon you marked as yours."
+    "tabs_label": "View",
+    "tab_all": "Pokédex",
+    "tab_box": "My box ({{count}})",
+    "box_summary": "{{count}} Pokémon from your box with these filters"
   },
   "pokemon_detail": {
     "tabs": "Pokémon sections",
@@ -1903,17 +1904,9 @@
     "empty_hint": "Mark Pokémon as “In my box” from their Pokédex page."
   },
   "box": {
-    "title": "My box",
-    "subtitle": "The Pokémon you own. Mark them from their Pokédex entry.",
-    "summary": "{{count}} Pokémon · {{legal}} legal in {{code}}",
-    "add_from_pokedex": "Add from the Pokédex",
     "buildable_teams": "Teams I can build",
     "empty_title": "Your box is empty",
-    "empty_body": "Open a Pokémon in the Pokédex and tap “Add to my box”. Then your Pokémon show here and you can filter Top Teams by the ones you can build.",
-    "remove": "Remove {{name}} from my box",
-    "open_detail": "Open entry",
-    "legal": "Legal in {{code}}",
-    "not_legal": "Not legal in {{code}}"
+    "empty_body": "Open a Pokémon in the Pokédex and tap “Add to my box”. Then your Pokémon show here and you can filter Top Teams by the ones you can build."
   },
   "move_detail": {
     "learners": "Pokémon that learn it ({{count}})",
@@ -1936,6 +1929,8 @@
       "learn": "Learning VGC",
       "docs": "Reading the docs",
       "settings": "Tuning the app"
-    }
+    },
+    "button_github": "View on GitHub",
+    "button_download": "Download the app"
   }
 }

@@ -113,7 +113,8 @@ Idioma, tema, tamaño de fuente, zona horaria global, país local, widgets, tabl
 
 ## 0.10.0
 
-- `/box` → `pages/MyBox.tsx` (`boxEntries` en `lib/collection.ts`), en `NAV_SECTIONS` y `ROUTE_I18N`. Top Equipos acepta `?buildable=1`.
+- Mi caja es la pestaña `?tab=box` de `pages/Pokedex.tsx` (filtra con `isOwned`; `/box` redirige ahí). Top Equipos acepta `?buildable=1`. `useOwnedSpecies` relee el ajuste antes de cada escritura y serializa las mutaciones (`scope`).
+- Novedades → Megas elegibles usa `resolveSpecies`, que resuelve Megas listadas por forma (`Tatsugiri-Mega` → `Tatsugiri-Curly-Mega`).
 - Mis equipos: estrella con actualización optimista (`lib/teamOrder.ts`, mismo orden que el SQL).
 - Pokédex: interruptor «Solo mi caja».
 - Laboratorio: `scoreCandidates(..., { rival, rivalLeads: rivalPlan.leads })` → leads por turno 1.

@@ -26,7 +26,7 @@ Mismo orden que el menú de la app:
 3. [Pokédex](./pokedex.md)
 4. [Constructor de equipos](./constructor-equipos.md)
 5. [Mis equipos](./mis-equipos.md)
-6. [Mi caja](./caja.md)
+6. [Mi caja](./caja.md) (pestaña de la Pokédex)
 7. [Top Equipos](./top-equipos.md)
 8. [Calculadora](./calculador-danio.md)
 9. [Laboratorio](./laboratorio.md)
@@ -88,7 +88,7 @@ Algunas funciones nacieron de ideas de proyectos de la comunidad. Se **reimpleme
 
 ## Novedades de la 0.10
 
-- **0.10.0**: español latinoamericano 🇨🇱 por defecto con los nombres oficiales LatAm; candados de stats, apodo y badges de tipo en el constructor; favoritos en Mis equipos; página Mi caja; quién aprende cada movimiento; naturalezas con ▲▼; Discord; Laboratorio que elige leads por el turno 1; Mega Tatsugiri y noticias oficiales arregladas.
+- **0.10.0**: español latinoamericano 🇨🇱 por defecto con los nombres oficiales LatAm; candados de stats, apodo y badges de tipo en el constructor; favoritos en Mis equipos; Mi caja como pestaña de la Pokédex; quién aprende cada movimiento; naturalezas con ▲▼; Discord con botones a GitHub y la descarga; Laboratorio que elige leads por el turno 1; Mega Tatsugiri y noticias oficiales arregladas.
 
 ## Novedades de la 0.9
 

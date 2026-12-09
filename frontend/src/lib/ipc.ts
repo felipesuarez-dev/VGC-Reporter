@@ -157,8 +157,8 @@ export const ipc = {
   listTeams: () => call<Team[]>("list_teams"),
   getTeam: (id: number) => call<Team>("get_team", { id }),
   deleteTeam: (id: number) => call<void>("delete_team", { id }),
-  discordSetActivity: (details: string | null) =>
-    call<DiscordStatus>("discord_set_activity", { details }),
+  discordSetActivity: (details: string | null, githubLabel = "", downloadLabel = "") =>
+    call<DiscordStatus>("discord_set_activity", { details, githubLabel, downloadLabel }),
   discordConfigured: () => call<boolean>("discord_configured"),
   setTeamFavorite: (id: number, favorite: boolean) =>
     call<void>("set_team_favorite", { id, favorite }),

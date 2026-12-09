@@ -28,11 +28,16 @@ pub fn sanitize(text: &str) -> String {
     text.chars().filter(|c| !c.is_control()).take(120).collect()
 }
 
+/// Discord accepts button labels of 1–32 characters.
+pub fn button_label(text: &str) -> String {
+    sanitize(text).trim().chars().take(32).collect()
+}
+
 #[cfg(not(target_os = "android"))]
 mod desktop {
-    use super::{sanitize, DiscordStatus};
-    use crate::config::DISCORD_APP_ID;
-    use discord_rich_presence::activity::{Activity, Assets, Timestamps};
+    use super::{button_label, sanitize, DiscordStatus};
+    use crate::config::{DISCORD_APP_ID, PROJECT_DOWNLOAD_URL, PROJECT_REPO_URL};
+    use discord_rich_presence::activity::{Activity, Assets, Button, Timestamps};
     use discord_rich_presence::{DiscordIpc, DiscordIpcClient};
     use std::sync::Mutex;
 
@@ -43,7 +48,14 @@ mod desktop {
     }
 
     impl DiscordPresence {
-        pub fn update(&self, details: Option<&str>, app_id: &str) -> DiscordStatus {
+        /// `labels`: texts of the GitHub and download buttons, in the app
+        /// language; the buttons are hidden when they are empty.
+        pub fn update(
+            &self,
+            details: Option<&str>,
+            app_id: &str,
+            labels: (&str, &str),
+        ) -> DiscordStatus {
             if app_id.is_empty() {
                 return DiscordStatus::NotConfigured;
             }
@@ -72,10 +84,21 @@ mod desktop {
                 .as_ref()
                 .unwrap_or(&0);
             let text = sanitize(details);
-            let activity = Activity::new()
+            let (github, download) = (button_label(labels.0), button_label(labels.1));
+            let mut buttons = Vec::new();
+            if !github.is_empty() {
+                buttons.push(Button::new(github.as_str(), PROJECT_REPO_URL));
+            }
+            if !download.is_empty() {
+                buttons.push(Button::new(download.as_str(), PROJECT_DOWNLOAD_URL));
+            }
+            let mut activity = Activity::new()
                 .details(text.as_str())
                 .assets(Assets::new().large_image("logo").large_text("VGC Reporter"))
                 .timestamps(Timestamps::new().start(start));
+            if !buttons.is_empty() {
+                activity = activity.buttons(buttons);
+            }
             let client = guard.as_mut().expect("connected above");
             match client.set_activity(activity) {
                 Ok(()) => DiscordStatus::Active,
@@ -104,7 +127,12 @@ pub struct DiscordPresence;
 
 #[cfg(target_os = "android")]
 impl DiscordPresence {
-    pub fn update(&self, _details: Option<&str>, _app_id: &str) -> DiscordStatus {
+    pub fn update(
+        &self,
+        _details: Option<&str>,
+        _app_id: &str,
+        _labels: (&str, &str),
+    ) -> DiscordStatus {
         DiscordStatus::Unsupported
     }
 
@@ -121,12 +149,13 @@ mod tests {
     fn texts_are_trimmed_and_cleaned() {
         assert_eq!(sanitize("Armando\n un equipo"), "Armando un equipo");
         assert_eq!(sanitize(&"x".repeat(300)).len(), 120);
+        assert_eq!(button_label(&"y".repeat(40)).len(), 32);
     }
 
     #[test]
     fn without_an_app_id_nothing_connects() {
         let presence = DiscordPresence::default();
-        let status = presence.update(Some("Laboratorio"), "");
+        let status = presence.update(Some("Laboratorio"), "", ("GitHub", "Descargar"));
         assert!(matches!(
             status,
             DiscordStatus::NotConfigured | DiscordStatus::Unsupported

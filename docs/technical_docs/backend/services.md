@@ -59,7 +59,7 @@ Genera el `MetaSnapshot` (Top Pokémon, top items/moves/abilities/tera, common m
 
 ## DiscordPresence (`discord_presence.rs`, 0.10.0)
 
-Solo escritorio (`discord-rich-presence`). `discord_set_activity(details)` conecta en forma perezosa y reconecta en silencio; sin `config::DISCORD_APP_ID` devuelve `not_configured`. ID actual: `1580002831656550472` (asset `logo`). La clave pública de la app no se usa: solo sirve para interacciones de bots. El frontend (`useDiscordPresence`) solo manda textos genéricos por pantalla (`discord.activity.*`).
+Solo escritorio (`discord-rich-presence`). `discord_set_activity(details)` conecta en forma perezosa y reconecta en silencio; sin `config::DISCORD_APP_ID` devuelve `not_configured`. ID actual: `1580002831656550472` (asset `logo`). La clave pública de la app no se usa: solo sirve para interacciones de bots. Botones: `PROJECT_REPO_URL` y `PROJECT_DOWNLOAD_URL` (textos desde el frontend, máx. 32 caracteres). El frontend (`useDiscordPresence`) solo manda textos genéricos por pantalla (`discord.activity.*`).
 
 ## UpcomingTournamentsService (`upcoming_tournaments_service.rs`)
 - Limitless `list_all_vgc(100)` filtrado por ventana de 30 días hacia adelante.

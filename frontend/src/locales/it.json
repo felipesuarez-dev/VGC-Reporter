@@ -25,8 +25,7 @@
     "learn": "Impara",
     "group_principal": "Principale",
     "group_competitivo": "Competitivo",
-    "group_sistema": "Sistema",
-    "box": "Il mio box"
+    "group_sistema": "Sistema"
   },
   "entity": {
     "ability": "Abilità",
@@ -404,8 +403,10 @@
     "clear_filters": "Pulisci filtri",
     "results_count": "{{count}} Pokémon",
     "sort_regulation": "Reg. {{code}}",
-    "only_box": "Solo il mio box ({{count}})",
-    "only_box_hint": "Mostra solo i Pokémon che hai segnato come tuoi."
+    "tabs_label": "Vista",
+    "tab_all": "Pokédex",
+    "tab_box": "Il mio box ({{count}})",
+    "box_summary": "{{count}} Pokémon del tuo box con questi filtri"
   },
   "pokemon_detail": {
     "tabs": "Sezioni del Pokémon",
@@ -1908,17 +1909,9 @@
     "empty_hint": "Segna i Pokémon come «Nel mio box» dalla loro scheda nel Pokédex."
   },
   "box": {
-    "title": "Il mio box",
-    "subtitle": "I Pokémon che possiedi. Segnali dalla loro scheda del Pokédex.",
-    "summary": "{{count}} Pokémon · {{legal}} legali in {{code}}",
-    "add_from_pokedex": "Aggiungi dal Pokédex",
     "buildable_teams": "Squadre che posso fare",
     "empty_title": "Il tuo box è vuoto",
-    "empty_body": "Apri un Pokémon nel Pokédex e tocca «Aggiungi al mio box». Poi vedrai qui i tuoi Pokémon e potrai filtrare le Top Squadre che puoi fare.",
-    "remove": "Togli {{name}} dal mio box",
-    "open_detail": "Apri la scheda",
-    "legal": "Legale in {{code}}",
-    "not_legal": "Non legale in {{code}}"
+    "empty_body": "Apri un Pokémon nel Pokédex e tocca «Aggiungi al mio box». Poi vedrai qui i tuoi Pokémon e potrai filtrare le Top Squadre che puoi fare."
   },
   "move_detail": {
     "learners": "Pokémon che la imparano ({{count}})",
@@ -1941,6 +1934,8 @@
       "learn": "Impara il VGC",
       "docs": "Legge la documentazione",
       "settings": "Regola l'app"
-    }
+    },
+    "button_github": "Vedi su GitHub",
+    "button_download": "Scarica l'app"
   }
 }

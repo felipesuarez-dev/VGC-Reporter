@@ -137,3 +137,7 @@ pub const TRENDING_WEIGHT_DEFAULT: f32 = 1.0;
 /// activity). Public, not a secret: it comes from Discord's Developer Portal,
 /// where the `logo` art asset is uploaded. Empty = presence disabled.
 pub const DISCORD_APP_ID: &str = "1580002831656550472";
+/// Public links shown as buttons under the Discord activity (promotion).
+pub const PROJECT_REPO_URL: &str = "https://github.com/felipesuarez-dev/VGC-Reporter";
+pub const PROJECT_DOWNLOAD_URL: &str =
+    "https://github.com/felipesuarez-dev/VGC-Reporter/releases/latest";

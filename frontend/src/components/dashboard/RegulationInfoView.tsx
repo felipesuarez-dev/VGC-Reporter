@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { resolveSpecies } from "../../lib/speciesLookup";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { PanelLoading } from "../ui/PanelLoading";
@@ -129,9 +130,9 @@ export function RegulationInfoView({ format, info }: Props) {
   const entries = useMemo(() => {
     return (allowedSpecies.data ?? []).map((name) => ({
       name,
-      pokemon: byId.get(canonicalSpeciesId(name)) ?? null,
+      pokemon: byId.get(canonicalSpeciesId(name)) ?? resolveSpecies(name, pokedex.data ?? []) ?? null,
     }));
-  }, [allowedSpecies.data, byId]);
+  }, [allowedSpecies.data, byId, pokedex.data]);
 
   const megas = useMemo(
     () => entries.filter((entry) => isMegaForm(entry.name)),

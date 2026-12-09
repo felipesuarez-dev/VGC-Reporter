@@ -18,5 +18,19 @@ export function resolveSpecies(
   const candidates = [raw, mega ? `${mega[1]}-Mega${mega[2] ? `-${mega[2]}` : ""}` : null]
     .filter((value): value is string => Boolean(value))
     .map(canonicalSpeciesId);
-  return pokedex.find((p) => candidates.includes(canonicalSpeciesId(p.name)));
+  const found = pokedex.find((p) => candidates.includes(canonicalSpeciesId(p.name)));
+  if (found) return found;
+  // A Mega the Pokédex only lists per forme: "Tatsugiri-Mega" lives as
+  // Tatsugiri-Curly-Mega / -Droopy-Mega / -Stretchy-Mega. Take the first
+  // forme so the sprite and the detail still open (0.10.0).
+  const id = candidates[candidates.length - 1];
+  const megaBase = /^(.+?)mega([xyz]?)$/.exec(id);
+  if (!megaBase) return undefined;
+  const [, base, letter] = megaBase;
+  return pokedex
+    .filter((p) => {
+      const key = canonicalSpeciesId(p.name);
+      return key.startsWith(base) && key.endsWith(`mega${letter}`) && key.length > id.length;
+    })
+    .sort((a, b) => a.name.localeCompare(b.name))[0];
 }

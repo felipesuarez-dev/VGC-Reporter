@@ -30,10 +30,10 @@ export const CHANGELOG: ChangelogEntry[] = [
           "Constructor: candados de stats por Pokémon y un candado general, para no mover los SP al deslizar la pantalla. En Ajustes eliges si abren bloqueados, recuerdan su estado o no hay candados.",
           "Constructor: apodo con la especie debajo y el tipo de cada movimiento como badge.",
           "Mis equipos: estrella de favorito que fija el equipo arriba (mobile y escritorio).",
-          "Mi caja: página propia con tus Pokémon, si son legales en la regulación y un acceso a «Equipos que puedo armar»; filtro «Solo mi caja» en la Pokédex.",
+          "Mi caja como pestaña de la Pokédex: tus Pokémon con todos los filtros de la Pokédex y un acceso a «Equipos que puedo armar».",
           "Detalle de un movimiento: los Pokémon que lo aprenden (solo los legales o todos, Megas incluidas).",
           "Movimientos, objetos y habilidades son enlaces en toda la app: desde la ficha de un Pokémon (sus movimientos, sets y más usados) abres el detalle de cada uno.",
-          "Discord: el logo de VGC Reporter y la pantalla en uso en tu actividad (escritorio, con interruptor en Ajustes).",
+          "Discord: el logo de VGC Reporter y la pantalla en uso en tu actividad, con botones «Ver en GitHub» y «Descargar la app» (escritorio, con interruptor en Ajustes).",
         ],
       },
       {
@@ -50,6 +50,9 @@ export const CHANGELOG: ChangelogEntry[] = [
         items: [
           "Mega Tatsugiri (y sus formas) sin imagen en la Pokédex, el meta, el Laboratorio y el constructor.",
           "La pestaña Movimientos salía vacía en las Megas: ahora muestra los de su forma base.",
+          "Mi caja perdía Pokémon si se marcaba antes de cargar los ajustes o desde dos vistas a la vez.",
+          "Tatsugiri-Mega en «Megas elegibles» (Novedades) no tenía imagen ni abría su ficha.",
+          "Íconos de las tarjetas de Mis equipos alineados.",
           "Laboratorio: recomendaba de lead a un Pokémon que el lead rival deja KO (Basculegion contra Rillaboom con Fitoimpulso).",
           "La vista previa de las noticias oficiales salía bloqueada dentro de la app.",
         ],
