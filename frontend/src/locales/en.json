@@ -939,7 +939,9 @@
       "col_why": "Why",
       "col_threat": "Threat",
       "col_answer": "How to play it"
-    }
+    },
+    "conversation_team_offer": "This conversation has its team “{{name}}”. Your team in progress is a different, unsaved one.",
+    "conversation_team_load": "Load"
   },
   "docs": {
     "title": "Docs",

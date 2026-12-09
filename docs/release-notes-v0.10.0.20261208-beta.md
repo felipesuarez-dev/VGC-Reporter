@@ -19,5 +19,6 @@
 
 ## Correcciones
 
+- Coach: `coach_set_conversation_team` guarda el equipo de la conversación tras `update_team` (bridge) y al guardar; al abrir, `latestConversationTeam` (guardado o último `update_team` del historial) + `conversationTeamAction` (seleccionar / cargar / ofrecer).
 - Sprites de Mega Tatsugiri (todas las formas; Pokédex `*_parts`, HOME, `showdownSpriteFor`; caché `pokedex::all::v4`).
 - Learnset de Megas y formas cosméticas desde la forma base (`learnset_candidates` / `learnsetIds`).

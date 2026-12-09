@@ -944,7 +944,9 @@
       "col_why": "Por quê",
       "col_threat": "Ameaça",
       "col_answer": "Como jogar"
-    }
+    },
+    "conversation_team_offer": "Esta conversa tem a equipe “{{name}}”. Sua equipe em construção é outra e não está salva.",
+    "conversation_team_load": "Carregar"
   },
   "docs": {
     "title": "Docs",

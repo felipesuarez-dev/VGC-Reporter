@@ -944,7 +944,9 @@
       "col_why": "Pourquoi",
       "col_threat": "Menace",
       "col_answer": "Comment la jouer"
-    }
+    },
+    "conversation_team_offer": "Cette conversation a son équipe « {{name}} ». Ton équipe en cours est différente et non enregistrée.",
+    "conversation_team_load": "Charger"
   },
   "docs": {
     "title": "Docs",

@@ -117,6 +117,8 @@ export const ipc = {
     }),
   coachListConversations: () =>
     call<CoachConversation[]>("coach_list_conversations"),
+  coachSetConversationTeam: (id: string, teamJson: string) =>
+    call<void>("coach_set_conversation_team", { id, teamJson }),
   coachCreateConversation: (teamJson?: string | null) =>
     call<CoachConversation>("coach_create_conversation", {
       teamJson: teamJson ?? null,

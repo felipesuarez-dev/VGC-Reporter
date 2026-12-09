@@ -68,6 +68,9 @@ export function useCoachToolBridge() {
       validateTeam: (team) => ipc.validateTeam(team, team.format),
     };
 
+    // Tool calls do not carry their conversation; the step events do.
+    let lastConversationId: string | null = null;
+
     const handle = async (tool: CoachToolCall) => {
       let args: Record<string, unknown> = {};
       try {
@@ -78,6 +81,13 @@ export function useCoachToolBridge() {
       const store = useCoachToolStore.getState();
       store.upsert({ id: tool.id, name: tool.name, detail: toolDetail(args), status: "running" });
       const result = await runCoachTool(tool.name, tool.arguments, deps);
+      // The conversation remembers the team the Coach built, so reopening it
+      // brings the team back (0.10.0).
+      if (tool.name === "update_team" && lastConversationId && (result as { applied?: boolean })?.applied) {
+        void ipc
+          .coachSetConversationTeam(lastConversationId, JSON.stringify(useTeamBuilder.getState().team))
+          .catch(() => undefined);
+      }
       try {
         await ipc.coachToolResult(tool.id, result);
         store.setStatus(tool.id, "done");
@@ -89,6 +99,7 @@ export function useCoachToolBridge() {
     // Every tool, Rust or webview, reports its progress here so the Coach
     // shows all of them while it thinks.
     const step = (payload: CoachStep) => {
+      lastConversationId = payload.conversation_id;
       let args: Record<string, unknown> = {};
       try {
         args = JSON.parse(payload.arguments || "{}");

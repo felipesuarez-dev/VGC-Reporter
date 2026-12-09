@@ -939,7 +939,9 @@
       "col_why": "Por qué",
       "col_threat": "Amenaza",
       "col_answer": "Cómo jugarlo"
-    }
+    },
+    "conversation_team_offer": "Esta conversación tiene su equipo «{{name}}». Tu equipo en construcción es otro y no está guardado.",
+    "conversation_team_load": "Cargar"
   },
   "docs": {
     "title": "Docs",

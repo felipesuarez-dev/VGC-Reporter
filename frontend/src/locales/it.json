@@ -944,7 +944,9 @@
       "col_why": "Perché",
       "col_threat": "Minaccia",
       "col_answer": "Come giocarla"
-    }
+    },
+    "conversation_team_offer": "Questa conversazione ha la sua squadra «{{name}}». La tua squadra in costruzione è un'altra e non è salvata.",
+    "conversation_team_load": "Carica"
   },
   "docs": {
     "title": "Docs",

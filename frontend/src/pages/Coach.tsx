@@ -34,12 +34,14 @@ import type {
   CoachDone,
   CoachError,
   CoachMessage,
+  Team,
 } from "../lib/types";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { SearchSelect } from "../components/ui/SearchSelect";
 import { SegmentedControl } from "../components/ui/FormControls";
 import { TeamRoster } from "../components/coach/TeamRoster";
 import { useTeamBuilder } from "../stores/teamBuilderStore";
+import { conversationTeamAction, latestConversationTeam } from "../lib/coach/conversationTeam";
 import { useCoachToolStore, type ToolStep } from "../stores/coachToolStore";
 import { turnToolsBefore, type TurnTool } from "../lib/coach/turnTools";
 import { useUiStore } from "../stores/uiStore";
@@ -203,6 +205,29 @@ export function Coach() {
       setActiveId(conversations.data[0].id);
     }
   }, [activeId, conversations.data]);
+
+  // Opening a conversation brings back the team it worked on (0.10.0).
+  const restoredRef = useRef<string | null>(null);
+  const [offeredTeam, setOfferedTeam] = useState<Team | null>(null);
+  useEffect(() => {
+    if (!activeId || busyRef.current || restoredRef.current === activeId) return;
+    if (!conversations.data || !teams.data || detail.data?.conversation.id !== activeId) return;
+    const conversation = conversations.data.find((entry) => entry.id === activeId);
+    if (!conversation) return;
+    restoredRef.current = activeId;
+    setOfferedTeam(null);
+    const action = conversationTeamAction(
+      latestConversationTeam(conversation.team_json, detail.data.messages),
+      useTeamBuilder.getState().team,
+      teams.data,
+    );
+    if (action.kind === "select") setSelectedTeamId(String(action.id));
+    if (action.kind === "load") {
+      useTeamBuilder.getState().setTeam(action.team);
+      setSelectedTeamId("draft");
+    }
+    if (action.kind === "offer") setOfferedTeam(action.team);
+  }, [activeId, conversations.data, teams.data, detail.data]);
 
   // The backend persists model/effort per provider; hydrate the picker with
   // that value, never with the first catalog entry unless it is really gone.
@@ -1011,6 +1036,28 @@ export function Coach() {
                 </>
               )}
             </div>
+            {offeredTeam && (
+              <div
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2 py-1.5 text-[10px]"
+                style={{ borderColor: "color-mix(in srgb, var(--accent) 45%, var(--border))", color: "var(--text-muted)" }}
+                data-testid="coach-offered-team"
+              >
+                <span className="min-w-0 flex-1">
+                  {t("coach.conversation_team_offer", { name: offeredTeam.name || t("coach.draft_name") })}
+                </span>
+                <button
+                  type="button"
+                  className="btn-primary h-7 px-2 text-[10px]"
+                  onClick={() => {
+                    useTeamBuilder.getState().setTeam(offeredTeam);
+                    setSelectedTeamId("draft");
+                    setOfferedTeam(null);
+                  }}
+                >
+                  {t("coach.conversation_team_load")}
+                </button>
+              </div>
+            )}
             <div className="min-h-0 flex-1 xl:overflow-y-auto xl:pr-0.5">
               <TeamRoster
                 members={selectedTeam.members}
@@ -1038,6 +1085,15 @@ export function Coach() {
                     })
                     .then((savedId) => {
                       setError(null);
+                      if (activeId) {
+                        void ipc
+                          .coachSetConversationTeam(
+                            activeId,
+                            JSON.stringify({ ...draft, id: savedId, name: draft.name || t("coach.draft_name") }),
+                          )
+                          .then(() => qc.invalidateQueries({ queryKey: queryKeys.coach.conversations }))
+                          .catch(() => undefined);
+                      }
                       // Link the draft to what was saved so the next save updates it.
                       useTeamBuilder.getState().setTeam({
                         ...draft,

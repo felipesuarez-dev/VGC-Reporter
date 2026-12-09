@@ -131,3 +131,14 @@ pub async fn coach_tool_result(
 ) -> Result<(), AppError> {
     state.coach.tool_result(call_id, result).await
 }
+
+/// Stores the team a conversation works on, so reopening it brings it back.
+#[tauri::command]
+#[tracing::instrument(skip_all, err(Debug))]
+pub fn coach_set_conversation_team(
+    state: State<'_, AppState>,
+    id: String,
+    team_json: String,
+) -> Result<(), AppError> {
+    state.coach.set_team(&id, &team_json)
+}

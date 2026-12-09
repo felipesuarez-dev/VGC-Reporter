@@ -53,6 +53,7 @@ export const CHANGELOG: ChangelogEntry[] = [
           "Mi caja perdía Pokémon si se marcaba antes de cargar los ajustes o desde dos vistas a la vez.",
           "Tatsugiri-Mega en «Megas elegibles» (Novedades) no tenía imagen ni abría su ficha.",
           "Íconos de las tarjetas de Mis equipos alineados.",
+          "Coach: al reabrir una conversación volvía sin el equipo que había armado. Ahora cada conversación recuerda su equipo (también las antiguas, desde su historial) y lo carga al abrirla sin pisar un equipo en construcción sin guardar.",
           "Laboratorio: recomendaba de lead a un Pokémon que el lead rival deja KO (Basculegion contra Rillaboom con Fitoimpulso).",
           "La vista previa de las noticias oficiales salía bloqueada dentro de la app.",
         ],

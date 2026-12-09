@@ -68,6 +68,20 @@ impl CoachRepo {
             .ok_or_else(|| AppError::NotFound(format!("conversation {id}")))
     }
 
+    /// The team the conversation works on (the one the Coach last built or
+    /// the user saved), restored when the conversation is reopened.
+    pub fn set_team(&self, id: &str, team_json: &str) -> Result<(), AppError> {
+        let conn = self.conn()?;
+        let changed = conn.execute(
+            "UPDATE coach_conversations SET team_json=?1 WHERE id=?2",
+            params![team_json, id],
+        )?;
+        if changed == 0 {
+            return Err(AppError::NotFound(format!("conversation {id}")));
+        }
+        Ok(())
+    }
+
     pub fn update_settings(
         &self,
         id: &str,
@@ -229,6 +243,19 @@ mod tests {
         let _ = std::fs::remove_file(&path);
         let pool = init_pool(&path).expect("db");
         (CoachRepo::new(pool), path)
+    }
+
+    #[test]
+    fn the_conversation_keeps_the_latest_team() {
+        let (repo, path) = repo();
+        let c = repo
+            .create("m", None, Some("{\"name\":\"start\"}"))
+            .unwrap();
+        repo.set_team(&c.id, "{\"name\":\"built\"}").unwrap();
+        let team = repo.get(&c.id).unwrap().unwrap().conversation.team_json;
+        assert_eq!(team.as_deref(), Some("{\"name\":\"built\"}"));
+        assert!(repo.set_team("missing", "{}").is_err());
+        let _ = std::fs::remove_file(path);
     }
 
     #[test]

@@ -358,6 +358,14 @@ impl CoachService {
         self.repo.list()
     }
 
+    /// 0.10.0: before, a conversation kept only the team it started with
+    /// (usually empty), so reopening it lost the team the Coach had built.
+    pub fn set_team(&self, id: &str, team_json: &str) -> Result<(), AppError> {
+        serde_json::from_str::<crate::domain::team::Team>(team_json)
+            .map_err(|error| AppError::Validation(format!("invalid team: {error}")))?;
+        self.repo.set_team(id, team_json)
+    }
+
     pub fn create(&self, team_json: Option<String>) -> Result<CoachConversation, AppError> {
         let model = self
             .settings

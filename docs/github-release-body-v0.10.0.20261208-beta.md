@@ -23,6 +23,7 @@
 - **Mi caja** perdía Pokémon si se marcaban antes de cargar los ajustes.
 - **Tatsugiri-Mega** en «Megas elegibles» sin imagen ni ficha.
 - **Mis equipos**: íconos de las tarjetas alineados.
+- **Coach**: al reabrir una conversación volvía sin su equipo. Ahora cada conversación lo recuerda (las antiguas lo recuperan del historial) y lo carga al abrirla; si tienes otro equipo en construcción sin guardar, te ofrece cargarlo con un botón.
 - **Laboratorio** recomendaba de lead a un Pokémon que el lead rival deja KO (Basculegion contra Rillaboom).
 - **Noticias oficiales**: la vista previa salía bloqueada dentro de la app.
 

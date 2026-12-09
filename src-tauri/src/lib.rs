@@ -105,6 +105,7 @@ pub fn run() {
             commands::coach::coach_set_preference,
             commands::coach::coach_list_conversations,
             commands::coach::coach_create_conversation,
+            commands::coach::coach_set_conversation_team,
             commands::coach::coach_rename_conversation,
             commands::coach::coach_delete_conversation,
             commands::coach::coach_get_conversation,
